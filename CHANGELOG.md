@@ -1,0 +1,32 @@
+# Değişiklik Günlüğü
+
+Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar:
+- **MAJOR**: veri yapısını kıran değişiklik / büyük yeniden tasarım
+- **MINOR**: yeni modül veya özellik (genellikle mağaza sürümü)
+- **PATCH**: içerik ve hata düzeltmeleri (genellikle OTA)
+
+## [0.1.0] — 2026-12-16
+
+İlk sürüm (MVP).
+
+### Eklenenler
+- Hasta profili ve “normal hali” ile kişisel eşikler
+- Otomatik günlük bakım planlayıcı ve yerel hatırlatıcılar
+- İlaç güvenliği: doz çizelgesi, ilaç kartları, çift doz engeli, gecikme tespiti, ilaç-beslenme çakışması, reçete/stok uyarıları, bakımveren devri
+- Beslenme planı ve tolerans kaydı
+- Günlük izlem kayıtları ve 7 günlük trend grafikleri
+- “Çocuğum kötüleşiyor mu?” yeşil/sarı/kırmızı erken uyarı motoru
+- 11 acil durum protokolü (süre sayacı, adım işaretleme, olay kaydı)
+- CPR rehberi, bası ritmi metronomu, 112 tek dokunuş + acil bilgi ekranı, acil SMS
+- Ekipman ve sarf takibi, günlük kontrol listesi
+- Eğitim Akademisi: video, beceri listesi, mini sınav, simülasyon
+- Tele-izlem: mesaj + foto/video, taburculuk sonrası takip akışı, çevrimdışı kuyruk
+- Psikososyal destek, bakım yükü taraması
+- Raporlar: PDF, araştırma çıktıları paneli, anonim veri dışa aktarımı
+- Bakım Asistanı (içerik tabanlı arama)
+- OTA güncelleme altyapısı, veri göç altyapısı, CI
+
+### Bilinen sınırlamalar
+- Klinik içerik ve ölçek maddeleri taslaktır (klinik onay bekliyor)
+- Tele-izlem sunucusu henüz yok; mesajlar cihazda kuyruklanır
+- Eğitim videoları henüz eklenmedi

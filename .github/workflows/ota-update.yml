@@ -1,0 +1,34 @@
+# Kablosuz (OTA) güncelleme yayınlama.
+# Kullanmak için GitHub deposuna EXPO_TOKEN gizli değişkeni eklenmelidir
+# (expo.dev › Account settings › Access tokens).
+name: OTA güncelleme yayınla
+
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Kanal (preview veya production)'
+        required: true
+        default: preview
+        type: choice
+        options: [preview, production]
+      message:
+        description: 'Güncelleme notu'
+        required: true
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run validate
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: eas update --channel ${{ inputs.channel }} --message "${{ inputs.message }}" --non-interactive
