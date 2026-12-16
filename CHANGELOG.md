@@ -5,6 +5,15 @@ Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar
 - **MINOR**: yeni modül veya özellik (genellikle mağaza sürümü)
 - **PATCH**: içerik ve hata düzeltmeleri (genellikle OTA)
 
+## [0.2.0] — 2026-12-16
+
+### Değişenler — EVŞİFA marka kimliği
+- Uygulama adı **EVŞİFA** (“Şifa evinizde, güven yanınızda.”); paket kimliği `com.evsifa.app`
+- Yeni logo (ev + kalp, yeşil gradyan): uygulama simgesi, Android uyarlanabilir/tek renk simge, açılış ekranı, favicon (`assets/brand/logo.svg` kaynak)
+- Yeşil tema renkleri
+- Sekme çubuğunun ortasında kırmızı **SOS** düğmesi; Acil ekranında büyük “SOS 112” alanı
+- Ana sayfada marka başlığı, karşılama ve çocuk kartı; karşılama ekranında logo
+
 ## [0.1.0] — 2026-12-16
 
 İlk sürüm (MVP).

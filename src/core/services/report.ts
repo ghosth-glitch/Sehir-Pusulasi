@@ -105,12 +105,12 @@ export function buildReportHtml(s: AppState, days = 7): string {
   return `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"/>
 <style>
 body{font-family:-apple-system,Roboto,Arial,sans-serif;color:#1B262C;padding:24px;font-size:12px}
-h1{color:#0E5E6F;font-size:20px;margin:0} h2{color:#0E5E6F;font-size:14px;border-bottom:1px solid #DDE4E7;padding-bottom:4px;margin-top:20px}
-table{border-collapse:collapse;width:100%} td,th{border:1px solid #DDE4E7;padding:4px 6px;text-align:left} th{background:#E3F1F3}
+h1{color:#3E9566;font-size:20px;margin:0} h2{color:#3E9566;font-size:14px;border-bottom:1px solid #DDE4E7;padding-bottom:4px;margin-top:20px}
+table{border-collapse:collapse;width:100%} td,th{border:1px solid #DDE4E7;padding:4px 6px;text-align:left} th{background:#E6F4EC}
 .muted{color:#5B6B73} pre{white-space:pre-wrap;font-family:inherit;background:#F5F7F8;padding:8px;border-radius:6px}
 .grid{display:flex;gap:8px}.box{flex:1;border:1px solid #DDE4E7;border-radius:6px;padding:8px;text-align:center}.box b{font-size:18px;display:block}
 </style></head><body>
-<h1>Bakım Pusulası — Evde Bakım Özeti</h1>
+<h1>EVŞİFA — Evde Bakım Özeti</h1>
 <div class="muted">Rapor tarihi: ${formatDateTime(new Date())} · Dönem: son ${days} gün · Bakımveren kodu: ${esc(s.settings.participantCode ?? '-')}</div>
 <h2>Hasta özeti</h2><pre>${esc(emergencySummary(p))}</pre>
 <h2>Göstergeler</h2>

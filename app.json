@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Bakım Pusulası",
-    "slug": "bakim-pusulasi",
-    "scheme": "bakimpusulasi",
-    "version": "0.1.0",
+    "name": "EVŞİFA",
+    "slug": "evsifa",
+    "scheme": "evsifa",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -16,16 +16,16 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.bakimpusulasi.app",
+      "bundleIdentifier": "com.evsifa.app",
       "infoPlist": {
         "NSCameraUsageDescription": "Kanül çevresi, stoma veya cilt durumunu sağlık ekibine göndermek için fotoğraf çekilir.",
         "NSPhotoLibraryUsageDescription": "Sağlık ekibine fotoğraf/video göndermek için galeriye erişilir."
       }
     },
     "android": {
-      "package": "com.bakimpusulasi.app",
+      "package": "com.evsifa.app",
       "adaptiveIcon": {
-        "backgroundColor": "#0E5E6F",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -47,7 +47,7 @@
       [
         "expo-notifications",
         {
-          "color": "#0E5E6F"
+          "color": "#3E9566"
         }
       ],
       "expo-updates",
@@ -56,11 +56,12 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 240,
           "resizeMode": "contain",
-          "backgroundColor": "#0E5E6F"
+          "backgroundColor": "#FFFFFF"
         }
       ]
-    ]
+    ],
+    "primaryColor": "#3E9566"
   }
 }

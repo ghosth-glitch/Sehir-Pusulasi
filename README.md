@@ -1,4 +1,8 @@
-# Bakım Pusulası
+<p align="center"><img src="assets/splash-icon.png" width="180" alt="EVŞİFA"/></p>
+
+# EVŞİFA
+
+> *Şifa evinizde, güven yanınızda.*
 
 **Teknoloji Bağımlı Pediatrik Hastalarda Evde Bakım ve Acil Durum Yönetimi için Dijital Sağlık Platformu**
 

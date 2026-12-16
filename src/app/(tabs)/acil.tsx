@@ -7,7 +7,7 @@ import { EMERGENCIES } from '@/content/emergencies';
 import { useStore } from '@/core/store';
 import { colors, radius, spacing } from '@/core/theme';
 import { Card, H3, P, Row, Screen, Section, Small } from '@/core/ui';
-import { Call112Button } from '@/features/EmergencyButton';
+import { SosHero } from '@/features/EmergencyButton';
 import { relevanceTags } from '@/features/relevance';
 
 export default function AcilScreen() {
@@ -23,7 +23,7 @@ export default function AcilScreen() {
 
   return (
     <Screen>
-      <Call112Button />
+      <SosHero />
 
       <Row>
         <Card style={styles.half} onPress={() => router.push('/cpr')} tone={{ bg: colors.redSoft, fg: colors.red }}>

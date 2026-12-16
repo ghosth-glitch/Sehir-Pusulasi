@@ -1,4 +1,4 @@
-# Bakım Pusulası — proje notları
+# EVŞİFA — proje notları
 
 - Teknoloji bağımlı çocukların evde bakımı için klinik uygulama. Ayrıntı: `README.md`.
 - Klinik karar mantığı `src/domain/` altında saf fonksiyonlardır; değişiklikte `src/__tests__/` testlerini güncelleyin.

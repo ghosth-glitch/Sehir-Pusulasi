@@ -96,7 +96,7 @@ export default function Settings() {
           onPress={() => {
             const { ...data } = useStore.getState();
             const plain = JSON.parse(JSON.stringify(data));
-            Share.share({ title: 'Bakım Pusulası yedeği', message: JSON.stringify(plain) });
+            Share.share({ title: 'EVŞİFA yedeği', message: JSON.stringify(plain) });
           }}
         />
         <Button

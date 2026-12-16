@@ -28,7 +28,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'Hatırlatıcı bildirimler gelmiyor.',
-    a: 'Telefon ayarlarından Bakım Pusulası için bildirim iznini açın. Pil tasarruf modu bildirimleri geciktirebilir; uygulamayı pil optimizasyonundan hariç tutun.',
+    a: 'Telefon ayarlarından EVŞİFA için bildirim iznini açın. Pil tasarruf modu bildirimleri geciktirebilir; uygulamayı pil optimizasyonundan hariç tutun.',
     tags: ['bildirim'],
   },
   {

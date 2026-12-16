@@ -34,7 +34,7 @@ export async function ensurePermission(): Promise<boolean> {
       // eslint-disable-next-line import/namespace -- `export *` ile çalışma zamanında mevcut
       importance: Notifications.AndroidImportance.HIGH,
       vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#0E5E6F',
+      lightColor: '#3E9566',
     });
   }
   const current = await Notifications.getPermissionsAsync();

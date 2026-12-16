@@ -71,7 +71,7 @@ export const SCALES: ScaleDefinition[] = [
   {
     id: 'memnuniyet',
     title: 'Uygulama memnuniyeti',
-    description: 'Bakım Pusulası hakkındaki görüşleriniz.',
+    description: 'EVŞİFA hakkındaki görüşleriniz.',
     draft: true,
     options: LIKERT5,
     items: [

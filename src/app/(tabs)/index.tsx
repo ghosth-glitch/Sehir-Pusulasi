@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { encouragementFor } from '@/content/support';
@@ -10,6 +10,7 @@ import { colors, levelColors, radius, spacing } from '@/core/theme';
 import { Badge, Callout, Card, H3, ListItem, P, ProgressBar, Row, Section, Small } from '@/core/ui';
 import { LEVEL_LABEL } from '@/domain/earlyWarning';
 import { formatDate, formatDateTime } from '@/domain/time';
+import { Wordmark } from '@/features/Brand';
 import { Call112Button } from '@/features/EmergencyButton';
 import { useAlerts, useDoseSlots, useLastAssessment, useNow, useTodayTasks } from '@/features/hooks';
 
@@ -44,32 +45,49 @@ export default function Home() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
       <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.md, paddingBottom: 48 }}>
         <Row>
-          <View style={{ flex: 1 }}>
-            <Small>Merhaba{caregiver ? ` ${caregiver}` : ''} 👋</Small>
-            <Text style={styles.title}>{profile?.name ?? 'Bakım Pusulası'}</Text>
-            {profile ? (
-              <Small>
-                {ageText(profile.birthDate)}
-                {profile.diagnosis ? ` · ${profile.diagnosis}` : ''}
-              </Small>
-            ) : null}
-          </View>
+          <Image source={require('../../../assets/logo.png')} style={{ width: 34, height: 34 }} />
+          <Wordmark size={20} />
+          <View style={{ flex: 1 }} />
           <Pressable accessibilityLabel="Asistan" onPress={() => router.push('/asistan')} style={styles.roundBtn}>
-            <Ionicons name="sparkles" size={20} color={colors.primary} />
+            <Ionicons name="sparkles-outline" size={20} color={colors.primary} />
+          </Pressable>
+          <Pressable accessibilityLabel="Mesajlar" onPress={() => router.push('/tele')} style={styles.roundBtn}>
+            <Ionicons name="notifications-outline" size={20} color={colors.primary} />
+            {unread > 0 ? <View style={styles.dotBadge} /> : null}
           </Pressable>
           <Pressable accessibilityLabel="Ayarlar" onPress={() => router.push('/ayarlar')} style={styles.roundBtn}>
             <Ionicons name="settings-outline" size={20} color={colors.primary} />
           </Pressable>
         </Row>
 
+        <View>
+          <Small>Merhaba,</Small>
+          <Text style={styles.title}>{caregiver ?? 'Hoş geldiniz'}</Text>
+        </View>
+
         {profile ? (
-          <View style={styles.wrap}>
-            {profile.respiratorySupport.map((r) => (
-              <Badge key={r} label={SUPPORT_LABEL[r]} />
-            ))}
-            <Badge label={`Beslenme: ${profile.feedingRoute.toUpperCase()}`} />
-            {profile.allergies.length ? <Badge label={`Alerji: ${profile.allergies.join(', ')}`} color={colors.red} bg={colors.redSoft} /> : null}
-          </View>
+          <Card onPress={() => router.push('/profil')}>
+            <Row gap={spacing.md}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{profile.name.trim().charAt(0).toLocaleUpperCase('tr')}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.childName}>{profile.name}</Text>
+                <Small>
+                  {ageText(profile.birthDate)}
+                  {profile.diagnosis ? ` · ${profile.diagnosis}` : ''}
+                </Small>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+            </Row>
+            <View style={styles.wrap}>
+              {profile.respiratorySupport.map((r) => (
+                <Badge key={r} label={SUPPORT_LABEL[r]} />
+              ))}
+              <Badge label={`Beslenme: ${profile.feedingRoute.toUpperCase()}`} />
+              {profile.allergies.length ? <Badge label={`Alerji: ${profile.allergies.join(', ')}`} color={colors.red} bg={colors.redSoft} /> : null}
+            </View>
+          </Card>
         ) : (
           <Callout tone="warn" title="Profil eksik">
             <P>Kişiselleştirilmiş plan ve acil bilgi ekranı için çocuğunuzun profilini doldurun.</P>
@@ -187,7 +205,11 @@ const QUICK = [
 ];
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '800', color: colors.text },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text },
+  childName: { fontSize: 18, fontWeight: '800', color: colors.text },
+  avatar: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.accent },
+  avatarText: { fontSize: 22, fontWeight: '800', color: colors.primary },
+  dotBadge: { position: 'absolute', top: 8, right: 9, width: 9, height: 9, borderRadius: 5, backgroundColor: colors.red, borderWidth: 1.5, borderColor: colors.white },
   roundBtn: {
     width: 42,
     height: 42,
@@ -197,7 +219,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: 8,
+    marginLeft: 6,
   },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   dot: { width: 14, height: 14, borderRadius: 7, marginRight: 8 },

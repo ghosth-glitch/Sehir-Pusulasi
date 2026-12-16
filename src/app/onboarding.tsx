@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { DISCLAIMER } from '@/content/meta';
 import { useStore } from '@/core/store';
 import { colors, spacing } from '@/core/theme';
 import { Button, Callout, Card, Field, P, Screen, Small, Toggle } from '@/core/ui';
+import { Logo } from '@/features/Brand';
 
 const FEATURES = [
   { icon: 'calendar' as const, text: 'Saat saat bakım ve ilaç planı, hatırlatıcılar' },
@@ -34,10 +35,7 @@ export default function Onboarding() {
   return (
     <Screen edges={['top', 'bottom']}>
       <View style={styles.hero}>
-        <View style={styles.logo}>
-          <Ionicons name="compass" size={48} color={colors.white} />
-        </View>
-        <Text style={styles.title}>Bakım Pusulası</Text>
+        <Logo size={120} tagline />
         <P muted style={{ textAlign: 'center' }}>
           Teknolojiye bağımlı çocukların evde güvenli bakımı için aileler ve sağlık ekibi birlikte.
         </P>
@@ -92,8 +90,6 @@ export default function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xl },
-  logo: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 30, fontWeight: '900', color: colors.primary },
+  hero: { alignItems: 'center', gap: spacing.md, marginTop: spacing.xl, marginBottom: spacing.md },
   feature: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', paddingVertical: 4 },
 });
