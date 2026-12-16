@@ -23,6 +23,8 @@ Uygulama, evde bakım veren ebeveynin **yorgun ve stresliyken** de kolayca kulla
 - **Günlük dil:** “satürasyon” yerine “oksijen”, “aspirasyon” yerine “balgam çekme”, “dekanülasyon” yerine “kanül yerinden çıktı”
 - **Yalnız ilgili içerik:** profilde trakeostomi yoksa trakeostomi kartları/acil durumları gösterilmez
 
+**Nasıl yapılır videoları:** Rehber sekmesindeki her kartta oynat simgeli video alanı vardır. Video eklemek için `src/content/howto.ts` içinde ilgili karta `video: 'https://.../el-yikama.mp4'` (veya `require('../../assets/video/el-yikama.mp4')`) yazmanız yeterlidir; adresli videolar OTA güncellemesiyle de eklenebilir.
+
 GIF'ler `tools/gif/scenes.html` içindeki SVG sahnelerinden üretilir (`node tools/gif/render.js`, Playwright + ffmpeg gerekir). Klinik ekip gerçek çekimlerle değiştirmek isterse aynı adla `assets/gif/` altına koyması yeterlidir.
 
 ## Özellikler (proje dokümanındaki modüllere göre)

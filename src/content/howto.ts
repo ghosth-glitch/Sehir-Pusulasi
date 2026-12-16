@@ -1,5 +1,6 @@
 /**
- * "Nasıl yapılır?" — hareketli görselli (GIF) kısa bakım kartları.
+ * "Nasıl yapılır?" — videolu kısa bakım kartları (videolar `video` alanına
+ * eklenir; GIF'ler ana sayfa, acil ve rehber ekranlarında kullanılır).
  *
  * Bilerek KISA ve SADE tutulur: en çok 5 adım, her adım tek cümle, tıbbi
  * terim yerine günlük dil. Ayrıntı isteyen ilgili rehbere (guideId) geçer.
@@ -23,12 +24,20 @@ export const GIFS = {
 
 export type GifId = keyof typeof GIFS;
 
+/**
+ * Video kaynağı: uzak adres (https://...mp4 / .m3u8) ya da yerel dosya
+ * (require('../../assets/video/el-yikama.mp4')).
+ */
+export type VideoSource = string | number;
+
 export interface HowTo {
   id: string;
   title: string;
   /** Ne zaman yapılır — tek satır */
   when: string;
   gif: GifId;
+  /** "Nasıl yapılır?" videosu — eklenene kadar oynat simgeli kapak gösterilir */
+  video?: VideoSource;
   steps: string[];
   /** Tek cümlelik en önemli uyarı */
   warning?: string;
@@ -127,7 +136,7 @@ export const HOWTOS: HowTo[] = [
   },
   {
     id: 'saturasyon',
-    title: 'Oksijen (satürasyon) ölçme',
+    title: 'Oksijen ölçme',
     when: 'Planlı ölçüm saatlerinde ve çocuğunuz kötü görünürse',
     gif: 'saturasyon',
     steps: [

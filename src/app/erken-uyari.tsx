@@ -152,7 +152,7 @@ export default function EarlyWarning() {
           <Field label="Ateş (°C)" value={vals.temp} onChangeText={(v) => setVals({ ...vals, temp: v })} keyboardType="decimal-pad" flex />
           <Field label="Nabız (1 dakikada)" value={vals.hr} onChangeText={(v) => setVals({ ...vals, hr: v })} keyboardType="number-pad" flex />
         </Row>
-        <ListItem icon="play-circle" title="Nefes nasıl sayılır?" subtitle="Hareketli anlatım" onPress={() => router.push('/nasil/nefes-sayma')} />
+        <ListItem icon="play-circle" title="Nefes nasıl sayılır?" subtitle="Videolu anlatım" onPress={() => router.push('/nasil/nefes-sayma')} />
       </Section>
 
       <Section title="2. Uyanıklık">

@@ -5,6 +5,11 @@ Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar
 - **MINOR**: yeni modül veya özellik (genellikle mağaza sürümü)
 - **PATCH**: içerik ve hata düzeltmeleri (genellikle OTA)
 
+## [0.3.1] — 2026-12-16
+
+### Değişenler
+- “Nasıl Yapılır?” bölümünde çizim yerine **video alanı** (oynat simgeli kapak). Videolar `src/content/howto.ts` › `video` alanına eklenince oynatıcıda açılır; eklenene kadar “Video yakında eklenecek” yazar
+
 ## [0.3.0] — 2026-12-16
 
 ### Değişenler — sade, anne dostu tasarım

@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { getHowTo } from '@/content/howto';
 import { colors, radius, spacing } from '@/core/theme';
 import { Button, EmptyState, Row, Screen, Small } from '@/core/ui';
-import { Gif } from '@/features/Gif';
+import { HowToVideo } from '@/features/VideoBox';
 
 export default function HowToScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -16,7 +16,7 @@ export default function HowToScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: h.title }} />
-      <Gif id={h.gif} />
+      <HowToVideo source={h.video} />
       <Row>
         <Ionicons name="time-outline" size={20} color={colors.primary} />
         <Text style={styles.when}>{h.when}</Text>

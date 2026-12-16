@@ -6,10 +6,10 @@ import { HOWTOS } from '@/content/howto';
 import { useStore } from '@/core/store';
 import { colors, radius, spacing } from '@/core/theme';
 import { P, Screen } from '@/core/ui';
-import { Gif } from '@/features/Gif';
+import { VideoThumb } from '@/features/VideoBox';
 import { isRelevant, relevanceTags } from '@/features/relevance';
 
-/** Hareketli görsellerle kısa bakım anlatımları */
+/** Videolu kısa bakım anlatımları */
 export default function NasilScreen() {
   const router = useRouter();
   const profile = useStore((s) => s.profile);
@@ -21,7 +21,7 @@ export default function NasilScreen() {
 
   return (
     <Screen>
-      <P muted>Bir karta dokunun; hareketli görsel ve kısa adımlar açılır.</P>
+      <P muted>Bir videoya dokunun; video ve kısa adımlar açılır.</P>
       <View style={styles.grid}>
         {list.map((h) => (
           <Pressable
@@ -31,7 +31,7 @@ export default function NasilScreen() {
             accessibilityRole="button"
             accessibilityLabel={h.title}
           >
-            <Gif id={h.gif} style={{ borderRadius: radius.md }} />
+            <VideoThumb style={{ borderRadius: radius.md }} />
             <Text style={styles.title} numberOfLines={2}>
               {h.title}
             </Text>
