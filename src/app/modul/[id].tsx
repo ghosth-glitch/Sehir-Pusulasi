@@ -13,7 +13,7 @@ const TITLES: Record<ModuleId, string> = {
   ilac: 'İlaç Güvenliği',
   cihaz: 'Solunum Cihazları',
   genel: 'Genel',
-  psikososyal: 'Psikososyal Destek',
+  psikososyal: 'Kendinize iyi bakın',
 };
 
 export default function ModuleScreen() {

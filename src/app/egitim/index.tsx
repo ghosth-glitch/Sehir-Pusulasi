@@ -19,7 +19,7 @@ export default function Academy() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Eğitim Akademisi' }} />
+      <Stack.Screen options={{ title: 'Eğitimler' }} />
       <Card>
         <Row>
           <Stat label="Video" value={`${watchedCount}/${VIDEOS.length}`} />

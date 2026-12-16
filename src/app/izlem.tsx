@@ -56,7 +56,7 @@ export default function IzlemScreen() {
     // Kritik değerlerde erken uyarıya yönlendir
     const red = baseline?.redSpo2 ?? 90;
     if ((kind === 'spo2' && num !== undefined && num < red) || (kind === 'nobet' && (num ?? 0) >= 5) || (kind === 'ates' && (num ?? 0) >= 38)) {
-      confirmAsk('Dikkat', 'Girdiğiniz değer uyarı sınırında. Erken uyarı değerlendirmesi yapmak ister misiniz?', 'Değerlendir', 'Hayır').then(
+      confirmAsk('Dikkat', 'Bu değer sınırda. “Çocuğum nasıl?” kontrolünü yapalım mı?', 'Kontrol et', 'Hayır').then(
         (ok) => ok && router.push('/erken-uyari'),
       );
     }
@@ -106,11 +106,11 @@ export default function IzlemScreen() {
             <ChipGroup options={STOOL} value={details.diski as string} onChange={(v) => setDetails({ ...details, diski: v as string })} />
             <Small>İdrar</Small>
             <ChipGroup options={URINE} value={details.idrar as string} onChange={(v) => setDetails({ ...details, idrar: v as string })} />
-            <Toggle label="Karında şişlik / kusma / reflü bulgusu" value={!!details.gis} onChange={(v) => setDetails({ ...details, gis: v })} />
+            <Toggle label="Karnı şişti / kustu / geri geldi" value={!!details.gis} onChange={(v) => setDetails({ ...details, gis: v })} />
           </>
         )}
         {kind === 'nobet' && (
-          <Toggle label="Kurtarma ilacı verildi" value={!!details.kurtarma} onChange={(v) => setDetails({ ...details, kurtarma: v })} />
+          <Toggle label="Nöbet ilacı verildi" value={!!details.kurtarma} onChange={(v) => setDetails({ ...details, kurtarma: v })} />
         )}
         <Field label="Not (isteğe bağlı)" value={note} onChangeText={setNote} />
         <Button title="Kaydet" icon="save-outline" onPress={save} />
@@ -118,14 +118,14 @@ export default function IzlemScreen() {
 
       <Row>
         <View style={{ flex: 1 }}>
-          <ListItem icon="nutrition" title="Beslenme toleransı" onPress={() => router.push('/beslenme')} iconColor={colors.green} iconBg={colors.greenSoft} />
+          <ListItem icon="nutrition" title="Beslenme kaydı" onPress={() => router.push('/beslenme')} iconColor={colors.green} iconBg={colors.greenSoft} />
         </View>
       </Row>
-      <ListItem icon="alert-circle" title="Erken uyarı değerlendirmesi" subtitle="Çocuğum kötüleşiyor mu?" onPress={() => router.push('/erken-uyari')} iconColor={colors.yellow} iconBg={colors.yellowSoft} />
+      <ListItem icon="alert-circle" title="Çocuğum nasıl?" subtitle="1 dakikalık kontrol" onPress={() => router.push('/erken-uyari')} iconColor={colors.yellow} iconBg={colors.yellowSoft} />
 
       <Section title="Son 7 gün">
         <Card>
-          <P style={{ fontWeight: '700' }}>Satürasyon (günlük ort.)</P>
+          <P style={{ fontWeight: '700' }}>Oksijen (günlük ortalama)</P>
           <TrendChart data={trend.spo2} min={80} max={100} reference={baseline?.usualSpo2} unit="%" />
         </Card>
         <Card>

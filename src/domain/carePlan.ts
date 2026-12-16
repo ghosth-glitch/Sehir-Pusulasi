@@ -44,7 +44,7 @@ export function buildDailyTasks(
         key: `ilac:${m.id}:${t}`,
         time: t,
         title: `${m.name} — ${m.dose}`,
-        subtitle: `Yol: ${m.route.toUpperCase()}${m.viaTube ? ' (tüpten)' : ''}`,
+        subtitle: m.viaTube ? 'Tüpten verilir' : undefined,
         category: 'ilac',
         refId: m.id,
       });
@@ -56,8 +56,8 @@ export function buildDailyTasks(
     tasks.push({
       key: `beslenme:${f.id}`,
       time: f.time,
-      title: `Beslenme ${f.amountMl} ml`,
-      subtitle: f.method === 'pompa' ? `Pompa ${f.rateMlH ?? '-'} ml/saat` : f.method === 'bolus' ? 'Bolus' : 'Ağızdan',
+      title: `Beslenme — ${f.amountMl} ml`,
+      subtitle: f.method === 'pompa' ? `Pompayla, saatte ${f.rateMlH ?? '-'} ml` : f.method === 'bolus' ? 'Enjektörle' : 'Ağızdan',
       category: 'beslenme',
       refId: f.id,
     });
@@ -65,7 +65,7 @@ export function buildDailyTasks(
       tasks.push({
         key: `flush:${f.id}`,
         time: fromMinutes(minutesOfDay(f.time) + 5),
-        title: `Tüp yıkama (flush) ${f.flushMl} ml su`,
+        title: `Tüpü suyla yıka — ${f.flushMl} ml`,
         category: 'flush',
         refId: f.id,
       });
@@ -80,8 +80,8 @@ export function buildDailyTasks(
       tasks.push({
         key: `pozisyon:${time}`,
         time,
-        title: 'Pozisyon değiştir, cilt kontrolü',
-        subtitle: 'Bası bölgelerini (topuk, sakrum, kulak arkası) kontrol edin',
+        title: 'Pozisyonunu değiştir',
+        subtitle: 'Cildinde kızarıklık var mı bakın',
         category: 'pozisyon',
       });
     }
@@ -92,8 +92,8 @@ export function buildDailyTasks(
       tasks.push({
         key: `trakeostomi:${t}`,
         time: t,
-        title: 'Trakeostomi ve kanül çevresi bakımı',
-        subtitle: 'Bağ kontrolü, cilt temizliği, gazlı bez değişimi',
+        title: 'Trakeostomi çevresi bakımı',
+        subtitle: 'Temizle, gazlı bezi değiştir, bağı kontrol et',
         category: 'trakeostomi',
       });
     }
@@ -104,8 +104,8 @@ export function buildDailyTasks(
     tasks.push({
       key: 'cihaz:gece',
       time: '21:30',
-      title: 'Gece solunum cihazı hazırlığı',
-      subtitle: 'Devre, nemlendirici suyu, alarm ses düzeyi, batarya',
+      title: 'Gece için cihazı hazırla',
+      subtitle: 'Hortumlar, nemlendirici suyu, alarm sesi, şarj',
       category: 'cihaz',
     });
   }
@@ -114,8 +114,8 @@ export function buildDailyTasks(
     tasks.push({
       key: `izlem:${t}`,
       time: t,
-      title: 'İzlem: satürasyon, solunum, ısı',
-      subtitle: 'Günlük izlem kaydına girin',
+      title: 'Ölçüm: oksijen, nefes, ateş',
+      subtitle: 'Sonuçları Ölçümler’e yazın',
       category: 'izlem',
     });
   }

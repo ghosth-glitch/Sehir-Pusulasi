@@ -24,7 +24,7 @@ export default function ProfileScreen() {
   if (!p) {
     return (
       <Screen>
-        <Stack.Screen options={{ title: 'Bakım Planı' }} />
+        <Stack.Screen options={{ title: 'Çocuğumun bilgileri' }} />
         <EmptyState icon="person-add" title="Profil oluşturulmadı" action={<Button title="Profil oluştur" onPress={() => router.push('/profil/duzenle')} />} />
       </Screen>
     );

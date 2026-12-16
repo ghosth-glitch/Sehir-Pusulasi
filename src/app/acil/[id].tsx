@@ -4,12 +4,14 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getEmergency } from '@/content/emergencies';
+import { GIF_FOR } from '@/content/howto';
 import { notify } from '@/core/dialog';
 import { useStore } from '@/core/store';
 import { colors, radius, spacing } from '@/core/theme';
 import { Button, Callout, Card, EmptyState, H3, P, Row, Screen, Section, Toggle } from '@/core/ui';
 import { pad } from '@/domain/time';
 import { Call112Button } from '@/features/EmergencyButton';
+import { Gif } from '@/features/Gif';
 
 function useStopwatch(running: boolean) {
   const [start, setStart] = useState(() => Date.now());
@@ -58,8 +60,10 @@ export default function EmergencyProtocolScreen() {
 
       {e.call112 === 'hemen' ? <Call112Button compact /> : null}
 
+      {GIF_FOR[e.id] ? <Gif id={GIF_FOR[e.id]} size={220} style={{ alignSelf: 'center' }} /> : null}
+
       <Card>
-        <H3>Tanıyın</H3>
+        <H3>Nasıl anlarım?</H3>
         {e.recognize.map((r) => (
           <P key={r}>• {r}</P>
         ))}

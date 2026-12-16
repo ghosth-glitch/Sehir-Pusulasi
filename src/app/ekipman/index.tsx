@@ -22,7 +22,7 @@ export default function EquipmentScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Malzeme ve Cihaz Kontrolü' }} />
+      <Stack.Screen options={{ title: 'Malzemeler ve cihazlar' }} />
       {alerts.map((a, i) => (
         <Callout key={i} tone={a.severity === 'kirmizi' ? 'danger' : 'warn'}>
           {a.message}

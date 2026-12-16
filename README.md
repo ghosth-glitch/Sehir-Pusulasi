@@ -12,13 +12,26 @@ Trakeostomi, ev tipi ventilatör, BiPAP/CPAP, oksijen, NG/PEG ve çoklu ilaç ku
 
 ---
 
+## Kullanım tasarımı: sade ve anne dostu
+
+Uygulama, evde bakım veren ebeveynin **yorgun ve stresliyken** de kolayca kullanabileceği şekilde tasarlandı:
+
+- **5 sekme:** Ana Sayfa · Hatırlatıcı · **📞 112** (ortada, kırmızı) · Rehber · Diğer
+- **Ana sayfa:** sıradaki hatırlatma tek büyük kartta (“Yaptım / Verdim” düğmesiyle), “Çocuğum nasıl?” kontrolü ve 4 büyük kutu
+- **Hatırlatıcılar:** Sabah / Öğle / Akşam / Gece gruplu, geçmiş saatler katlanır; saat seçimi yazmadan (+/– ve :00 :15 :30 :45)
+- **Hareketli görseller (GIF):** el yıkama, balgam çekme, trakeostomi bakımı, tüpten ilaç, tüple beslenme, pozisyon, oksijen ölçme, nefes sayma, kalp masajı — en çok 5 kısa adım
+- **Günlük dil:** “satürasyon” yerine “oksijen”, “aspirasyon” yerine “balgam çekme”, “dekanülasyon” yerine “kanül yerinden çıktı”
+- **Yalnız ilgili içerik:** profilde trakeostomi yoksa trakeostomi kartları/acil durumları gösterilmez
+
+GIF'ler `tools/gif/scenes.html` içindeki SVG sahnelerinden üretilir (`node tools/gif/render.js`, Playwright + ffmpeg gerekir). Klinik ekip gerçek çekimlerle değiştirmek isterse aynı adla `assets/gif/` altına koyması yeterlidir.
+
 ## Özellikler (proje dokümanındaki modüllere göre)
 
 | Doküman modülü | Uygulamadaki karşılığı | Ekran(lar) |
 |---|---|---|
 | Hasta Profili ve Kişiselleştirilmiş Özet | Tanı, solunum desteği, beslenme, hareket, alerji, nöbet planı, iletişim listesi, **çocuğun “normal hali”** (kişisel eşikler) | `profil/` |
 | Günlük Bakım Planlayıcı | İlaç, beslenme, flush, pozisyon (bası yarası), trakeostomi bakımı, cihaz, izlem ve özel görevlerden **otomatik** saatlik plan + bildirimler | `(tabs)/plan` |
-| Günlük izlem kayıtları | SpO₂, solunum, nabız, ateş, aspirasyon (renk/kıvam), oksijen ve ventilatör süresi, uyku, nöbet, dışkı/idrar; 7 günlük trend grafikleri | `(tabs)/izlem` |
+| Günlük izlem kayıtları | SpO₂, solunum, nabız, ateş, aspirasyon (renk/kıvam), oksijen ve ventilatör süresi, uyku, nöbet, dışkı/idrar; 7 günlük trend grafikleri | `izlem` |
 | Solunum Modülü | Trakeostomi bakımı, aspirasyon, kanül değişimi, ventilatör ekranı, alarmlar, oksijen güvenliği, pulse oksimetre, sekresyon, gece izlemi | `modul/solunum`, `modul/cihaz`, `rehber/[id]` |
 | Beslenme Modülü | NG/PEG adımları, bolus/pompa, tıkanma, tüp çıkması, aspirasyon şüphesi, GİS bulguları, stoma bakımı, pozisyonlama, **tolerans kaydı** | `beslenme/` |
 | İlaç Güvenliği Modülü | İlaç kartları (neden, ezilebilir mi, tüpten verilir mi, beslenme aralığı, atlanan doz, kusma kuralı, yan etki, kırmızı bayrak), **çift doz engeli**, gecikme tespiti, ilaç-beslenme çakışması, reçete/stok uyarısı, **bakımveren devri** | `ilaclar/` |

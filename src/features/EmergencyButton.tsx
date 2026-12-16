@@ -20,25 +20,25 @@ function useCall112() {
   };
 }
 
-/** Acil sekmesindeki büyük "SOS 112" alanı */
-export function SosHero() {
+/** Acil sekmesindeki büyük "📞 112" düğmesi */
+export function Hero112() {
   const onPress = useCall112();
   return (
-    <View style={styles.hero}>
-      <Text style={styles.heroTitle}>ACİL DURUMDA{'\n'}TEK TUŞA BASIN</Text>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel="112 acil çağrı"
-        style={({ pressed }) => [styles.ring, pressed && { transform: [{ scale: 0.96 }] }]}
-      >
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="112'yi ara"
+      style={({ pressed }) => [styles.hero, pressed && { opacity: 0.9 }]}
+    >
+      <View style={styles.ring}>
         <View style={styles.circle}>
-          <Text style={styles.sos}>SOS</Text>
+          <Ionicons name="call" size={46} color={colors.red} />
           <Text style={styles.num}>112</Text>
         </View>
-      </Pressable>
-      <Text style={styles.heroSub}>Arama başlar ve acil bilgi ekranı açılır</Text>
-    </View>
+      </View>
+      <Text style={styles.heroTitle}>112’yi Ara</Text>
+      <Text style={styles.heroSub}>Dokunun, arama başlar</Text>
+    </Pressable>
   );
 }
 
@@ -79,11 +79,10 @@ const styles = StyleSheet.create({
   compact: { paddingVertical: 12, borderRadius: radius.lg },
   title: { color: colors.white, fontSize: 24, fontWeight: '900', letterSpacing: 0.5 },
   sub: { color: '#FFE3E3', fontSize: 12, fontWeight: '600' },
-  hero: { backgroundColor: colors.red, borderRadius: radius.xl, paddingVertical: 22, alignItems: 'center', gap: 14 },
-  heroTitle: { color: colors.white, fontSize: 15, fontWeight: '800', textAlign: 'center', letterSpacing: 0.5 },
-  heroSub: { color: '#FFE3E3', fontSize: 12, fontWeight: '600' },
+  hero: { backgroundColor: colors.red, borderRadius: radius.xl, paddingVertical: 24, alignItems: 'center', gap: 6 },
+  heroTitle: { color: colors.white, fontSize: 26, fontWeight: '900', marginTop: 8 },
+  heroSub: { color: '#FFE3E3', fontSize: 15, fontWeight: '600' },
   ring: { width: 150, height: 150, borderRadius: 75, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
   circle: { width: 124, height: 124, borderRadius: 62, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  sos: { color: colors.red, fontSize: 38, fontWeight: '900', letterSpacing: 1 },
-  num: { color: colors.red, fontSize: 18, fontWeight: '800', marginTop: -4 },
+  num: { color: colors.red, fontSize: 30, fontWeight: '900', marginTop: -2 },
 });

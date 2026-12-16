@@ -3,7 +3,7 @@
     "name": "EVŞİFA",
     "slug": "evsifa",
     "scheme": "evsifa",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -60,7 +60,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#FFFFFF"
         }
-      ]
+      ],
+      "expo-image"
     ],
     "primaryColor": "#3E9566"
   }

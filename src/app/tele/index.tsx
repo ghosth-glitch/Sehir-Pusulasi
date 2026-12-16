@@ -48,7 +48,7 @@ export default function TeleScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Tele-izlem' }} />
+      <Stack.Screen options={{ title: 'Sağlık ekibim' }} />
       {!teleClient.connected ? (
         <Callout tone="info" title="Sunucu bağlantısı yapılandırılmadı">
           Mesajlarınız cihazda kuyruğa alınır ve bağlantı kurulduğunda ekibinize iletilir. Acil durumlarda mesaj yerine 112’yi arayın.

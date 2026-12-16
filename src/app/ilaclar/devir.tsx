@@ -28,7 +28,7 @@ export default function Handover() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Bakımveren devri' }} />
+      <Stack.Screen options={{ title: 'Bakımı devret' }} />
       <Card>
         <H3>Şu anki durum</H3>
         <P>{summary || 'Bugün için planlı doz yok.'}</P>

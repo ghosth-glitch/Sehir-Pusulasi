@@ -45,7 +45,7 @@ export default function SupportScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Psikososyal Destek' }} />
+      <Stack.Screen options={{ title: 'Kendinize iyi bakın' }} />
       <Card tone={{ bg: colors.purpleSoft }}>
         <H2 style={{ color: colors.purple }}>Yalnız değilsiniz 💜</H2>
         <P>

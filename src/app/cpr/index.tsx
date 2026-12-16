@@ -9,6 +9,7 @@ import { Button, Callout, Card, ChipGroup, H3, ListItem, P, Row, Screen, Section
 import { ageInMonths } from '@/domain/earlyWarning';
 import { formatDate } from '@/domain/time';
 import { Call112Button } from '@/features/EmergencyButton';
+import { Gif } from '@/features/Gif';
 
 type View_ = 'bebek' | 'cocuk';
 
@@ -25,8 +26,9 @@ export default function CprScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'CPR ve 112' }} />
+      <Stack.Screen options={{ title: 'Kalp masajı ve 112' }} />
       <Call112Button />
+      <Gif id="kalp-masaji" />
       <ChipGroup
         options={[
           { value: 'bebek', label: 'Bebek (<1 yaş)' },

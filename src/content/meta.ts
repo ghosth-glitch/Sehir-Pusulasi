@@ -7,7 +7,7 @@
  * onay bilgisi doldurulmalıdır.
  */
 export const CONTENT_META = {
-  contentVersion: '2026.12.0',
+  contentVersion: '2026.12.1',
   reviewStatus: 'taslak' as 'taslak' | 'klinik_onayli',
   reviewedBy: '' as string,
   reviewedAt: '' as string,

@@ -19,14 +19,14 @@ const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
 export const VITAL_LABEL: Record<VitalKind, string> = {
-  spo2: 'Satürasyon (%)',
+  spo2: 'Oksijen (%)',
   nabiz: 'Nabız (/dk)',
-  solunum: 'Solunum (/dk)',
+  solunum: 'Nefes sayısı (/dk)',
   ates: 'Ateş (°C)',
-  aspirasyon: 'Aspirasyon (sayı)',
-  oksijen: 'Oksijen (saat)',
-  ventilator: 'Ventilatör/BiPAP (saat)',
-  disari_cikis: 'Dışkılama/idrar',
+  aspirasyon: 'Balgam çekme (kez)',
+  oksijen: 'Oksijen desteği (saat)',
+  ventilator: 'Solunum cihazı (saat)',
+  disari_cikis: 'Kaka / çiş',
   uyku: 'Uyku (saat)',
   nobet: 'Nöbet (dk)',
   pozisyon: 'Pozisyon',

@@ -10,11 +10,12 @@ const icon = (name: IconName, activeName?: IconName) =>
     return <Ionicons name={focused && activeName ? activeName : name} color={color as string} size={size} />;
   };
 
-/** Ortada, sekme çubuğundan taşan kırmızı SOS düğmesi */
-function SosIcon() {
+/** Ortada, sekme çubuğundan taşan kırmızı 112 düğmesi (telefon simgesi + 112) */
+function Icon112() {
   return (
     <View style={styles.sos}>
-      <Text style={styles.sosText}>SOS</Text>
+      <Ionicons name="call" size={22} color={colors.white} />
+      <Text style={styles.sosText}>112</Text>
     </View>
   );
 }
@@ -28,36 +29,35 @@ export default function TabsLayout() {
         headerTitleStyle: { color: colors.text, fontWeight: '700' },
         headerTitleAlign: 'center',
         headerShadowVisible: false,
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarStyle: { height: 64, paddingTop: 6, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+        tabBarStyle: { height: 68, paddingTop: 6, borderTopColor: colors.border },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Ana Sayfa', headerShown: false, tabBarIcon: icon('home-outline', 'home') }} />
-      <Tabs.Screen name="plan" options={{ title: 'Bakım Planı', headerTitle: 'Günlük Bakım', tabBarIcon: icon('calendar-outline', 'calendar') }} />
+      <Tabs.Screen name="plan" options={{ title: 'Hatırlatıcı', headerTitle: 'Hatırlatıcılar', tabBarIcon: icon('alarm-outline', 'alarm') }} />
       <Tabs.Screen
         name="acil"
         options={{
-          title: 'Acil',
+          title: '112',
           headerTitle: 'Acil Durum',
-          tabBarIcon: SosIcon,
-          tabBarActiveTintColor: colors.red,
-          tabBarInactiveTintColor: colors.red,
+          tabBarIcon: Icon112,
+          tabBarLabel: () => null,
           tabBarAccessibilityLabel: 'Acil durum ve 112',
         }}
       />
-      <Tabs.Screen name="izlem" options={{ title: 'İzlem', headerTitle: 'Günlük İzlem', tabBarIcon: icon('pulse-outline', 'pulse') }} />
-      <Tabs.Screen name="menu" options={{ title: 'Menü', headerTitle: 'Tüm Modüller', tabBarIcon: icon('grid-outline', 'grid') }} />
+      <Tabs.Screen name="nasil" options={{ title: 'Rehber', headerTitle: 'Nasıl Yapılır?', tabBarIcon: icon('play-circle-outline', 'play-circle') }} />
+      <Tabs.Screen name="menu" options={{ title: 'Diğer', headerTitle: 'Diğer', tabBarIcon: icon('menu-outline', 'menu') }} />
     </Tabs>
   );
 }
 
 const styles = StyleSheet.create({
   sos: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    marginTop: -26,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    marginTop: -30,
     backgroundColor: colors.red,
     borderWidth: 4,
     borderColor: colors.white,
@@ -69,5 +69,5 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     elevation: 6,
   },
-  sosText: { color: colors.white, fontWeight: '900', fontSize: 15, letterSpacing: 0.5 },
+  sosText: { color: colors.white, fontWeight: '900', fontSize: 14, marginTop: -1 },
 });

@@ -95,19 +95,19 @@ export function assessWarning(
     f.push({ code: 'yanitsiz', level: 'kirmizi', message: 'Çocuk yanıt vermiyor.', protocolId: 'cpr' });
   }
   if (input.apnea) {
-    f.push({ code: 'apne', level: 'kirmizi', message: 'Solunum durması (apne) gözlendi.', protocolId: 'cpr' });
+    f.push({ code: 'apne', level: 'kirmizi', message: 'Nefesi duruyor.', protocolId: 'cpr' });
   }
   if (input.cyanosis) {
-    f.push({ code: 'morarma', level: 'kirmizi', message: 'Dudak/yüzde morarma var.', protocolId: 'desaturasyon' });
+    f.push({ code: 'morarma', level: 'kirmizi', message: 'Dudakları/yüzü morarıyor.', protocolId: 'desaturasyon' });
   }
   if (input.decannulation) {
-    f.push({ code: 'kanul_cikti', level: 'kirmizi', message: 'Trakeostomi kanülü yerinden çıktı.', protocolId: 'kanul-cikmasi' });
+    f.push({ code: 'kanul_cikti', level: 'kirmizi', message: 'Kanül yerinden çıktı.', protocolId: 'kanul-cikmasi' });
   }
   if (input.trachBlockSuspected) {
     f.push({
       code: 'trakeostomi_tikanma',
       level: 'kirmizi',
-      message: 'Trakeostomi tıkanması şüphesi.',
+      message: 'Kanül tıkanmış olabilir.',
       protocolId: 'trakeostomi-tikanmasi',
     });
   }
@@ -120,14 +120,14 @@ export function assessWarning(
       f.push({
         code: 'spo2_kritik',
         level: 'kirmizi',
-        message: `Satürasyon %${input.spo2} — kritik eşiğin (%${red}) altında.`,
+        message: `Oksijen %${input.spo2} — çok düşük (%${red} altı).`,
         protocolId: 'desaturasyon',
       });
     } else if (input.spo2 <= usual - config.spo2YellowDrop) {
       f.push({
         code: 'spo2_dusuk',
         level: 'sari',
-        message: `Satürasyon %${input.spo2} — olağan değerin (%${usual}) belirgin altında.`,
+        message: `Oksijen %${input.spo2} — her zamankinden (%${usual}) düşük.`,
         protocolId: 'desaturasyon',
       });
     }
@@ -140,33 +140,33 @@ export function assessWarning(
         f.push({
           code: 'solunum_cok_hizli',
           level: 'kirmizi',
-          message: `Solunum sayısı ${input.respRate}/dk — olağanın (${baseline.usualRespRate}) çok üzerinde.`,
+          message: `Dakikada ${input.respRate} nefes — her zamankinden (${baseline.usualRespRate}) çok hızlı.`,
         });
       } else if (input.respRate >= baseline.usualRespRate * config.respYellowRatio) {
         f.push({
           code: 'solunum_hizli',
           level: 'sari',
-          message: `Solunum sayısı ${input.respRate}/dk — olağandan (${baseline.usualRespRate}) hızlı.`,
+          message: `Dakikada ${input.respRate} nefes — her zamankinden (${baseline.usualRespRate}) hızlı.`,
         });
       }
     } else {
       const upper = respRateUpperLimitForAge(ageInMonths(profile?.birthDate, now));
       if (input.respRate > upper * 1.3) {
-        f.push({ code: 'solunum_cok_hizli', level: 'kirmizi', message: `Solunum sayısı ${input.respRate}/dk — yaşına göre çok hızlı.` });
+        f.push({ code: 'solunum_cok_hizli', level: 'kirmizi', message: `Dakikada ${input.respRate} nefes — yaşına göre çok hızlı.` });
       } else if (input.respRate > upper) {
-        f.push({ code: 'solunum_hizli', level: 'sari', message: `Solunum sayısı ${input.respRate}/dk — yaşına göre hızlı.` });
+        f.push({ code: 'solunum_hizli', level: 'sari', message: `Dakikada ${input.respRate} nefes — yaşına göre hızlı.` });
       }
     }
   }
 
   if (input.heartRate !== undefined && baseline.usualHeartRate) {
     if (input.heartRate >= baseline.usualHeartRate * 1.3) {
-      f.push({ code: 'nabiz_yuksek', level: 'sari', message: `Nabız ${input.heartRate}/dk — olağandan yüksek.` });
+      f.push({ code: 'nabiz_yuksek', level: 'sari', message: `Nabız ${input.heartRate} — her zamankinden yüksek.` });
     }
   }
 
   if (input.retractions) {
-    f.push({ code: 'cekilme', level: 'sari', message: 'Göğüs/boyunda çekilme var (solunum güçlüğü).', protocolId: 'desaturasyon' });
+    f.push({ code: 'cekilme', level: 'sari', message: 'Nefes alırken göğsü içe çekiliyor (zorlanıyor).', protocolId: 'desaturasyon' });
   }
 
   // --- Trakeostomi / sekresyon ---------------------------------------------
@@ -174,30 +174,30 @@ export function assessWarning(
     f.push({
       code: 'hava_kacagi',
       level: 'sari',
-      message: 'Trakeostomi çevresinden hava kaçağı.',
+      message: 'Kanülün kenarından hava kaçıyor.',
       protocolId: hasTrach ? 'trakeostomi-tikanmasi' : undefined,
     });
   }
   if (input.suctionIncreased) {
-    f.push({ code: 'aspirasyon_artti', level: 'sari', message: 'Aspirasyon ihtiyacı olağandan fazla.', protocolId: 'siddetli-sekresyon' });
+    f.push({ code: 'aspirasyon_artti', level: 'sari', message: 'Her zamankinden sık balgam çekmek gerekiyor.', protocolId: 'siddetli-sekresyon' });
   }
   if (input.secretionChange) {
-    f.push({ code: 'sekresyon_degisti', level: 'sari', message: 'Sekresyonun rengi/kıvamı/kokusu değişti.' });
+    f.push({ code: 'sekresyon_degisti', level: 'sari', message: 'Balgamın rengi, kıvamı veya kokusu değişti.' });
   }
 
   // --- Beslenme / sıvı -----------------------------------------------------
   if (input.feedingIntolerance) {
-    f.push({ code: 'beslenme_intolerans', level: 'sari', message: 'Beslenmeyi tolere edemiyor (kusma, distansiyon, öksürük).' });
+    f.push({ code: 'beslenme_intolerans', level: 'sari', message: 'Beslenmeyi kaldıramıyor (kusma, karın şişliği, öksürük).' });
   }
   if (input.reducedUrine) {
-    f.push({ code: 'idrar_azaldi', level: 'sari', message: 'İdrar azaldı — sıvı kaybı (dehidratasyon) olabilir.' });
+    f.push({ code: 'idrar_azaldi', level: 'sari', message: 'Daha az çiş yapıyor — susuz kalmış olabilir.' });
   }
 
   // --- Bilinç / nöbet ------------------------------------------------------
   if (input.consciousness === 'zor_uyaniyor') {
-    f.push({ code: 'bilinc_degisti', level: 'kirmizi', message: 'Zor uyanıyor / bilinç belirgin değişti.', protocolId: 'bilinc-degisikligi' });
+    f.push({ code: 'bilinc_degisti', level: 'kirmizi', message: 'Zor uyanıyor.', protocolId: 'bilinc-degisikligi' });
   } else if (input.consciousness === 'uykuya_egilim') {
-    f.push({ code: 'uykuya_egilim', level: 'sari', message: 'Olağandan fazla uykuya eğilim.', protocolId: 'bilinc-degisikligi' });
+    f.push({ code: 'uykuya_egilim', level: 'sari', message: 'Her zamankinden uykulu.', protocolId: 'bilinc-degisikligi' });
   }
 
   if (input.seizureMinutes !== undefined && input.seizureMinutes > 0) {
@@ -206,11 +206,11 @@ export function assessWarning(
       f.push({
         code: 'uzamis_nobet',
         level: 'kirmizi',
-        message: `Nöbet ${input.seizureMinutes} dakikadır sürüyor/sürdü (eşik ${redAfter} dk).`,
+        message: `Nöbet ${input.seizureMinutes} dakika sürdü (${redAfter} dk üstü acildir).`,
         protocolId: 'nobet',
       });
     } else {
-      f.push({ code: 'nobet', level: 'sari', message: 'Nöbet geçirdi — nöbet planını uygulayın ve kaydedin.', protocolId: 'nobet' });
+      f.push({ code: 'nobet', level: 'sari', message: 'Nöbet geçirdi — nöbet planınızı uygulayın.', protocolId: 'nobet' });
     }
   }
 
@@ -221,7 +221,7 @@ export function assessWarning(
         code: hasDevice ? 'ates_cihaz' : 'ates',
         level: 'sari',
         message: hasDevice
-          ? `Ateş ${input.temperature}°C — cihaz ilişkili enfeksiyon riski nedeniyle ekibe bildirin.`
+          ? `Ateş ${input.temperature}°C — sağlık ekibinize haber verin.`
           : `Ateş ${input.temperature}°C.`,
       });
     } else if (input.temperature < config.hypothermiaC) {
@@ -234,7 +234,7 @@ export function assessWarning(
     f.push({
       code: 'aile_sezgisi',
       level: 'sari',
-      message: 'Aile çocuğun normalden farklı olduğunu hissediyor — bu bulgu her zaman ciddiye alınır.',
+      message: 'İçinize sinmiyor — bu his her zaman ciddiye alınır.',
     });
   }
 
@@ -245,7 +245,7 @@ export function assessWarning(
     f.push({
       code: 'coklu_bulgu',
       level: 'kirmizi',
-      message: `${yellowCount} ayrı uyarı bulgusu birlikte görülüyor.`,
+      message: `${yellowCount} uyarı belirtisi aynı anda var.`,
     });
   }
 
@@ -255,25 +255,25 @@ export function assessWarning(
 export function actionsFor(level: WarningLevel, findings: WarningFinding[] = []): string[] {
   if (level === 'kirmizi') {
     const a = ['112’yi hemen arayın (Acil Bilgi Ekranı otomatik açılır).'];
-    if (findings.some((x) => x.protocolId === 'cpr')) a.push('Yanıt yoksa ve normal solumuyorsa CPR’ye başlayın.');
+    if (findings.some((x) => x.protocolId === 'cpr')) a.push('Tepki vermiyor ve normal nefes almıyorsa kalp masajına (CPR) başlayın.');
     const protocols = Array.from(new Set(findings.map((x) => x.protocolId).filter(Boolean)));
-    if (protocols.length) a.push('Aşağıdaki acil durum adımlarını açın ve uygulayın.');
-    a.push('Çocuğun yanından ayrılmayın; mümkünse ikinci bir kişiden yardım isteyin.');
+    if (protocols.length) a.push('Aşağıdaki adımları açın ve uygulayın.');
+    a.push('Çocuğunuzun yanından ayrılmayın; yanınızdaki birinden yardım isteyin.');
     return a;
   }
   if (level === 'sari') {
     return [
-      'Ek değerlendirme yapın: satürasyon, solunum sayısı ve ısıyı 15–30 dk içinde yeniden ölçün.',
-      'Gerekirse aspirasyon yapın, pozisyon verin, cihaz bağlantılarını kontrol edin.',
-      'Sağlık ekibinizi arayın veya tele-izlem üzerinden bildirin.',
-      'Belirtiler artarsa ya da kırmızı bulgu gelişirse 112’yi arayın.',
+      '15–30 dakika içinde oksijen, nefes ve ateşi yeniden ölçün.',
+      'Gerekirse balgamını çekin, pozisyonunu değiştirin, cihaz bağlantılarına bakın.',
+      'Sağlık ekibinizi arayın ya da uygulamadan yazın.',
+      'Kötüleşirse 112’yi arayın.',
     ];
   }
-  return ['Olağan bakım planınıza devam edin.', 'Günlük izlem kayıtlarınızı girmeyi sürdürün.'];
+  return ['Her zamanki bakımınıza devam edin.', 'Hatırlatıcılarınızı takip edin.'];
 }
 
 export const LEVEL_LABEL: Record<WarningLevel, string> = {
-  yesil: 'Olağan durum',
-  sari: 'Dikkat — ek değerlendirme',
-  kirmizi: 'ACİL — yardım çağırın',
+  yesil: 'İyi görünüyor',
+  sari: 'Dikkat — yakından izleyin',
+  kirmizi: 'ACİL — hemen yardım alın',
 };

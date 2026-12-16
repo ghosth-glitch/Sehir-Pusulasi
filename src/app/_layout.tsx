@@ -73,9 +73,10 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="acil-bilgi" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-        <Stack.Screen name="erken-uyari" options={{ title: 'Çocuğum kötüleşiyor mu?' }} />
-        <Stack.Screen name="asistan" options={{ title: 'Bakım Asistanı' }} />
-        <Stack.Screen name="raporlar" options={{ title: 'Raporlar / PDF' }} />
+        <Stack.Screen name="erken-uyari" options={{ title: 'Çocuğum nasıl?' }} />
+        <Stack.Screen name="izlem" options={{ title: 'Ölçüm kayıtları' }} />
+        <Stack.Screen name="asistan" options={{ title: 'Soru Sor' }} />
+        <Stack.Screen name="raporlar" options={{ title: 'Rapor al' }} />
         <Stack.Screen name="ayarlar" options={{ title: 'Ayarlar' }} />
         <Stack.Screen name="sss" options={{ title: 'Sık Sorulan Sorular' }} />
       </Stack>

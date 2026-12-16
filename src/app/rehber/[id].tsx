@@ -5,8 +5,10 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { getGuide } from '@/content/guides';
 import { VIDEOS } from '@/content/education';
+import { GIF_FOR } from '@/content/howto';
 import { CONTENT_META } from '@/content/meta';
 import { colors, spacing } from '@/core/theme';
+import { Gif } from '@/features/Gif';
 import { Button, Callout, Card, EmptyState, H2, H3, ListItem, P, Screen, Section, Small, Toggle } from '@/core/ui';
 
 export default function GuideScreen() {
@@ -26,6 +28,7 @@ export default function GuideScreen() {
         <P muted>{g.summary}</P>
         {CONTENT_META.reviewStatus === 'taslak' ? <Small style={{ color: colors.yellow }}>Taslak içerik — klinik ekip onayı bekleniyor</Small> : null}
       </View>
+      {GIF_FOR[g.id] ? <Gif id={GIF_FOR[g.id]} /> : null}
 
       {video ? (
         <ListItem icon="play-circle" title="Önce izle" subtitle={`${video.title} · ${video.minutes} dk`} onPress={() => router.push(`/egitim/video/${video.id}`)} />

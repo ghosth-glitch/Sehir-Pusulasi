@@ -5,6 +5,26 @@ Sürümler [Anlamsal Sürümleme](https://semver.org/lang/tr/) kurallarına uyar
 - **MINOR**: yeni modül veya özellik (genellikle mağaza sürümü)
 - **PATCH**: içerik ve hata düzeltmeleri (genellikle OTA)
 
+## [0.3.0] — 2026-12-16
+
+### Değişenler — sade, anne dostu tasarım
+- Ortadaki acil düğmesi artık **telefon simgesi + 112** (SOS yazısı kaldırıldı); Acil ekranında büyük “112’yi Ara” düğmesi
+- Sekmeler: Ana Sayfa · Hatırlatıcı · 112 · Rehber · Diğer (İzlem sekmesi “Ölçümler” olarak ana sayfaya taşındı)
+- Ana sayfa sadeleşti: sıradaki hatırlatma + “Yaptım/Verdim”, “Çocuğum nasıl?”, 4 büyük kutu
+- Hatırlatıcılar ekranı: gün bölümlerine göre gruplama, geçmiş saatleri katlama, bildirim aç/kapa, yazmadan saat seçimi
+- İlaç hatırlatıcısında “Verdim” doz kaydı da oluşturur (çift doz / erken doz kontrolüyle); İlaçlar ekranındaki kayıt hatırlatıcıyı da tamamlar
+- Menü (Diğer) yalnızca çocuğa uyan başlıkları, günlük dille gösterir
+- Acil durum listesi yalnız çocuğa uyan durumları, en acil olanlar başta gösterir
+- Karşılama ekranı 2 adıma indi; araştırma katılımcı kodu yalnız Ayarlar’da
+
+### Eklenenler
+- **Hareketli bakım görselleri (GIF)** ve “Nasıl yapılır?” kartları (en çok 5 kısa adım): el yıkama, balgam çekme, trakeostomi bakımı, tüpten ilaç, tüple beslenme, pozisyon, oksijen ölçme, nefes sayma, kalp masajı
+- GIF'ler ilgili rehber, acil durum ve kalp masajı ekranlarında da gösterilir
+- GIF üretim aracı: `tools/gif/` (SVG sahneler → GIF)
+
+### İçerik (contentVersion 2026.12.1)
+- Acil durum protokolleri, erken uyarı soruları/sonuçları, hatırlatıcı başlıkları ve ölçüm adları günlük dile çevrildi
+
 ## [0.2.0] — 2026-12-16
 
 ### Değişenler — EVŞİFA marka kimliği
