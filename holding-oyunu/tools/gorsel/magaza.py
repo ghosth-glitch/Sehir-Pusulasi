@@ -1,5 +1,5 @@
 """48 iç mağaza odası → assets/ic/<sektör>-m<0..3>.webp + src/ui/sim/rooms-magaza.json
-bin/python tools/gorsel/magaza.py [--hizli] ad [ad ...]   (ad: otomotiv-m0, 'gida' ya da 'hepsi')"""
+bin/python tools/gorsel/magaza.py [--hizli | --ag] ad [ad ...]   (ad: otomotiv-m0, 'gida' ya da 'hepsi'; --ag: işlemeden yalnız koordinatları yeniler)"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ic_kit import *
@@ -82,7 +82,7 @@ def otomotiv_m3():
     doner(4.7, 4.0, '#E23B2B', 'spor', r=1.5); sergi(8.0, 3.3, -pi / 2, '#22303E', 'sedan', yan=True); sergi(10.0, 3.3, -pi / 2, '#F2B632', 'spor')
     hali(10.3, 7.6, 2.6, 2.7, '#7A2B22', '#8E3A30'); gorusme(9.9, 8.3, 0); gorusme(10.3, 6.4, 0); K.kanepe(12.3, 1.4, -pi / 2, 1.7, '#7A2B22', yast=GOLD); K.yuvarlak(11.5, 1.4, .3, .28, '#F6F0E4', GOLD)
     K.avize(10.6, 9.0, 3.6, 1.1); [saksi(x, y, 1.4, t) for x, y, t in ((.45, 6.7, 1), (12.35, 2.9, 2), (12.35, .45, 1), (8.9, 9.7, 0), (.45, 9.9, 2))]; K.ip(3.0, 2.2, 6.3, 2.2)
-    K.ekran('x', 6.4, 2.6, 1.9, 1.2, '#1D3A5F', 'ELEKTRİKLİ', seri=True)
+    K.ekran('x', 6.4, 2.6, 1.9, 1.2, '#1D3A5F', 'ELEKTRİKLİ', seri=True); [bak(x, y, d) for x, y, d in ((12.0, 5.7, 3), (12.0, 4.0, 3), (5.4, 2.0, 2), (6.6, 6.2, 2), (9.2, 3.2, 3))]
 
 # ================= LOJİSTİK: garaj + sevkiyat gişesi =================
 def garajkapi(yer, a, w=1.6, h=2.0, acik=True, no='1'):
@@ -136,24 +136,25 @@ def lojistik_m0():
     kabuk(BETON(), '#EFE3CC', '#E9DAC0', lamb=('#C24A1E', .6), kapi=5.0, kapien=1.1, tabela='MOTO KURYE', tabx=3.4, taban='#6B625A')
     garajkapi('y', 1.1, 1.35, 1.75, no='1'); serit_(1.1, .3, 5.0, 1.4); arac(kamyon, 2.85, 4.2, s=.78, renk='#C24A1E', yazi='NAKLİYE'); arac(moto, 2.6, 1.9, -pi / 2 - .25, renk='#FFB81C'); bak(2.35, .95, 2); bak(3.55, 2.4, 2)
     depo(5.1, o.d, 0, 2.2, 1.9, 3, .55); bak(5.1, 4.5, 2); K.kasa(5.6, 2.9, 'x', 1.5, yazi='GİŞE'); harita('x', 3.2, 1.35, 1.4, .85); paletkoli(6.2, .75, .85, 2)
-    o.drives += [([(1.1, 3.6), (1.1, -o.k - 1.75), (-10, -o.k - 1.75)], 'moto'), ([(1.1, 3.6), (1.1, -o.k - 1.75), (-10, -o.k - 1.75)], 'kamyon')]; K.sarkit('x', 1.3, uz=.7); saksi(6.45, 1.5, .8, 2)
+    o.drives += [([(1.1, 3.6), (1.1, -o.k - 1.75), (-10, -o.k - 1.75)], 'moto'), ([(1.1, 3.6), (1.1, -o.k - .85), (20, -o.k - .85)], 'kamyon')]; K.sarkit('x', 1.3, uz=.7); saksi(6.45, 1.5, .8, 2)
 @oda
 def lojistik_m1():
     yeni('lojistik-m1', 9.4, 7.0, 3.0, 1.0, True); o.acik = [(.35, 2.05), (2.35, 5.4)]
     kabuk(BETON(), '#EFE6D6', '#E8DCC8', lamb=('#39474D', .6), bant=o.c, kapi=7.4, kapien=1.3, tabela='HIZLI NAKLİYAT', tabx=4.7, taban='#6B625A')
     garajkapi('y', 1.2, 1.6, 2.1, no='1'); serit_(1.2, .3, 6.3, 1.6); arac(kamyon, 3.1, 5.1, renk='#C24A1E', yazi='KARGO'); arac(kamyon, 4.75, 5.1, renk='#2F6690', yazi='KARGO'); arac(moto, 3.0, 2.0, renk='#FFB81C'); arac(moto, 4.1, 2.0, renk='#FFB81C'); bak(3.0, 1.0, 2); bak(4.1, 1.0, 2); bak(4.75, 3.1, 2); bak(5.55, 2.0, 1)
     depo(7.6, o.d, 0, 3.2, 2.2, 3); bak(6.9, 5.8, 2); bak(8.2, 5.8, 2); K.kasa(8.2, 4.4, 'x', 1.7, yazi='SEVKİYAT'); terazi(8.8, 2.7); paletkoli(8.75, 1.6, .9, 3); paletkoli(5.95, .85, .9, 2, 3); harita('x', 4.6, 1.45, 2.0, 1.1); pano('x', 2.0, 1.45, 1.0, .9, SIGN, yazi='7/24|TESLİMAT', boy=.2, renk=DARK)
-    o.drives += [([(1.2, 4.6), (1.2, -o.k - 1.75), (-12, -o.k - 1.75)], 'kamyon'), ([(1.2, 5), (1.2, -o.k - .75), (24, -o.k - .75)], 'moto')]; [K.sarkit('x', y, uz=.9) for y in (3.3, 5.7)]
+    o.drives += [([(1.2, 4.6), (1.2, -o.k - .85), (24, -o.k - .85)], 'kamyon'), ([(1.2, 5), (1.2, -o.k - 1.75), (-12, -o.k - 1.75)], 'moto')]; [K.sarkit('x', y, uz=.9) for y in (3.3, 5.7)]
 @oda
 def lojistik_m2():
     yeni('lojistik-m2', 12.4, 9.2, 3.4, 1.0, True); o.acik = [(.35, 2.3), (2.6, 7.2)]
     kabuk(BETON(), '#F1EBDE', '#EAE1D0', lamb=('#39474D', .7), bant=o.c, kapi=9.4, kapien=1.6, tabela='ANADOLU LOJİSTİK', tabx=6.2, taban='#6B625A')
     garajkapi('y', 1.35, 1.9, 2.5, no='1'); serit_(1.35, .3, 8.4, 1.8); [garajkapi('y', x, 1.5, 2.5, False, str(i + 2)) for i, x in enumerate((3.4, 5.2, 7.0))]
-    arac(tir, 3.4, 6.4, renk='#C24A1E'); arac(tir, 5.1, 6.4, renk='#2F6690', serit='#C24A1E'); arac(tir, 6.8, 6.4, renk='#3E8E7E'); arac(kamyon, 4.0, 1.95, renk='#FFB81C'); bak(6.8, 3.4, 2); bak(5.0, 2.1, 1); bak(5.9, 3.0, 2); bak(4.0, .5, 2)
+    arac(tir, 3.4, 6.4, renk='#C24A1E'); arac(tir, 5.1, 6.4, renk='#2F6690', serit='#C24A1E'); arac(tir, 6.8, 6.4, renk='#3E8E7E'); arac(kamyon, 4.0, 1.95, renk='#FFB81C'); bak(6.8, 3.4, 2); bak(5.0, 2.1, 1); bak(5.9, 3.0, 2); [bak(x, y, d) for x, y, d in ((7.2, 2.6, 2), (8.6, 5.0, 2), (11.6, 8.1, 3), (10.9, 2.0, 3), (8.4, 2.3, 2))]
     depo(10.2, o.d, 0, 4.0, 2.4, 3); [bak(x, 8.0, 2) for x in (9.2, 10.4)]; K.kasa(11.1, 6.4, 'x', 1.7, yazi='SEVKİYAT'); K.kasa(11.1, 4.2, 'x', 1.7, yazi='KARGO'); bant(7.9, 9.2, 5.9, 3); terazi(11.7, 2.9); [paletkoli(x, y, 1., n, i) for i, (x, y, n) in enumerate(((11.6, 1.7, 3), (11.6, .7, 2), (7.7, .8, 2)))]
     f = forklift(load='#C99C67', k=0); f.location = (8.4, 3.4, 0); f.rotation_euler = (0, 0, -.6); f.scale = (1.35,) * 3
     harita('x', 6.6, 1.6, 2.6, 1.3); K.ekran('x', 3.9, 1.6, 1.8, 1.1, '#17303B', 'FİLO TAKİP')
-    o.drives += [([(1.35, 6), (1.35, -o.k - 1.75), (-15, -o.k - 1.75)], 'kamyon'), ([(1.35, 6), (1.35, -o.k - .75), (30, -o.k - .75)], 'kamyon')]; [K.sarkit('x', y, uz=1., r=.22) for y in (5.2, 7.8)]
+    # '-y' görünüşü aynasız: kasadaki yazı ters çıkmasın diye kamyonlar +x yönüne döner
+    o.drives += [([(1.35, 6), (1.35, -o.k - .85), (30, -o.k - .85)], 'kamyon')]; [K.sarkit('x', y, uz=1., r=.22) for y in (5.2, 7.8)]
 @oda
 def lojistik_m3():
     yeni('lojistik-m3', 15.4, 11.2, 4.6, 1.2, True); o.acik = [(.5, 8.3)]; o.ortam = .78
@@ -164,9 +165,9 @@ def lojistik_m3():
     paletkoli(7.2, 3.6, 1.05, 3, 1); paletkoli(1.0, 2.4, 1.05, 2, 2); bak(6.0, 2.4, 2); bak(4.4, 1.9, 2); bak(2.6, 2.6, 2); bak(7.2, 2.7, 2)
     depo(10.9, o.d, 0, 4.2, 3.2, 4, .7); garajkapi('y', 14.2, 1.7, 2.4, True, '4'); [bak(x, 9.9, 2) for x in (9.9, 11.2, 12.4)]; serit_(14.2, 7.9, 10.8, 1.7, '')
     for i, yz in enumerate(('YURT İÇİ', 'YURT DIŞI', 'HAVA KARGO')): K.kasa(13.7, 6.9 - i * 2.05, 'x', 1.75, yazi=yz)
-    bant(9.3, 12.0, 7.6, 5); terazi(14.7, 1.2); paletkoli(13.4, .9, 1., 3, 7); f = forklift(load='#C99C67', k=0); f.location = (9.4, 4.4, 0); f.rotation_euler = (0, 0, -2.6); f.scale = (1.4,) * 3; arac(moto, 9.6, 2.0, -pi / 2 - .4, renk='#FFB81C'); bak(9.4, 1.1, 2); bak(10.7, 6.7, 2); bak(9.9, 6.7, 2)
+    bant(9.3, 12.0, 7.6, 5); terazi(14.7, 1.2); paletkoli(13.4, .9, 1., 3, 7); f = forklift(load='#C99C67', k=0); f.location = (9.4, 4.4, 0); f.rotation_euler = (0, 0, -2.6); f.scale = (1.4,) * 3; arac(moto, 9.6, 2.0, -pi / 2 - .4, renk='#FFB81C'); bak(9.4, 1.1, 2); bak(10.7, 6.7, 2); bak(9.9, 6.7, 2); bak(8.8, 3.3, 2); bak(12.5, 1.3, 3)
     harita('x', 6.9, 2.1, 3.2, 1.7); K.ekran('x', 3.6, 2.1, 2.4, 1.5, '#17303B', 'UÇUŞLAR', .28); [saksi(x, y, 1.3, 1) for x, y in ((14.9, 2.2), (9.0, 10.7))]; [K.sarkit('x', y, uz=1.1, r=.26, z=3.9) for y in (5.2, 8.6)]
-    ys = -o.k - 1.4; o.drives += [([(26, ys), (-20, ys)], 'ucak'), ([(14.2, 9.2), (14.2, 9.0), (14.2, 8.8)], 'kamyon')][:1] + [([(4.4, 2.2), (4.4, ys + .4), (-20, ys + .4)], 'kamyon')]
+    ys = -o.k - 1.4; o.drives += [([(-20, ys), (28, ys)], 'ucak'), ([(6.2, 2.0), (6.2, ys + .5), (28, ys + .5)], 'kamyon')]
 
 # ================= GIDA: fırın → market =================
 def tasfirin(x, y, rot=0, s=1.):
@@ -227,7 +228,7 @@ def gida_m0():
     yeni('gida-m0', 5.6, 4.8, 2.7, 1.1)
     kabuk(dama('#E9DCC3', '#C98B52', .5, .4), '#FBEFD9', '#F6E6CB', lamb=('#C97B3A', .8), kapi=1.6, tabela='FIRIN')
     tasfirin(1.35, o.d - .02); raf(3.5, o.d, 0, 1.9, 1.7, 'ekmek', 4, .38, basyazi='TAZE', bas=o.c, noktalar=False); vitrin(3.3, 3.0, 0, 1.7, ('pasta', 'ekmek')); K.kasa(4.7, 1.9, 'x', 1.2, '#8A5A34', yazi='KASA')
-    personel(3.3, 3.95) ; bak(1.35, 3.0, 2); pencere('x', 3.9, .9, 1.2, .9, per='#E08A2E'); pano('x', 2.0, 1.3, .8, .85, '#3A2A20', '#B98250', yazi='SİMİT|POĞAÇA|ÇAY', boy=.17, renk='#FFE7B0'); [kt(.13, (.32 + (i % 2) * .25, 1.9 + (i // 2) * .28, .14), '#E8D3A4', (1, .8, 1.1)) for i in range(4)]; saksi(5.25, .4, .9, 3); K.sarkit('y', 2.6, uz=.7); K.sarkit('y', 4.4, uz=.7)
+    personel(3.3, 3.95); bak(1.35, 3.0, 2); bak(4.6, 3.7, 2); bak(1.0, 2.0, 1); pencere('x', 3.9, .9, 1.2, .9, per='#E08A2E'); pano('x', 2.0, 1.3, .8, .85, '#3A2A20', '#B98250', yazi='SİMİT|POĞAÇA|ÇAY', boy=.17, renk='#FFE7B0'); [kt(.13, (.32 + (i % 2) * .25, 1.9 + (i // 2) * .28, .14), '#E8D3A4', (1, .8, 1.1)) for i in range(4)]; saksi(5.25, .4, .9, 3); K.sarkit('y', 2.6, uz=.7); K.sarkit('y', 4.4, uz=.7)
 @oda
 def gida_m1():
     yeni('gida-m1', 7.6, 6.2, 2.8, 1.1)
@@ -300,14 +301,14 @@ def turizm_m0():
 def turizm_m1():
     yeni('turizm-m1', 7.8, 6.4, 2.9, 1.1)
     kabuk(balik(), '#F6E8CF', '#F0DEBE', lamb=('#0F7C86', .8), cizgi='#EEDCB8', kapi=2.4, kapien=1.3, tabela='BUTİK OTEL')
-    anahtarlik('y', 1.6, w=1.7); K.ekran('y', 3.3, 1.2, 1.2, .75, '#0F5A62', 'HOŞ GELDİNİZ', .13, False); resepsiyon(2.4, 4.7, 0, 2.8, n=2); K.asansor('y', 5.6); odakapi('y', 7.0, '101'); odakapi('x', 5.2, '102'); brosur('x', 3.9); oturma(5.5, 2.0, '#C97B3A', '#F3E9D8'); valizaraba(.75, 3.3, pi / 2); bak(1.2, 2.2, 2); tablo('x', 2.4, 1.3, 1.2, .8, 0); tablo('x', 1.0, 1.35, .7, .7, 2); bak(3.2, 2.9, 2)
+    anahtarlik('y', 1.6, w=1.7); K.ekran('y', 3.3, 1.2, 1.2, .75, '#0F5A62', 'HOŞ GELDİNİZ', .13, False); resepsiyon(2.4, 4.7, 0, 2.8, n=2); K.asansor('y', 5.6); odakapi('y', 7.0, '101'); odakapi('x', 5.2, '102'); brosur('x', 3.9); oturma(5.5, 2.0, '#C97B3A', '#F3E9D8'); valizaraba(.75, 3.3, pi / 2); bak(1.2, 2.2, 2); tablo('x', 2.4, 1.3, 1.2, .8, 0); tablo('x', 1.0, 1.35, .7, .7, 2); bak(3.2, 2.9, 2); bak(6.9, 3.0, 3); bak(4.4, 5.2, 2); bak(.8, 1.2, 2)
     saksi(7.4, .5, 1.2, 1); saksi(4.45, 6.05, 1.1, 0); saksi(.35, .6, 1.1, 2); K.aplik('x', 6.1); [K.sarkit('y', x, uz=.8, c=GOLD) for x in (1.6, 3.2)]
 @oda
 def turizm_m2():
     yeni('turizm-m2', 10.0, 8.4, 3.3, 1.2)
     kabuk(mermer('#F1E9DB', '#E6DAC5', '#CBB286', 1.0), '#F8EEDC', '#F3E5CC', lamb=('#0F6E78', .9), kapi=3.2, kapien=1.8, tabela='GRAND OTEL', kap='#4A2E1A', supurge=GOLD)
     kb((4.4, .05, 2.4), (2.6, o.d - .02, .1), '#7A4F2E', .01); [kb((.06, .07, 2.4), (.5 + i * .35, o.d - .04, .1), '#9A6A40', .01) for i in range(13)]; anahtarlik('y', 1.5, 1.0, 1.7); K.ekran('y', 3.6, 1.2, 1.5, .85, '#0F5A62', 'HOŞ GELDİNİZ', .16, False); resepsiyon(2.7, 6.4, 0, 3.9, n=3)
-    K.asansor('y', 6.2); K.asansor('y', 7.8); odakapi('y', 9.3, 'SPA'); brosur('x', 7.1); K.kolon(5.2, 8.1); oturma(8.4, 4.6, '#0F7C86', '#F1C453', hal='#A33232'); oturma(8.4, 1.8, '#C97B3A', '#F3E9D8'); fiskiye(5.2, 3.6, .85); bak(5.2, 2.3, 2); bak(4.0, 3.6, 3); valizaraba(.8, 4.4, pi / 2); valiz(1.6, 4.9, '#F2B632'); tablo('x', 5.0, 1.4, 1.5, 1.0, 0); tablo('x', 2.4, 1.4, 1.5, 1.0, 1); bak(1.2, 2.9, 2); bak(1.6, 1.6, 2)
+    K.asansor('y', 6.2); K.asansor('y', 7.8); odakapi('y', 9.3, 'SPA'); brosur('x', 7.1); K.kolon(5.2, 8.1); oturma(8.4, 4.6, '#0F7C86', '#F1C453', hal='#A33232'); oturma(8.4, 1.8, '#C97B3A', '#F3E9D8'); fiskiye(5.2, 3.6, .85); bak(5.2, 2.3, 2); bak(4.0, 3.6, 3); valizaraba(.8, 4.4, pi / 2); valiz(1.6, 4.9, '#F2B632'); tablo('x', 5.0, 1.4, 1.5, 1.0, 0); tablo('x', 2.4, 1.4, 1.5, 1.0, 1); bak(1.2, 2.9, 2); bak(1.6, 1.6, 2); bak(9.1, 6.2, 3); bak(6.6, 4.4, 1); bak(4.7, 7.2, 2); bak(7.0, 7.1, 2)
     [saksi(x, y, 1.3, t) for x, y, t in ((9.6, 6.1, 1), (9.6, .45, 1), (.45, 2.3, 2), (7.0, 8.0, 0), (6.6, .6, 3))]; K.avize(8.7, 7.2, 2.6, .75); [K.aplik('x', y, 1.9) for y in (3.7, 6.2)]
 @oda
 def turizm_m3():
@@ -318,7 +319,7 @@ def turizm_m3():
     kb((5.0, .06, 2.0), (2.9, o.d - .03, .05), '#6B4226', .01); anahtarlik('y', 1.5, .95, 1.8, 1.0); K.ekran('y', 3.9, 1.0, 1.9, .9, '#0F5A62', 'HOŞ GELDİNİZ', .18, False); resepsiyon(3.0, 8.3, 0, 4.6, n=3); [K.asansor('y', x) for x in (6.5, 8.0, 9.5)]
     fiskiye(5.6, 5.2, 1.2); [bak(x, y, d) for x, y, d in ((5.6, 3.6, 2), (4.0, 5.2, 3), (6.0, 3.4, 2))]; oturma(10.9, 4.9, '#0F7C86', '#F1C453', hal='#A33232'); oturma(10.9, 2.0, '#A33232', '#F1C453', hal='#0F7C86'); oturma(1.9, 2.4, '#C97B3A', '#F3E9D8'); oturma(8.0, 2.4, '#C97B3A', '#F3E9D8')
     valizaraba(.85, 6.2, pi / 2); valizaraba(.85, 5.0, pi / 2); valiz(5.8, 7.9, '#F2B632'); K.avize(9.4, 9.0, 3.8, 1.25); K.ip(4.9, 7.2, 6.4, 7.2); brosur('x', 5.7); tablo('x', 6.4 + 1.9, 3.1, 1.6, 1.1, 0)
-    [saksi(x, y, 1.45, t) for x, y, t in ((12.15, .5, 1), (12.15, 3.45, 2), (.5, .5, 1), (.5, 3.9, 0), (10.5, 10.1, 0))]; bak(2.0, 6.6, 2); bak(8.4, 7.2, 2); bak(7.8, 5.4, 1); bak(9.6, 7.0, 2)
+    [saksi(x, y, 1.45, t) for x, y, t in ((12.15, .5, 1), (12.15, 3.45, 2), (.5, .5, 1), (.5, 3.9, 0), (10.5, 10.1, 0))]; bak(2.0, 6.6, 2); bak(8.4, 7.2, 2); bak(7.8, 5.4, 1); bak(9.6, 7.0, 2); [bak(x, y, d) for x, y, d in ((10.5, 9.2, 2), (11.9, 3.4, 3), (5.4, 8.9, 2), (3.4, 3.8, 2), (9.4, 5.6, 3), (6.6, 2.0, 2))]
 
 # ================= RESTORAN =================
 def tabak(e, x, y, z, k=0): kc(.085, .012, (x, y, z), '#FFFFFF', seg=20, parent=e); [kt(.03, (x + .03 * math.cos(i * 2.1), y + .03 * math.sin(i * 2.1), z + .02), ['#7CB342', '#D8412F', '#E8B84A', '#B96A22'][(i + k) % 4], (1, 1, .7), e) for i in range(3)]
@@ -500,7 +501,7 @@ def mobilya_m3():
     kabuk(ahsap('#DDB384', '#CFA370'), '#F8F1E4', '#F3E8D4', kapi=4.6, kapien=2.2, tabela='ANKA MOBİLYA', kap='#3A2418', supurge=GOLD)
     K.galeri(2.5, 1.15); K.camduvar('y', .2, 12.6, 2.8, 4.4); K.camduvar('x', .4, 5.4, 1.1, 4.3); [K.kanepe(x, 9.95, 0, 1.5, c, z=2.62, yast=y) for x, c, y in ((1.3, '#C24178', '#F3E9D8'), (4.2, '#3E8E7E', '#F2B632'), (7.1, '#5C6BC0', '#E8C86A'))]; [saksi(x, 10.1, 1, t, 2.62) for x, t in ((2.7, 1), (5.7, 2), (8.6, 1))]
     yatak(1.5, o.d - .02, 0, '#5C6BC0'); yatak(4.0, o.d - .02, 0, '#C24178', '#F3E9D8', 1.4); dolap(6.0, o.d, 0, 1.7, 1.9); mutfakset(8.9, o.d, 0, 3.3); salon(1.7, 6.3, '#C97B3A', '#F3E9D8'); salon(5.0, 6.2, '#3E8E7E', '#F2B632'); yemek(8.6, 6.8, '#D9A066', '#C23B2E'); salon(1.7, 3.1, '#5C6BC0', '#E8C86A'); yemek(6.0, 3.4, '#8A5A34', '#3E8E7E'); calisma(8.9, 4.2); salon(8.4, 1.5, '#A33232', '#F1C453')
-    [K.kasa(11.5, y, 'x', 1.4, '#6E4426', yazi=f'KASA {i + 1}') for i, y in enumerate((5.4, 3.6, 1.8))]; [lambader(x, y, c) for x, y, c in ((.4, 7.7, '#F2B632'), (.4, 4.6, '#E76F51'))]; K.avize(10.4, 9.2, 3.8, 1.2); [saksi(x, y, 1.4, t) for x, y, t in ((12.4, .5, 1), (.45, .6, 1), (6.4, .5, 0))]; tablo('x', 7.4 + .8, 2.9, 1.6, 1.1, 2); tablo('x', 6.3, 2.0, 1.1, 1.0, 1)
+    [K.kasa(11.5, y, 'x', 1.4, '#6E4426', yazi=f'KASA {i + 1}') for i, y in enumerate((4.8, 3.1, 1.4))]; [lambader(x, y, c) for x, y, c in ((.4, 7.7, '#F2B632'), (.4, 4.6, '#E76F51'))]; K.avize(10.4, 9.2, 3.8, 1.2); [saksi(x, y, 1.4, t) for x, y, t in ((12.4, .5, 1), (.45, .6, 1), (6.4, .5, 0))]; tablo('x', 7.4 + .8, 2.9, 1.6, 1.1, 2); tablo('x', 6.3, 2.0, 1.1, 1.0, 1)
 
 # ================= ELEKTRONİK =================
 def telmasa(x, y, w=1.7, d=.75, rot=0, tur='karma', noktalar=True):
@@ -531,23 +532,23 @@ def oyunkose(x, y):
 @oda
 def elektronik_m0():
     yeni('elektronik-m0', 5.6, 4.8, 2.7, 1.1)
-    kabuk(karo('#E4E8EC', '#D9DEE3', '#B4BCC4', .6, .25), '#EAF0F8', '#E0E8F3', lamb=('#3568DC', .6), kapi=1.6, tabela='TELEFONCU')
+    kabuk(karo('#E4E8EC', '#D9DEE3', '#B4BCC4', .6, .25), '#CFDCF0', '#C4D3EB', lamb=('#3568DC', .6), kapi=1.6, tabela='TELEFONCU')
     raf(1.3, o.d, 0, 2.1, 1.7, ['paket', 'telefon', 'kulaklik', 'telefon'], 4, .36, '#F3F5F7', led=True); tvduvar('y', 3.95, 2, 2, .8, .7, False); bak(3.9, 3.9, 2); telmasa(1.9, 2.5, 1.5); servis(4.7, 2.8, 'x'); pano('x', 1.2, 1.2, .8, .9, '#FFC42E', yazi='TAMİR|EKRAN|BATARYA', boy=.17, renk=DARK); K.ekran('x', 3.0, 1.35, 1.2, .75, '#1D3A8F', '5G'); saksi(5.25, .4, .9, 2); K.sarkit('y', 2.5, uz=.7)
 @oda
 def elektronik_m1():
     yeni('elektronik-m1', 7.6, 6.2, 2.8, 1.1)
-    kabuk(karo('#ECEFF2', '#E2E6EA', '#C0C7CE', .7, .14), '#F2F5FA', '#E8EDF6', bant='#3568DC', kapi=2.4, kapien=1.3, tabela='TEKNO MARKET')
+    kabuk(karo('#ECEFF2', '#E2E6EA', '#C0C7CE', .7, .14), '#D6E1F2', '#CBD8ED', bant='#3568DC', kapi=2.4, kapien=1.3, tabela='TEKNO MARKET')
     raf(1.4, o.d, 0, 2.3, 1.8, ['paket', 'telefon', 'kulaklik', 'telefon'], 4, .36, '#F3F5F7', led=True, bas='#3568DC', basyazi='AKSESUAR'); tvduvar('y', 4.9, 3, 2, 1.0); telmasa(1.5, 3.4, 1.7); telmasa(4.1, 3.4, 1.7); telmasa(1.5, 1.5, 1.7); servis(6.6, 4.2, 'x'); K.kasa(6.6, 2.1, 'x', 1.4, yazi='KASA'); K.ekran('x', 4.4, 1.35, 1.6, .9, '#1D3A8F', 'YENİ NESİL'); pano('x', 2.3, 1.35, 1.0, .85, '#3568DC', yazi='12 AY|TAKSİT', boy=.22); oyunkose(4.4, 1.5); saksi(7.2, .45, 1.1, 1); [K.sarkit('x', y, uz=.8, c='#3568DC') for y in (1.2, 3.4)]
 @oda
 def elektronik_m2():
     yeni('elektronik-m2', 9.8, 8.2, 3.1, 1.2)
-    kabuk(karo('#EEF1F4', '#E5E9ED', '#C6CDD4', .9, .08), '#F5F7FB', '#EBF0F8', bant='#3568DC', kapi=2.8, kapien=1.7, tabela='DİJİTAL DÜNYA', kap='#1D2A3E')
+    kabuk(karo('#EEF1F4', '#E5E9ED', '#C6CDD4', .9, .08), '#DAE4F3', '#CFDBEE', bant='#3568DC', kapi=2.8, kapien=1.7, tabela='DİJİTAL DÜNYA', kap='#1D2A3E')
     tvduvar('y', 2.6, 4, 2, 1.1, .8); raf(6.2, o.d, 0, 2.2, 2.0, ['paket', 'telefon', 'kulaklik', 'telefon'], 4, .38, '#F3F5F7', led=True, bas='#3568DC', basyazi='AKSESUAR'); raf(8.6, o.d, 0, 1.9, 2.0, ['koli', 'paket', 'kulaklik', 'paket'], 4, .38, '#F3F5F7', led=True, bas='#D0402F', basyazi='OYUN')
-    [telmasa(x, y, 1.8) for x, y in ((1.6, 5.4), (4.2, 5.4), (6.8, 5.4), (1.6, 3.5), (4.2, 3.5))]; oyunkose(6.6, 2.9); servis(8.6, 4.9, 'x'); K.kasa(8.6, 3.1, 'x', 1.4, yazi='KASA 1'); K.kasa(8.6, 1.4, 'x', 1.4, yazi='KASA 2'); telmasa(5.4, 1.1, 1.5); K.ekran('x', 6.0, 1.5, 2.2, 1.2, '#1D3A8F', 'YENİ NESİL', .24); pano('x', 3.7, 1.5, 1.1, 1.0, '#D0402F', yazi='SÜPER|FİYAT', boy=.27); pano('x', 2.0, 1.5, 1.1, 1.0, '#3568DC', yazi='12 AY|TAKSİT', boy=.25); K.guvenlik(2.8); saksi(9.4, .4, 1.1, 1); saksi(.4, 2.2, 1.1, 2); [K.sarkit('x', y, uz=.9, c='#3568DC') for y in (2.8, 4.8, 7.2)]
+    [telmasa(x, y, 1.55) for x, y in ((1.3, 5.4), (3.9, 5.4), (6.5, 5.4), (1.3, 3.5), (3.9, 3.5))]; oyunkose(6.6, 2.9); servis(8.6, 4.9, 'x'); K.kasa(8.6, 3.1, 'x', 1.4, yazi='KASA 1'); K.kasa(8.6, 1.4, 'x', 1.4, yazi='KASA 2'); telmasa(5.4, 1.1, 1.5); K.ekran('x', 6.0, 1.5, 2.2, 1.2, '#1D3A8F', 'YENİ NESİL', .24); pano('x', 3.7, 1.5, 1.1, 1.0, '#D0402F', yazi='SÜPER|FİYAT', boy=.27); pano('x', 2.0, 1.5, 1.1, 1.0, '#3568DC', yazi='12 AY|TAKSİT', boy=.25); K.guvenlik(2.8); saksi(9.4, .4, 1.1, 1); saksi(.4, 2.2, 1.1, 2); [K.sarkit('x', y, uz=.9, c='#3568DC') for y in (2.8, 4.8, 7.2)]
 @oda
 def elektronik_m3():
     yeni('elektronik-m3', 12.2, 10.2, 4.5, 1.3)
-    kabuk(tugla('#E9EDF0', '#DFE4E9', '#B8C2CC', 1.5, 1.5, .012, .06, kay=0, benek=.06), '#F5F7FB', '#EDF1F8', kapi=3.4, kapien=2.2, tabela='ANKA TEKNOLOJİ', kap='#141E30', supurge='#3568DC')
+    kabuk(tugla('#E9EDF0', '#DFE4E9', '#B8C2CC', 1.5, 1.5, .012, .06, kay=0, benek=.06), '#DEE6F3', '#D3DDEE', kapi=3.4, kapien=2.2, tabela='ANKA TEKNOLOJİ', kap='#141E30', supurge='#3568DC')
     K.galeri(2.5, 1.15); K.camduvar('y', .2, 12.0, 2.8, 4.3); K.camduvar('x', .4, 3.6, .3, 4.2)
     for i, x in enumerate((1.3, 3.6, 5.9, 8.2)): e = K.masa(x, 9.6, 1.4, .5, .42, '#E2B982', z=2.62).e; [(kb((.3, .02, .2), (a, 0, .5), '#14191C', .008, parent=e), kb((.27, .01, .17), (a, -.012, .515), M(['#4FC3F7', '#FF8A65', '#7BE0B2'][(i + j) % 3], .3, 0, 1), 0, parent=e), kb((.05, .05, .09), (a, .01, .42), '#C8D0D3', .005, parent=e)) for j, a in enumerate((-.42, 0, .42))]
     tvduvar('y', 2.8, 4, 2, 1.15, .6); raf(6.8, o.d, 0, 2.4, 1.95, ['paket', 'telefon', 'kulaklik', 'telefon'], 4, .38, '#F3F5F7', led=True); raf(9.6, o.d, 0, 2.2, 1.95, ['koli', 'paket', 'kulaklik', 'paket'], 4, .38, '#F3F5F7', led=True)
@@ -573,23 +574,23 @@ def dev_sise(x, y, c='#D9A7F2', s=1., z=0):
 @oda
 def kozmetik_m0():
     yeni('kozmetik-m0', 5.6, 4.8, 2.7, 1.1)
-    kabuk(dama('#F5ECF4', '#D9C2E6', .5, .25), '#F8EDF8', '#F1E2F3', lamb=('#9555CC', .7), cizgi='#F1E0F3', kapi=1.7, tabela='PARFÜMERİ')
+    kabuk(dama('#F5ECF4', '#D9C2E6', .5, .25), '#EBD6EE', '#E3CBE8', lamb=('#9555CC', .7), cizgi='#E0C6E6', kapi=1.7, tabela='PARFÜMERİ')
     raf(1.4, o.d, 0, 2.2, 1.7, ['krem', 'parfum', 'krem', 'parfum'], 4, .34, '#FBF6F0', led=True); raf(4.1, o.d, 0, 1.8, 1.7, ['parfum', 'krem', 'parfum', 'krem'], 4, .34, '#FBF6F0', led=True); yuvstand(1.7, 2.6); K.kasa(4.8, 2.7, 'x', 1.2, yazi='KASA'); makyaj('x', 1.2, 1.0); pano('x', 3.6, 1.3, .8, .9, '#9555CC', GOLD, yazi='YENİ|KOKU', boy=.2); saksi(.4, .6, 1, 3); K.sarkit('y', 2.7, uz=.7, c=GOLD); hali(3.2, 1.4, 1.3, .9, '#9555CC')
 @oda
 def kozmetik_m1():
     yeni('kozmetik-m1', 7.6, 6.2, 2.8, 1.1)
-    kabuk(karo('#F8F0F6', '#EFE2EF', '#D3BBD6', .7, .12), '#FBF1FA', '#F5E7F5', bant='#9555CC', kapi=2.4, kapien=1.3, tabela='GÜZELLİK EVİ', supurge=GOLD)
+    kabuk(karo('#F8F0F6', '#EFE2EF', '#D3BBD6', .7, .12), '#EEDCF0', '#E6D0EA', bant='#9555CC', kapi=2.4, kapien=1.3, tabela='GÜZELLİK EVİ', supurge=GOLD)
     raf(1.5, o.d, 0, 2.4, 1.85, ['krem', 'parfum', 'krem', 'parfum'], 4, .36, '#FBF6F0', led=True, bas='#9555CC', basyazi='PARFÜM'); raf(4.1, o.d, 0, 2.2, 1.85, ['parfum', 'krem', 'parfum', 'krem'], 4, .36, '#FBF6F0', led=True, bas='#D65C94', basyazi='CİLT BAKIMI'); makyaj('y', 6.3, 1.2); makyaj('x', 4.7, 1.1); yuvstand(1.5, 3.6); yuvstand(3.7, 3.6); yuvstand(4.6, 1.5); ada(1.6, 1.7, 0, 1.8, ['parfum', 'krem'], h=.6); K.kasa(6.6, 2.3, 'x', 1.4, yazi='KASA'); K.ekran('x', 2.7, 1.35, 1.4, .85, '#6D3FA0', 'IŞILDA', .22, False); saksi(7.2, .45, 1.1, 1); saksi(5.4, 5.9, 1, 3); [K.sarkit('y', x, uz=.8, c=GOLD) for x in (1.6, 4.2)]
 @oda
 def kozmetik_m2():
     yeni('kozmetik-m2', 9.8, 8.2, 3.2, 1.2)
-    kabuk(mermer('#F8F0F6', '#EDDFEC', '#CFB0C9', 1.0), '#FCF3FB', '#F7E9F6', bant='#6D3FA0', kapi=3.0, kapien=1.7, tabela='LAVANTA KOZMETİK', kap='#3E2458', supurge=GOLD)
+    kabuk(mermer('#F8F0F6', '#EDDFEC', '#CFB0C9', 1.0), '#F0E0F2', '#E9D5EC', bant='#6D3FA0', kapi=3.0, kapien=1.7, tabela='LAVANTA KOZMETİK', kap='#3E2458', supurge=GOLD)
     raf(1.6, o.d, 0, 2.6, 2.05, ['krem', 'parfum', 'krem', 'parfum', 'parfum'], 5, .38, '#FBF6F0', led=True, bas='#9555CC', basyazi='PARFÜM'); raf(4.5, o.d, 0, 2.6, 2.05, ['parfum', 'krem', 'parfum', 'krem', 'krem'], 5, .38, '#FBF6F0', led=True, bas='#D65C94', basyazi='CİLT BAKIMI'); makyaj('y', 6.8, 1.2); makyaj('y', 8.4, 1.2, '#D65C94'); raf(o.w, 5.7, 'x', 2.4, 2.05, ['paket', 'krem', 'parfum', 'krem', 'parfum'], 5, .38, '#FBF6F0', led=True, bas='#3E8E7E', basyazi='SAÇ BAKIMI')
     [yuvstand(x, y) for x, y in ((1.5, 5.4), (3.9, 5.4), (6.3, 5.4), (6.4, 3.3))]; [ada(x, 3.4, 0, 1.9, ['parfum', 'krem'], h=.6) for x in (1.5, 4.0)]; dev_sise(5.6, 1.2, '#D9A7F2', 1.1); bak(5.6, .45, 2); dev_sise(.7, .9, '#F4A6C6', 1.); bak(1.6, 1.2, 3); [K.kasa(8.6, y, 'x', 1.4, yazi=t) for y, t in ((3.2, 'KASA 1'), (1.4, 'KASA 2'))]; K.ekran('x', 3.4, 1.5, 1.8, 1.05, '#6D3FA0', 'IŞILDA', .28, False); pano('x', 1.4, 1.5, 1.1, 1.0, '#D65C94', GOLD, yazi='HEDİYE|PAKETİ', boy=.23); saksi(9.4, .4, 1.2, 1); saksi(7.6, 7.9, 1, 3); [K.sarkit('y', x, uz=.9, c=GOLD) for x in (1.6, 4.5, 7.6)]; K.guvenlik(3.0)
 @oda
 def kozmetik_m3():
     yeni('kozmetik-m3', 12.2, 10.2, 4.5, 1.3)
-    kabuk(mermer('#FAF3F7', '#EEE0EC', '#D8B48C', 1.2), '#FCF3FB', '#F8EBF7', kapi=3.6, kapien=2.2, tabela='ANKA BEAUTY', kap='#2E1A44', supurge=GOLD)
+    kabuk(mermer('#FAF3F7', '#EEE0EC', '#D8B48C', 1.2), '#F0E0F2', '#E9D5EC', kapi=3.6, kapien=2.2, tabela='ANKA BEAUTY', kap='#2E1A44', supurge=GOLD)
     K.galeri(2.5, 1.15); K.camduvar('y', .2, 12.0, 2.8, 4.3); K.camduvar('x', .4, 4.2, 2.3, 4.2); [dev_sise(x, 9.6, c, .9, 2.62) for x, c in ((1.0, '#F4A6C6'), (3.0, '#D9A7F2'), (5.0, '#8FD3C8'), (7.0, '#F7D070'), (9.0, '#F4A6C6'))]; [saksi(x, 9.7, .9, 1, 2.62) for x in (2.0, 4.0, 6.0, 8.0)]
     raf(1.6, o.d, 0, 2.8, 1.95, ['krem', 'parfum', 'krem', 'parfum', 'parfum'], 5, .38, '#FBF6F0', led=True); raf(4.6, o.d, 0, 2.8, 1.95, ['parfum', 'krem', 'parfum', 'krem', 'krem'], 5, .38, '#FBF6F0', led=True); [makyaj('y', x, 1.2, c) for x, c in ((6.9, None), (8.4, '#D65C94'), (9.9, None))]; raf(o.w, 3.7, 'x', 2.4, 2.0, ['paket', 'krem', 'parfum', 'krem', 'parfum'], 5, .38, '#FBF6F0', led=True, bas='#9555CC', basyazi='SAÇ BAKIMI')
     [yuvstand(x, y, .6) for x, y in ((1.5, 7.2), (4.0, 7.2), (6.5, 7.2), (1.5, 5.0), (8.6, 3.9), (1.5, 2.6))]; kc(1.35, .16, (5.2, 4.3, 0), '#F7E6F8', seg=48); K.torus(1.32, .025, (5.2, 4.3, .13), M(GOLD, .4, .2, 2)); dev_sise(5.2, 4.3, '#D9A7F2', 1.35, .16); bak(5.2, 2.6, 2); bak(3.5, 4.3, 3); [K.kasa(x, 6.4, 0, 1.4, yazi=f'KASA {i + 1}') for i, x in enumerate((8.7, 10.6))]; [ada(x, 1.9, 0, 1.9, ['parfum', 'krem'], h=.6) for x in (6.3, 8.9)]; K.avize(9.6, 9.0, 3.8, 1.15); [saksi(x, y, 1.4, t) for x, y, t in ((11.75, .5, 1), (.45, .6, 1), (11.0, 5.0 - .3, 3))]; K.guvenlik(3.6); pano('x', 6.1, 2.5, 1.1, 1.4, '#6D3FA0', GOLD, yazi='YENİ|KOKU', boy=.28)
@@ -614,7 +615,7 @@ def tarim_m1():
 def tarim_m2():
     yeni('tarim-m2', 10.0, 8.4, 3.1, 1.3)
     kabuk(tugla('#E2D3B4', '#D8C6A2', '#B5A17A', .8, .8, .014, .45, kay=0, benek=.12), '#F7F1DE', '#F0E8D0', bant='#5B9C33', lamb=('#8A5A34', .5), kapi=3.0, kapien=1.7, tabela='ÇİFTLİK PAZARI', kap='#33501F')
-    tezgah(2.0, o.d - .5, 0, 3.6); raf(5.0, o.d, 0, 2.2, 1.95, ['kavanoz', 'sise', 'kavanoz', 'kavanoz'], 4, .36, bas='#5B9C33', basyazi='YÖRESEL', led=True); sogutucu(8.0, o.d, 0, 3.4, 1.95, yazi='SÜT & PEYNİR', c='#5B9C33'); tezgah(o.w - .5, 5.8, 'x', 2.4); [tezgah(x, y, 0, 2.3) for x, y in ((1.6, 5.6), (4.5, 5.6), (1.6, 3.6), (4.5, 3.6))]; tezgah(7.3, 5.4, 0, 1.8, ['kavun', 'karpuz', 'muz']); karpuzy(1.2, 1.4); [cuval(5.2 + (i % 3) * .55, 1.3 + (i // 3) * .5, '#C9A06A', c) for i, c in enumerate(('#E8C86A', '#B9562B', '#8BC34A', '#7A3B2E', '#F3E9D8', '#E8A33A'))]; bak(5.7, .6, 2)
+    tezgah(2.0, o.d - .5, 0, 3.6); raf(5.0, o.d, 0, 2.2, 1.95, ['kavanoz', 'sise', 'kavanoz', 'kavanoz'], 4, .36, bas='#5B9C33', basyazi='YÖRESEL', led=True); sogutucu(8.0, o.d, 0, 3.4, 1.95, yazi='SÜT & PEYNİR', c='#5B9C33'); tezgah(o.w - .5, 5.8, 'x', 2.4); [tezgah(x, y, 0, 2.0) for x, y in ((1.35, 5.5), (4.4, 5.5), (1.35, 3.5), (4.4, 3.5))]; tezgah(7.5, 5.3, 0, 1.8, ['kavun', 'karpuz', 'muz']); karpuzy(1.2, 1.4); [cuval(5.2 + (i % 3) * .55, 1.3 + (i // 3) * .5, '#C9A06A', c) for i, c in enumerate(('#E8C86A', '#B9562B', '#8BC34A', '#7A3B2E', '#F3E9D8', '#E8A33A'))]; bak(5.7, .6, 2)
     [K.kasa(8.9, y, 'x', 1.4, '#8A5A34', yazi=t) for y, t in ((3.4, 'KASA 1'), (1.5, 'KASA 2'))]; ip_sebze('y', 2.0, 3.2, 1.9); pano('x', 5.8, 1.5, 2.2, 1.0, '#5B9C33', yazi='BAHÇEDEN|SOFRAYA', boy=.3); pencere('x', 3.3, 1.3, 1.3, 1.3); pencere('x', 1.4, 1.3, 1.3, 1.3); saksi(9.6, .4, 1.2, 1); saksi(.4, 2.6, 1, 0); [K.sarkit('y', x, uz=.9, c='#E8743B') for x in (4.4, 6.6)]; K.sepet(4.3, .6, 5, '#B98250')
 @oda
 def tarim_m3():
@@ -666,7 +667,7 @@ def kapisergi(x, y, rot=0, n=3):
     nokta(Y, 0, -.65)
 def elarabasi(x, y, a=0): e = empty((x, y, 0), (0, 0, a)); prism(((-.3, .5), (.36, .5), (.24, .22), (-.16, .22)), .44, (0, 0, 0), mat('#3E8E7E', .4), .03, parent=e); kt(.24, (.02, 0, .46), '#C9A06A', (1.1, .8, .5), e); cyl(.12, .07, (.34, .035, .12), mat('#22282B', .9), rot=(pi / 2, 0, 0), parent=e); [kb((.7, .03, .03), (-.4, s * .18, .34), '#39474A', .008, (0, .15, 0), e) for s in (-1, 1)]; [kb((.03, .03, .24), (-.2, s * .18, 0), '#39474A', .006, parent=e) for s in (-1, 1)]
 def banyo(x, y):
-    kb((1.7, 1.4, .06), (x, y, 0), tugla('#CFE3E8', '#BFD8DF', '#FFFFFF', .24, .24, .02, .2, kay=0, benek=.03), .01); box((1.2, .55, .38), (x, y + .35, .06), mat('#FFFFFF', .15), .1); kb((1.02, .38, .02), (x, y + .35, .43), '#BFE0EA', .005); kc(.015, .2, (x + .5, y + .35, .44), '#C8D0D3', seg=8); kc(.16, .24, (x - .4, y - .35, .06), '#FFFFFF', r2=.2, seg=24); kb((.34, .16, .3), (x - .4, y - .15, .2), '#FFFFFF', .04); kc(.05, .34, (x + .4, y - .3, .06), '#FFFFFF', seg=16); box((.42, .34, .1), (x + .4, y - .3, .38), mat('#FFFFFF', .15), .04); bak(x, y - 1.05, 2)
+    kb((1.7, 1.4, .06), (x, y, 0), tugla('#4F9DB0', '#438C9E', '#E8F2F4', .24, .24, .02, .2, kay=0, benek=.03), .01); box((1.2, .55, .38), (x, y + .35, .06), mat('#FFFFFF', .15), .1); kb((1.02, .38, .02), (x, y + .35, .43), '#BFE0EA', .005); kc(.015, .2, (x + .5, y + .35, .44), '#C8D0D3', seg=8); kc(.16, .24, (x - .4, y - .35, .06), '#FFFFFF', r2=.2, seg=24); kb((.34, .16, .3), (x - .4, y - .15, .2), '#FFFFFF', .04); kc(.05, .34, (x + .4, y - .3, .06), '#FFFFFF', seg=16); box((.42, .34, .1), (x + .4, y - .3, .38), mat('#FFFFFF', .15), .04); bak(x, y - 1.05, 2)
 @oda
 def yapi_m0():
     yeni('yapi-m0', 5.8, 5.0, 2.7, 1.1)
@@ -692,7 +693,7 @@ def yapi_m3():
     [setattr(q, 'location', (q.location.x, q.location.y, 2.62)) for q in bpy.context.scene.objects if q.type == 'EMPTY' and abs(q.location.y - 10.0) < .01 and q.parent is None and q.location.z == 0]
     raf(1.8, o.d, 0, 3.2, 1.95, ['boya', 'boya', 'boya', 'koli'], 4, .42, '#7D8A8D', led=True); aletpano('y', 4.8, 2.4, .5, 1.4); karosergi('y', 7.6, 2.8); depo(10.4, o.d, 0, 2.2, 2.1, 3, .6); bak(10.2, 9.4, 2)
     [ada(x, y, 0, 2.3, t, h=.72, govde='#C3CCD0') for x, y, t in ((1.7, 7.4, ['alet', 'boya']), (4.7, 7.4, ['paket', 'alet']), (1.7, 5.4, ['koli', 'alet']), (4.7, 5.4, ['boya', 'saksi']), (1.7, 3.4, ['paket', 'boya']))]; banyo(7.8, 7.3); mutfakset(5.6, 3.7, 0, 2.4, noktalar=True) if 0 else None; e = K.masa(5.1, 3.0, 1.5, .7, .42, '#8A5A34').e; [K.sandalye(4.6 + i * .5, 3.55, 0, '#3E8E7E') for i in range(3)]; [kc(.02, 1.1, (5.1, 3.0, .42), '#C8D0D3', seg=8)]; kc(.9, .28, (5.1, 3.0, 1.35), '#E4572E', r2=.03, seg=8); bak(5.1, 2.2, 2)
-    [paletc(x, y, t) for x, y, t in ((.9, 1.4, 0), (7.2, 4.6, 1), (8.4, 4.6, 2), (7.2, 1.6, 3), (8.4, 1.6, 0), (9.6, 1.6, 1))]; [bak(x, y, 2) for x, y in ((.9, .6), (7.2, 3.8), (8.4, 3.8), (7.2, .8), (8.6, .8))]; [K.kasa(11.5, y, 'x', 1.4, '#39474D', yazi=f'KASA {i + 1}') for i, y in enumerate((4.8, 3.0, 1.25))]; pano('x', 6.3, 2.3, 1.7, 1.3, '#FFC42E', '#26323A', yazi='USTANIN|ADRESİ', boy=.3, renk=DARK); f = forklift(load='#C99C67', k=0); f.location = (10.2, 6.2, 0); f.rotation_euler = (0, 0, -.7); f.scale = (1.35,) * 3; K.sepet(5.2, .5, 5, '#E4572E'); saksi(12.4, .4, 1.4, 1); saksi(.45, 8.9, 1.1, 2); K.avize(10.6, 9.4, 3.8, .9)
+    [paletc(x, y, t) for x, y, t in ((.9, 1.4, 0), (7.2, 4.6, 1), (8.4, 4.6, 2), (7.2, 1.6, 3), (8.4, 1.6, 0), (9.6, 1.6, 1))]; [bak(x, y, 2) for x, y in ((.9, .6), (7.2, 3.8), (8.4, 3.8), (7.2, .8), (8.6, .8))]; [K.kasa(11.5, y, 'x', 1.4, '#39474D', yazi=f'KASA {i + 1}') for i, y in enumerate((4.6, 2.9, 1.2))]; pano('x', 6.3, 2.3, 1.7, 1.3, '#FFC42E', '#26323A', yazi='USTANIN|ADRESİ', boy=.3, renk=DARK); f = forklift(load='#C99C67', k=0); f.location = (9.9, 7.4, 0); f.rotation_euler = (0, 0, -.7); f.scale = (1.35,) * 3; K.sepet(5.2, .5, 5, '#E4572E'); saksi(12.4, .4, 1.4, 1); saksi(.45, 8.9, 1.1, 2); K.avize(10.6, 9.4, 3.8, .9)
 
 # ================= YAZILIM: ofis =================
 def isyeri(x, y, rot=0, w=1.35, cift=True, gorevli=False, c=None):
@@ -731,12 +732,12 @@ def yazilim_m0():
 def yazilim_m1():
     yeni('yazilim-m1', 8.0, 6.6, 2.9, 1.1)
     kabuk(ahsap('#D8AF80', '#C99F6E'), '#F0F5EF', lambda k: tuglad(k, '#C7775A', '#B9694C'), bant=None, kapi=2.6, kapien=1.3, tabela='KOD ATÖLYESİ')
-    tahta('y', 1.9, 2.4); K.ekran('y', 4.3, 1.1, 1.6, .95, '#17303B', 'DEMO', .2); bak(4.3, 5.7, 2); kahve('y', 6.5, 1.8); [isyeri(x, y, gorevli=g) for x, y, g in ((1.2, 4.2, True), (3.0, 4.2, False), (1.2, 2.3, False), (3.0, 2.3, True))]; K.kasa(7.1, 4.5, 'x', 1.4, yazi='GÖRÜŞME'); toplanti(5.6, 2.6, 1.7, 3) if 0 else toplanti(5.6, 2.5, 1.7, 2); puf(5.0, .95, '#FFC42E'); puf(6.1, .95, '#D0402F'); K.ekran('x', 4.4, 1.4, 1.5, .9, '#17303B', 'SPRİNT', .2); tablo('x', 2.4, 1.4, 1.2, .8, 2); saksi(7.6, 1.2, 1.2, 1); saksi(.35, .5, 1.1, 2); [K.sarkit('y', x, uz=.8, c='#FFC42E') for x in (3.3, 5.5)]; bak(2.2, 1.3, 2)
+    tahta('y', 1.9, 2.4); K.ekran('y', 4.3, 1.1, 1.6, .95, '#17303B', 'DEMO', .2); bak(4.3, 5.7, 2); kahve('y', 6.5, 1.8); [isyeri(x, y, gorevli=g) for x, y, g in ((1.2, 4.2, True), (3.0, 4.2, False), (1.2, 2.3, False), (3.0, 2.3, True))]; K.kasa(7.1, 4.5, 'x', 1.4, yazi='GÖRÜŞME'); toplanti(5.6, 2.6, 1.7, 3) if 0 else toplanti(5.6, 2.5, 1.7, 2); puf(5.0, .95, '#FFC42E'); puf(6.1, .95, '#D0402F'); K.ekran('x', 4.4, 1.4, 1.5, .9, '#17303B', 'SPRİNT', .2); tablo('x', 2.4, 1.4, 1.2, .8, 2); saksi(7.6, 1.2, 1.2, 1); saksi(.35, .5, 1.1, 2); [K.sarkit('y', x, uz=.8, c='#FFC42E') for x in (3.3, 5.5)]; bak(2.2, 1.3, 2); bak(6.6, 3.4, 3); bak(4.0, 3.2, 1)
 @oda
 def yazilim_m2():
     yeni('yazilim-m2', 10.4, 8.6, 3.2, 1.2)
     kabuk(ahsap('#DDB78B', '#CFA778'), '#F2F6F1', '#E9F0EA', bant='#3E8E7E', kapi=3.0, kapien=1.7, tabela='YAZILIM STÜDYOSU', kap='#1F3A36')
-    K.camduvar('y', .3, 3.6, .2, 2.7); tahta('y', 5.2, 2.6, .9, 1.25); K.ekran('y', 7.6, 1.0, 1.9, 1.15, '#17303B', 'DEMO', .26); bak(7.6, 7.7, 2); kahve('y', 9.5, 1.4); hali(3.0, 5.7, 5.2, 3.6, '#BFD8CF', '#E4EFE9'); [isyeri(x, y, gorevli=g) for x, y, g in ((1.3, 6.1, False), (3.1, 6.1, True), (4.9, 6.1, False), (1.3, 4.1, True), (3.1, 4.1, False), (4.9, 4.1, True))]; [K.kasa(9.4, y, 'x', 1.4, yazi=t) for y, t in ((5.6, 'GÖRÜŞME'), (3.8, 'DESTEK'))]; toplanti(7.3, 4.8, 1.8, 3); sunucu(o.w, 1.7, 'x', 3); pingpong(6.6, 1.9); puf(1.0, 1.6, '#FFC42E'); puf(4.4, 1.5, '#D0402F'); puf(4.0 - 1.9 + .0, 2.0, '#3568DC'); K.ekran('x', 5.0, 1.5, 2.0, 1.1, '#17303B', 'SPRİNT', .24); tablo('x', 7.3, 1.5, 1.2, .8, 2); [saksi(x, y, 1.25, t) for x, y, t in ((10.0, 6.9, 1), (.4, 7.6, 1), (.4, 2.7, 2), (8.3, .5, 0))]; [K.sarkit('x', y, uz=.9, c='#FFC42E') for y in (3.4, 6.4)]; bak(3.0, 2.9, 2)
+    K.camduvar('y', .3, 3.6, .2, 2.7); tahta('y', 5.2, 2.6, .9, 1.25); K.ekran('y', 7.6, 1.0, 1.9, 1.15, '#17303B', 'DEMO', .26); bak(7.6, 7.7, 2); kahve('y', 9.5, 1.4); hali(2.75, 5.7, 5.0, 3.6, '#BFD8CF', '#E4EFE9'); [isyeri(x, y, gorevli=g) for x, y, g in ((1.05, 6.1, False), (2.7, 6.1, True), (4.35, 6.1, False), (1.05, 4.1, True), (2.7, 4.1, False), (4.35, 4.1, True))]; [K.kasa(9.4, y, 'x', 1.4, yazi=t) for y, t in ((5.6, 'GÖRÜŞME'), (3.8, 'DESTEK'))]; toplanti(7.1, 5.0, 1.5, 2); sunucu(o.w, 1.7, 'x', 3); pingpong(6.6, 1.9); puf(1.0, 1.6, '#FFC42E'); puf(4.4, 1.5, '#D0402F'); puf(4.0 - 1.9 + .0, 2.0, '#3568DC'); K.ekran('x', 5.0, 1.5, 2.0, 1.1, '#17303B', 'SPRİNT', .24); tablo('x', 7.3, 1.5, 1.2, .8, 2); [saksi(x, y, 1.25, t) for x, y, t in ((10.0, 6.9, 1), (.4, 7.6, 1), (.4, 2.7, 2), (8.3, .5, 0))]; [K.sarkit('x', y, uz=.9, c='#FFC42E') for y in (3.4, 6.4)]; bak(3.0, 2.9, 2); [bak(x, y, d) for x, y, d in ((6.0, 5.6, 1), (6.0, 4.0, 1), (4.4, 3.0, 2), (1.4, 3.0, 2), (8.9, 2.6, 3))]
 @oda
 def yazilim_m3():
     yeni('yazilim-m3', 12.8, 10.6, 4.7, 1.3)
@@ -745,13 +746,13 @@ def yazilim_m3():
     for i, x in enumerate((1.2, 3.4, 5.6, 7.8)): e = K.masa(x, 9.95, 1.4, .5, .42, '#F6F0E4', '#39474A', z=2.67).e; [(kb((.42, .025, .26), (a, 0, .5), '#22303E', .01, parent=e), kb((.38, .01, .22), (a, -.015, .52), M(['#4FC3F7', '#7BE0B2'][(i + j) % 2], .3, 0, 1), 0, parent=e), kb((.05, .05, .1), (a, .01, .42), '#22303E', .004, parent=e)) for j, a in enumerate((-.32, .32))]; ofissand(x, 9.55 + .0, pi, ['#FFC42E', '#D0402F', '#3568DC', '#3E8E7E'][i], 2.67)
     [saksi(x, 10.1, 1, 1, 2.67) for x in (2.3, 4.5, 6.7, 9.4)]; tahta('y', 1.9, 2.8, .7, 1.2); K.ekran('y', 4.9, .7, 2.3, 1.25, '#17303B', 'DEMO', .28); bak(4.9, 9.3, 2); sunucu(7.6, o.d, 0, 4); kahve('y', 10.2, 1.8)
     hali(3.1, 6.8, 5.4, 3.6, '#BFD8CF', '#E4EFE9'); [isyeri(x, y, gorevli=g) for x, y, g in ((1.3, 7.2, False), (3.1, 7.2, True), (4.9, 7.2, False), (1.3, 5.2, True), (3.1, 5.2, False), (4.9, 5.2, True))]; toplanti(8.2, 6.9, 2.4, 3); [K.kasa(11.5, y, 'x', 1.4, yazi=t) for y, t in ((4.9, 'GÖRÜŞME'), (3.1, 'DESTEK'))]
-    kb((3.0, 2.0, .12), (7.6, 3.9, 0), '#3E8E7E', .02) if 0 else None; pingpong(7.8, 4.3); hali(1.9, 2.0, 2.8, 2.2, '#FFC42E', '#FFF3D0'); [puf(x, y, c) for x, y, c in ((1.1, 2.3, '#D0402F'), (2.4, 2.4, '#3568DC'), (1.8, 1.4, '#3E8E7E'))]; oturma(7.6, 1.6, '#3E8E7E', '#FFC42E', hal='#17302D'); robotcuk(9.8, 5.4); K.kanepe(12.35, 1.2, -pi / 2, 1.5, '#FFC42E', yast='#3E8E7E'); K.ekran('x', 6.4, 2.4, 1.6, 1.1, '#17303B', 'SPRİNT', .24); K.avize(10.6, 9.4, 3.8, .9); [saksi(x, y, 1.4, t) for x, y, t in ((12.35, 2.4, 2), (.45, 3.8, 1), (.45, .5, 1), (10.4, .6, 0))]; bak(3.0, 3.6, 2); bak(9.8, 4.6, 2)
+    kb((3.0, 2.0, .12), (7.6, 3.9, 0), '#3E8E7E', .02) if 0 else None; pingpong(7.8, 4.3); hali(1.9, 2.0, 2.8, 2.2, '#FFC42E', '#FFF3D0'); [puf(x, y, c) for x, y, c in ((1.1, 2.3, '#D0402F'), (2.4, 2.4, '#3568DC'), (1.8, 1.4, '#3E8E7E'))]; oturma(7.6, 1.6, '#3E8E7E', '#FFC42E', hal='#17302D'); robotcuk(9.8, 5.4); K.kanepe(12.35, 1.2, -pi / 2, 1.5, '#FFC42E', yast='#3E8E7E'); K.ekran('x', 6.4, 2.4, 1.6, 1.1, '#17303B', 'SPRİNT', .24); K.avize(10.6, 9.4, 3.8, .9); [saksi(x, y, 1.4, t) for x, y, t in ((12.35, 2.4, 2), (.45, 3.8, 1), (.45, .5, 1), (10.4, .6, 0))]; bak(3.0, 3.6, 2); bak(9.8, 4.6, 2); [bak(x, y, d) for x, y, d in ((6.3, 6.9, 1), (6.3, 5.0, 1), (4.7, 3.8, 2), (1.4, 3.8, 2), (11.6, 2.0, 3), (5.4, 8.7, 2), (9.6, 3.2, 1))]
 
 if __name__ == '__main__':
     A = sys.argv[1:]; hizli = '--hizli' in A; A = [a for a in A if a[0] != '-']
     for ad in ODA:
         n = ad.replace('_', '-')
         if 'hepsi' in A or n in A or n.split('-')[0] in A:
-            try: ODA[ad](); isle(hizli=hizli)
+            try: ODA[ad](); isle(hizli=hizli, yalnizag='--ag' in sys.argv)
             except Exception:
                 import traceback; traceback.print_exc()

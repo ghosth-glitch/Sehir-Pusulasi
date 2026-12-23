@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw
 pi = math.pi
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); IC = KOK + '/assets/ic'; JS = KOK + '/src/ui/sim/rooms-magaza.json'
 TMP = os.environ.get('KARE_KOK', '/tmp') + '/oda'; os.makedirs(TMP, exist_ok=True); os.makedirs(IC, exist_ok=True)
-ARKA = (0x0F, 0x44, 0x42)
+ARKA = (12, 68, 64)  # WebP sonrası #0F4442'ye en yakın çözülen değer
 COL = dict(gida='#E08A2E', tekstil='#C24178', mobilya='#9A6238', elektronik='#3568DC', otomotiv='#D0402F', kozmetik='#9555CC', tarim='#5B9C33', yapi='#62737D', lojistik='#C24A1E', turizm='#0F7C86', restoran='#A33232', yazilim='#3E8E7E')
 DARK, SIGN, GOLD = '#24403E', '#FFC42E', '#E5B450'
 R = random.Random(1)
@@ -341,7 +341,7 @@ def ip(x0, y0, x1, y1):
     for a, b in ((x0, y0), (x1, y1)): kc(.08, .02, (a, b, 0), GOLD, seg=16); kc(.016, .4, (a, b, 0), M(GOLD, .25, .9), seg=8); kt(.028, (a, b, .41), M(GOLD, .25, .9))
     L = math.hypot(x1 - x0, y1 - y0); kb((L, .03, .03), ((x0 + x1) / 2, (y0 + y1) / 2, .32), '#A33232', .01, (0, 0, math.atan2(y1 - y0, x1 - x0)))
 def guvenlik(x, y=.35):
-    for s in (-1, 1): kb((.05, .3, .5), (x + s * .62, y, 0), '#E9EDEE', .02); kb((.054, .2, .3), (x + s * .62, y, .12), o.c, .01)
+    for s in (-1, 1): kb((.05, .3, .5), (x + s * .72, y, 0), '#E9EDEE', .02); kb((.054, .2, .3), (x + s * .72, y, .12), o.c, .01)
 def sepet(x, y, n=4, c=None):
     for i in range(n): kb((.3, .22, .05), (x, y, i * .055), c or o.c, .012)
     kb((.26, .18, .05), (x, y, n * .055 - .02), DARK, .01); torus(.1, .008, (x, y, n * .055 + .03), '#22303E', (pi / 2, 0, 0))
@@ -434,26 +434,27 @@ def canli(im):
     """Hafif kontrast + doygunluk; saydamlık korunur"""
     a = im.getchannel('A'); f = np.asarray(im.convert('RGB')).astype(float) / 255; g = f @ (.3, .59, .11); f = g[..., None] + (f - g[..., None]) * 1.16; f = f + .30 * (f - .5) * np.clip(f, 0, 1) * np.clip(1 - f, 0, 1) * 2 + .012; f *= (1.015, 1., .975)
     r = Image.fromarray((np.clip(f, 0, 1) * 255).astype('uint8')); r.putalpha(a); return r
-def isle(n=44, hizli=False, ciz=False):
+def isle(n=44, hizli=False, yalnizag=False):
     ag(); w, d, h, k = o.w, o.d, o.h, o.k; a, e = math.radians(-45), math.radians(35)
     D = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))); sag = Vector((math.cos(a), math.sin(a), 0)); yuk = D.cross(sag) if D.cross(sag).z > 0 else sag.cross(D)
     ust = h + getattr(o, 'tepe', .85); ko = [Vector(p) for p in ((0, d + .2, ust - .3), (w + .2, d + .2, ust), (w + .2, 0, h + .1), (0, -k, -.35), (w + .2, -k, -.35), (0, d, -.3))]
     if o.yol: ko += [Vector((1.0, -k - 2.4, -.3)), Vector((w * .7, -k - 2.4, -.3))]
     U = [p.dot(sag) for p in ko]; V = [p.dot(yuk) for p in ko]; W = max((max(U) - min(U)) * 1.035, (max(V) - min(V)) * 1.04 * .9); cu, cv = (max(U) + min(U)) / 2, (max(V) + min(V)) / 2
-    bx, by = (450, 500) if hizli else (900, 1000); cam = stage_world(10, (0, 0, 0), (bx, by), az=-45, el=35, samples=20 if hizli else n, transparent=True, sun=getattr(o, 'gunes', 3.1), amb=getattr(o, 'ortam', .72))
+    bx, by = (450, 500) if hizli else (900, 1000); cam = stage_world(10, (0, 0, 0), (bx, by), az=-45, el=35, samples=20 if hizli else n, transparent=True, sun=getattr(o, 'gunes', 2.75), amb=getattr(o, 'ortam', .7))
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = W / .9; cam.location = sag * cu + yuk * cv + D * 60; cam.data.clip_end = 400
     r = bpy.context.scene.render; r.threads_mode = 'FIXED'; r.threads = 2; r.use_persistent_data = False; bpy.context.scene.cycles.max_bounces = 5
     def uv(x, y, z=0): p = Vector((x, y, z)); return [round((p.dot(sag) - cu) / W + .5, 4), round(.5 - (p.dot(yuk) - cv) / (W / .9), 4)]
-    p = f'{TMP}/{o.ad}.png'; r.filepath = p; bpy.ops.render.render(write_still=True); im = canli(Image.open(p).convert('RGBA')); S = Image.new('RGBA', im.size, ARKA + (255,)); S.alpha_composite(im); S = S.convert('RGB')
+    p = f'{TMP}/{o.ad}.png'; r.filepath = p; bpy.ops.render.render(write_still=True) if not yalnizag else None; im = canli(Image.open(p).convert('RGBA')); S = Image.new('RGBA', im.size, ARKA + (255,)); S.alpha_composite(im); S = S.convert('RGB')
     K = dict(scale=round(1 / W, 5), nodes=[uv(*q) for q in o.dugum], edges=[list(q) for q in o.kenar], door=o.kapid, spots=[dict(n=i, kind=t, dir=dr) for i, t, dr in o.spot], staff=[dict(p=uv(x, y), dir=dr) for x, y, dr in o.staff])
     if o.drives: K['drives'] = [dict(pts=[uv(*q) for q in pts], kind=t) for pts, t in o.drives]
     K['front'] = False; say = {t: sum(s[1] == t for s in o.spot) for t in ('bak', 'kasa', 'otur', 'git')}
     if not hizli:
         q = 84
-        while True:
+        while not yalnizag:
             S.save(f'{IC}/{o.ad}.webp', quality=q, method=6); kbayt = os.path.getsize(f'{IC}/{o.ad}.webp') // 1024
             if kbayt <= 125 or q <= 70: break
             q -= 4
+        kbayt = os.path.getsize(f'{IC}/{o.ad}.webp') // 1024
         import fcntl
         with open(TMP + '/kilit', 'w') as f: fcntl.flock(f, fcntl.LOCK_EX); J = json.load(open(JS)) if os.path.exists(JS) else {}; J[o.ad] = K; J = {a: J[a] for a in sorted(J)}; t = JS + '.tmp'; open(t, 'w').write(json.dumps(J, separators=(',', ':')).replace('},"', '},\n"')); os.replace(t, JS)
     else: kbayt = 0

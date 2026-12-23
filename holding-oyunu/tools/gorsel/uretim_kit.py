@@ -317,20 +317,33 @@ def isle_oda(px=(900, 1000), ornek=64, ustpay=.55, on_iz=True):
     # hedef nokta: ekran sağ=(K,-K,0), ekran yukarı=(K*S35,K*S35,C35)
     T = Vector((K, -K, 0)) * or_h + Vector((K * S35, K * S35, C35)) * or_v
     co = ortho_cam(gen, T, px, ornek, True, amb=.8, sun=3.3); o.k = co; bpy.data.lights['s'].angle = .12; sc = bpy.context.scene
-    f = f'{TMP}/{o.ad}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True)
-    im = Image.open(f).convert('RGBA'); arka = Image.new('RGBA', px, ARKA + (255,)); arka.alpha_composite(im); bg = arka.convert('RGB'); d = KOK + '/assets/ic'
-    a = np.array(bg); dis = np.array(im)[..., 3] < 3; a[dis] = ARKA; bg = Image.fromarray(a); hed = f'{d}/{o.ad}.webp'
-    for q in (84, 80, 76, 72, 68, 62):
-        bg.save(hed, quality=q, method=6)
-        if os.path.getsize(hed) < 112 * 1024: break
-    mask = None; onf = f'{d}/{o.ad}-on.webp'
-    if o.on:
-        s = set(o.on)
-        for q in bpy.data.objects:
-            if q.type in ('MESH', 'FONT') and q not in s: q.is_holdout = True
-        c = sc.cycles; c.samples = 20; c.use_denoising = False; c.max_bounces = 0; c.use_adaptive_sampling = False; c.transparent_max_bounces = 8; g = f'{TMP}/{o.ad}-on.png'; sc.render.filepath = g; bpy.ops.render.render(write_still=True)
-        mask = Image.open(g).convert('RGBA').split()[3]; mk = np.array(mask); r = np.array(bg.convert('RGBA')); r[..., 3] = mk; r[mk == 0] = 0; Image.fromarray(r).save(onf, quality=80, method=6, alpha_quality=80)
-    elif os.path.exists(onf): os.remove(onf)
+    d = KOK + '/assets/ic'; hed = f'{d}/{o.ad}.webp'; onf = f'{d}/{o.ad}-on.webp'; mask = None
+    if os.environ.get('SADECE_JSON'):   # görselleri yeniden işlemeden koordinatları yaz
+        if os.path.exists(onf): mask = Image.open(onf).convert('RGBA').split()[3]
+    else:
+        f = f'{TMP}/{o.ad}.png'; sc.render.filepath = f; bpy.ops.render.render(write_still=True)
+        im = Image.open(f).convert('RGBA'); arka = Image.new('RGBA', px, ARKA + (255,)); arka.alpha_composite(im); bg = arka.convert('RGB'); d = KOK + '/assets/ic'
+        a = np.array(bg); dis = np.array(im)[..., 3] < 3; a[dis] = ARKA; bg = Image.fromarray(a); hed = f'{d}/{o.ad}.webp'
+        for q in (84, 80, 76, 72, 68, 62):
+            bg.save(hed, quality=q, method=6)
+            if os.path.getsize(hed) < 112 * 1024: break
+        mask = None; onf = f'{d}/{o.ad}-on.webp'
+        if o.on:
+            s = set(o.on)
+            for q in bpy.data.objects:
+                if q.type in ('MESH', 'FONT') and q not in s: q.is_holdout = True
+            c = sc.cycles; c.samples = 20; c.use_denoising = False; c.max_bounces = 0; c.use_adaptive_sampling = False; c.transparent_max_bounces = 8; g = f'{TMP}/{o.ad}-on.png'; sc.render.filepath = g; bpy.ops.render.render(write_still=True)
+            mask = Image.open(g).convert('RGBA').split()[3]; mk = np.array(mask); r = np.array(bg.convert('RGBA')); r[..., 3] = mk; r[mk == 0] = 0; Image.fromarray(r).save(onf, quality=80, method=6, alpha_quality=80)
+        elif os.path.exists(onf): os.remove(onf)
+    if mask is not None:   # makinenin örttüğü işçiyi hat boyunca kaydır
+        mk = np.array(mask) > 128; sc_ = px[0] / gen
+        def ort(x, y): u, v = uv(x, y); X, Y = int(u * px[0]), int(v * px[1]); a = mk[max(0, int(Y - .85 * sc_)):Y, max(0, int(X - .2 * sc_)):int(X + .2 * sc_)]; return a.mean() if a.size else 0
+        for i, (x, y, d_, k_) in enumerate(o.workers):
+            ad_ = []
+            for s_ in sorted(np.arange(-1.2, 1.21, .06), key=abs):
+                a, b = (x, y + s_) if d_ in (1, 3) else (x + s_, y)
+                if .4 < a < W - .4 and .4 < b < D - .4 and all(math.hypot(a - p[0], b - p[1]) > .6 for j_, p in enumerate(o.workers) if j_ != i): ad_.append((max(0, ort(a, b) - .05) + abs(s_) * .004, a, b))
+            if ad_: _, a, b = min(ad_); o.workers[i] = (a, b, d_, k_)
     z = lambda h: [uv(p.x, p.y, h.z) for p in h.pts]
     j = dict(scale=round(1 / gen, 5), lines=[dict(pts=z(h), stations=[round(x, 3) for x in h.st]) for h in o.lines], workers=[dict(p=uv(x, y), dir=d_, k=k) for x, y, d_, k in o.workers], fx=[dict(p=uv(x, y, zz), kind=k, dir=dd) for k, x, y, zz, dd in o.fx])
     if o.loop: j['loop'] = [uv(*p) for p in o.loop]
