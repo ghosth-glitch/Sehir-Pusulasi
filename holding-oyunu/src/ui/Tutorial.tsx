@@ -67,6 +67,21 @@ export function TutorialTarget({ id, children, style, radius = 12, inset = 5 }: 
   );
 }
 
+/** Ekrana gelince bulunduğu yeri üste kaydırır (açılan kartlar için) */
+export function ScrollHere() {
+  const guide = use(GuideContext);
+  const mark = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      guide?.content.current?.measureInWindow((_x, top) => {
+        mark.current?.measureInWindow((_mx, y) => guide.scroll.current?.scrollTo({ y: Math.max(0, y - top + 4), animated: true }));
+      });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [guide]);
+  return <View ref={mark} collapsable={false} />;
+}
+
 function Ring({ radius, inset }: { radius: number; inset: number }) {
   const p = useSharedValue(0);
   const reduced = useReduced();

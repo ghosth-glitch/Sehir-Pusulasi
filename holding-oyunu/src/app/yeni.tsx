@@ -14,7 +14,7 @@ import { Scene } from '@/ui/Scene';
 import { SCENES } from '@/ui/sceneArt';
 import { TopBar } from '@/ui/TopBar';
 import { C, F } from '@/ui/theme';
-import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
+import { GuideScreen, ScrollHere, TutorialTarget } from '@/ui/Tutorial';
 
 const RISK = { Düşük: C.up, Orta: '#8A5B00', Yüksek: C.down };
 const demandText = (d: number) => (d > 1.08 ? 'Talep canlı' : d < 0.92 ? 'Talep zayıf' : 'Talep normal');
@@ -50,9 +50,10 @@ export default function NewFirm() {
                   </Row>
                 </Pressable>
                 {on ? (
-                  <View style={{ gap: 12, paddingBottom: 12 }}>
+                  <View style={{ paddingBottom: 12 }}>
+                    <ScrollHere />
                     <Scene sector={id} stage={0} name={name.trim() || S.stages[0]} running exporting={false} />
-                    <View style={{ paddingHorizontal: 12, gap: 12 }}>
+                    <View style={{ paddingHorizontal: 12, paddingTop: 12, gap: 12 }}>
                       <TextInput accessibilityLabel="İşletmenin adı" value={name} onChangeText={setName} maxLength={22} placeholder="İşletmenin adı" placeholderTextColor={C.muted} style={st.input} />
                       <Btn label={s.cash >= cost ? `${tl(cost)} ile aç` : `${tl(cost - s.cash)} eksik`} disabled={s.cash < cost} onPress={() => { if (act((g) => openFirm(g, id, name))) router.back(); }} />
                       <T>{S.note} {demandText(sectorDemand(s, id))}.</T>
