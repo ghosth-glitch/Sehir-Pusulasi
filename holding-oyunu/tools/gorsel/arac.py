@@ -158,7 +158,7 @@ def ucak(renk='#1F7A8C', parent=None, kapak=False):
         box((5.2, .03, .1), (0, s * .54, Z - .33), c, .01, parent=e) if s else None
     prism(((-4.05, .15), (-2.75, .1), (-3.75, 2.0), (-4.4, 2.0)), .12, (0, 0, Z + .2), c, .03, parent=e); box((.42, .135, .34), (-3.85, 0, Z + 1.45), mat('#FFFFFF', .3), .02, parent=e)
     box((.2, .5, .16), (3.3, 0, Z + .19), g, .05, (0, .55, 0), e)
-    for s, rz in ((-1, 0), (1, pi)): text('HAVA KARGO', .46, (.75, s * .61, Z + .06), mat(KOYU, .5), (pi / 2, 0, rz), .008, e)
+    for s, rz in ((-1, 0), (1, pi)): text('HAVA KARGO', .46, (.75, s * .628, Z + .06), mat(KOYU, .5), (pi / 2, 0, rz), .008, e)
     if not kapak: box((.8, .04, .8), (-1.35, -.6, Z - .34), mat('#E2E6E6', .4), .02, parent=e)
     for x, y in ((2.7, 0), (-.55, .5), (-.55, -.5)):
         cyl(.05, .6, (x, y, .2), st, seg=10, parent=e)

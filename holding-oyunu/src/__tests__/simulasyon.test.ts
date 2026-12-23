@@ -52,7 +52,7 @@ test('bütün sprite şeritlerinin ölçüsü ve dosyası var', () => {
   const names = [
     ...Array.from({ length: 8 }, (_, i) => [`kisi-${i}-a`, `kisi-${i}-y`, `kisi-${i}-dur-a`, `kisi-${i}-dur-y`]).flat(),
     ...SECTOR_IDS.flatMap((s) => [`personel-${s}-a`, `urun-${s}`]),
-    ...[0, 1, 2].flatMap((i) => [`isci-${i}-a`, `isci-${i}-y`]), 'robot', 'forklift-a', 'forklift-y',
+    ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`isci-${i}-a`, `isci-${i}-y`]), 'robot', 'forklift-a', 'forklift-y',
     ...[0, 1, 2, 3].flatMap((i) => [`araba-${i}-a`, `araba-${i}-y`]), 'kamyon-0-a', 'kamyon-1-y', 'moto-0-a', 'ucak-0-a',
   ];
   expect(names.filter((n) => !SHEETS[n] || !SPRITE_ART[n])).toEqual([]);

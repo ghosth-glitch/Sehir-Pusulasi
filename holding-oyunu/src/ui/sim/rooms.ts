@@ -25,7 +25,8 @@ export interface ShopRoom {
 export interface PlantRoom {
   scale: number;
   lines: { pts: P[]; stations: number[] }[];
-  workers: { p: P; dir: Dir }[];
+  /** `k`: kıyafet (0–2 baretli, 3 bone ve önlük, 4 önlük, 5 ofis) */
+  workers: { p: P; dir: Dir; k?: number }[];
   fx?: { p: P; kind: 'duman' | 'kivilcim' | 'isik' | 'robot'; dir?: 0 | 1 }[];
   loop?: P[];
   load?: P;

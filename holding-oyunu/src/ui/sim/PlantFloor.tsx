@@ -3,7 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 
-import type { Firm, SectorId } from '@/game/types';
+import type { Firm } from '@/game/types';
 import { useReduced } from '@/settings';
 
 import { C } from '../theme';
@@ -120,9 +120,6 @@ function Forklift({ pts, frame, scale, on }: { pts: PlantRoom['loop'] & object; 
   );
 }
 
-/** Bu sektörlerin üretim yerinde baretli işçi değil, kendi personeli çalışır */
-const UNIFORM = new Set<SectorId>(['restoran', 'turizm', 'yazilim']);
-
 /** Üretim yeri: bant hızı gerçek kapasite kullanımını izler */
 export function PlantFloor({ firm: f, width, live }: { firm: Firm; width: number; live: boolean }) {
   const reduced = useReduced();
@@ -142,7 +139,7 @@ export function PlantFloor({ firm: f, width, live }: { firm: Firm; width: number
       <Image source={ROOM_ART[name]} contentFit="cover" transition={500} style={StyleSheet.absoluteFill} />
       {room.workers.map((x, i) => {
         const { side, flip } = facing(x.dir);
-        return <Fixed key={i} p={x.p} frame={frame}><Strip name={UNIFORM.has(f.sector) ? `personel-${f.sector}-a` : `isci-${i % 3}-${side}`} frame={frame} tick={tick} phase={i * 3} flip={flip} /></Fixed>;
+        return <Fixed key={i} p={x.p} frame={frame}><Strip name={`isci-${x.k ?? i % 3}-${side}`} frame={frame} tick={tick} phase={i * 3} flip={flip} /></Fixed>;
       })}
       {(room.fx ?? []).map((x, i) => (
         <Fixed key={i} p={x.p} frame={frame}>
