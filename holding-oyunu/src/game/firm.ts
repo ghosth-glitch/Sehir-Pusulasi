@@ -1,17 +1,18 @@
 import {
   ASSETS, BASE_WAGE, COUNTRIES, COUNTRY_IDS, MARKETING, SECTORS, STAGES, START_FX, UPGRADES, UPGRADE_IDS,
 } from './data';
+import { managerCost, rivalFactor } from './people';
 import { monthOf } from './format';
 import { clamp } from './rng';
-import type { CountryId, Firm, Flow, GameState, SectorId, UpgradeId } from './types';
+import type { CountryId, Firm, Flow, GameState, ManagerSkill, SectorId, UpgradeId } from './types';
 
 export const emptyFlow = (): Flow => ({
-  revenue: 0, exportRevenue: 0, material: 0, wages: 0, energy: 0, rent: 0, marketing: 0, logistics: 0,
+  revenue: 0, exportRevenue: 0, material: 0, wages: 0, energy: 0, rent: 0, marketing: 0, logistics: 0, management: 0,
   profit: 0, produced: 0, sold: 0, demand: 0, capacity: 0,
 });
 
 /** Aşamanın günlük taban cirosu (güncel fiyatlarla ₺) */
-const baseRevenue = (sector: SectorId, stage: number, cpi: number) =>
+export const baseRevenue = (sector: SectorId, stage: number, cpi: number) =>
   SECTORS[sector].price * SECTORS[sector].cap * STAGES[stage].mult * cpi;
 
 export const setupCost = (sector: SectorId, stage: number, cpi: number) =>
@@ -61,7 +62,8 @@ export function sectorDemand(s: GameState, sector: SectorId): number {
 
 export const qualityTarget = (f: Firm) =>
   clamp(40 + f.up.arge * 5 + (f.wage - 1) * 25 + (f.morale - 55) * 0.12, 5, 100);
-export const brandTarget = (f: Firm) => clamp(MARKETING[f.marketing].brand + (f.quality - 50) * 0.4, 0, 100);
+/** `prestige`: patronun yaşam tarzından gelen küçük tanınırlık katkısı */
+export const brandTarget = (f: Firm, prestige = 0) => clamp(MARKETING[f.marketing].brand + (f.quality - 50) * 0.4 + prestige, 0, 100);
 export const moraleTarget = (f: Firm) => clamp(55 + (f.wage - 1) * 100, 5, 100);
 
 /** İhracatta bir günlük potansiyel talep (birim) */
@@ -91,11 +93,12 @@ export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flo
   const units = S.cap * st.mult;
   const capacity = units * (1 + 0.18 * f.up.makine);
   const staffed = Math.min(1, f.workers / workersNeeded(f));
-  const output = f.closedDays > 0 ? 0 : capacity * staffed * (0.7 + 0.0055 * f.morale);
+  const boss = (skill: ManagerSkill) => (f.manager?.skill === skill ? 0.02 + 0.02 * f.manager.level : 0);
+  const output = f.closedDays > 0 ? 0 : capacity * staffed * (0.7 + 0.0055 * f.morale) * (1 + boss('uretim'));
 
   const home =
     units * st.reach * (0.65 + (0.7 * f.brand) / 100) * (0.7 + (0.6 * f.quality) / 100) *
-    Math.pow(f.price, -S.elasticity) * sectorDemand(s, f.sector) * (f.boost?.mult ?? 1) * noise;
+    Math.pow(f.price, -S.elasticity) * sectorDemand(s, f.sector) * rivalFactor(s, f.sector) * (1 + boss('satis')) * (f.boost?.mult ?? 1) * noise;
   const abroad = COUNTRY_IDS.filter((c) => (f.exports[c] ?? 0) > 0).map((c) => ({ c, d: exportDemand(s, f, c) }));
   const demand = home + abroad.reduce((n, x) => n + x.d, 0);
 
@@ -121,13 +124,14 @@ export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flo
   flow.sold += homeSold;
   flow.revenue = homeSold * S.price * cpi * f.price + flow.exportRevenue;
   // Kaliteli ürün daha pahalı girdi ister
-  flow.material = (0.85 + (0.35 * f.quality) / 100) * produced * S.price * cpi * S.material * materialIndex(s, f.sector) * (1 - 0.012 * f.stage);
+  flow.material = (0.85 + (0.35 * f.quality) / 100) * produced * S.price * cpi * S.material * materialIndex(s, f.sector) * (1 - 0.012 * f.stage) * (1 - boss('finans'));
   flow.wages = (f.workers * monthlyWage(f, cpi)) / 30;
   const oilReal = (s.assets.petrol.price / ASSETS.petrol.base) * (s.macro.fx / START_FX) / cpi;
   flow.energy = base * S.energy * (0.5 + 0.5 * oilReal) * (0.3 + (0.7 * produced) / units) * (1 - 0.08 * Math.min(f.up.enerji, 12));
   flow.rent = base * st.rent;
   flow.marketing = base * MARKETING[f.marketing].cost;
-  flow.profit = flow.revenue - flow.material - flow.wages - flow.energy - flow.rent - flow.marketing - flow.logistics;
+  flow.management = f.manager ? managerCost(f, f.manager, cpi) / 30 : 0;
+  flow.profit = flow.revenue - flow.material - flow.wages - flow.energy - flow.rent - flow.marketing - flow.logistics - flow.management;
   return { flow, stock: left };
 }
 
@@ -152,6 +156,6 @@ export function newFirm(s: GameState, sector: SectorId, name: string): Firm {
     id: `${sector}-${s.day}`, sector, name, stage: 0, foundedDay: s.day, workers: SECTORS[sector].workers, staffing: 1,
     wage: 1, price: 1, marketing: 1, up: { makine: 0, arge: 0, otomasyon: 0, enerji: 0 },
     quality: 42, brand: 22, morale: 58, stock: 0, ownership: 1, exports: {},
-    profitEma: 0, monthProfit: 0, profitHist: [], closedDays: 0, boost: null, last: emptyFlow(),
+    profitEma: 0, monthProfit: 0, profitHist: [], closedDays: 0, boost: null, last: emptyFlow(), manager: null,
   };
 }

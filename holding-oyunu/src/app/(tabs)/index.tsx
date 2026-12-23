@@ -7,17 +7,20 @@ import { forecastMonth } from '@/game/firm';
 import { signedTl, tl } from '@/game/format';
 import { GOALS } from '@/game/goals';
 import { ProfitBars } from '@/ui/Chart';
-import { Btn, Card, Row, Screen, Section, Sym, T } from '@/ui/kit';
+import { Btn, Card, Row, Section, Sym, T } from '@/ui/kit';
 import { Scene } from '@/ui/Scene';
+import { MonthStrip } from '@/ui/Report';
 import { C, tone } from '@/ui/theme';
 import { useGameState } from '@/store';
+import { Art } from '@/ui/art';
+import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 
 export default function Companies() {
   const s = useGameState();
   const goal = GOALS.find((g) => !s.goals.includes(g.id));
   const last = s.ledger[s.ledger.length - 1];
   return (
-    <Screen>
+    <GuideScreen>
       {goal ? (
         <Row style={st.goal}>
           <Sym name="flag-checkered" size={26} color={C.petrol} />
@@ -32,36 +35,41 @@ export default function Companies() {
       <Section title={s.holdingName} aside={s.firms.length ? `${s.firms.length} şirket` : undefined}>
         {s.firms.length === 0 ? (
           <Card>
-            <T>Henüz bir işletmen yok. Sermayene ve cesaretine uygun sektörü seç; ilk dükkânı bugün aç.</T>
+            <Row style={{ gap: 12 }}>
+              <Art name="olay-kira" size={132} fallback="store" />
+              <T style={{ flex: 1 }}>Henüz bir işletmen yok. Sermayene ve cesaretine uygun sektörü seç; ilk dükkânı bugün aç.</T>
+            </Row>
           </Card>
         ) : null}
-        {s.firms.map((f) => {
+        {s.firms.map((f, i) => {
           const month = forecastMonth(s, f);
           const tip = advice(s, f);
           return (
-            <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`${f.name} ayrıntıları`} onPress={() => router.push(`/sirket/${f.id}`)} style={({ pressed }) => [st.firm, pressed && { opacity: 0.9 }]}>
-              <Scene sector={f.sector} stage={f.stage} name={f.name} day={s.day} running={f.closedDays === 0} exporting={Object.keys(f.exports).length > 0} gloomy={s.macro.regime === 'kriz'} />
-              <View style={{ padding: 14, gap: 8 }}>
-                <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-                  <View style={{ flexShrink: 1 }}>
-                    <T v="label">{SECTORS[f.sector].stages[f.stage]}</T>
-                    <T v="small">Aylık ciro {tl(month.revenue)}</T>
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <T v="num" c={tone(month.profit)} style={{ fontSize: 22 }}>{signedTl(month.profit)}</T>
-                    <T v="small">aylık kâr tahmini</T>
-                  </View>
-                </Row>
-                <Row style={{ gap: 6 }}>
-                  <Sym name={tip.bad ? 'alert-circle' : 'lightbulb-on-outline'} size={17} color={tip.bad ? C.down : C.petrol} />
-                  <T v="small" c={tip.bad ? C.down : C.ink} style={{ flex: 1 }}>{tip.text}</T>
-                </Row>
-              </View>
-            </Pressable>
+            <TutorialTarget key={f.id} id={i === 0 ? 'sirket-karti' : f.id}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${f.name} ayrıntıları`} onPress={() => router.push(`/sirket/${f.id}`)} style={({ pressed }) => [st.firm, pressed && { opacity: 0.9 }]}>
+                <Scene sector={f.sector} stage={f.stage} name={f.name} running={f.closedDays === 0} exporting={Object.keys(f.exports).length > 0} gloomy={s.macro.regime === 'kriz'} />
+                <View style={{ padding: 14, gap: 8 }}>
+                  <Row style={{ justifyContent: 'space-between', gap: 10 }}>
+                    <View style={{ flexShrink: 1 }}>
+                      <T v="label">{SECTORS[f.sector].stages[f.stage]}</T>
+                      <T v="small">Aylık ciro {tl(month.revenue)}</T>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <T v="num" c={tone(month.profit)} style={{ fontSize: 22 }}>{signedTl(month.profit)}</T>
+                      <T v="small">aylık kâr tahmini</T>
+                    </View>
+                  </Row>
+                  <Row style={{ gap: 6 }}>
+                    <Sym name={tip.bad ? 'alert-circle' : 'lightbulb-on-outline'} size={17} color={tip.bad ? C.down : C.petrol} />
+                    <T v="small" c={tip.bad ? C.down : C.ink} style={{ flex: 1 }}>{tip.text}</T>
+                  </Row>
+                </View>
+              </Pressable>
+            </TutorialTarget>
           );
         })}
         {s.firms.length < SECTOR_IDS.length ? (
-          <Btn label={s.firms.length ? 'Yeni sektöre gir' : 'İlk işletmeni aç'} icon="store-plus" kind={s.firms.length ? 'plain' : 'main'} onPress={() => router.push('/yeni')} />
+          <TutorialTarget id="ilk-isletme"><Btn label={s.firms.length ? 'Yeni sektöre gir' : 'İlk işletmeni aç'} icon="store-plus" kind={s.firms.length ? 'plain' : 'main'} onPress={() => router.push('/yeni')} /></TutorialTarget>
         ) : null}
       </Section>
 
@@ -69,25 +77,14 @@ export default function Companies() {
         <Section title="Holding karnesi" aside="Son 24 ay">
           <Card>
             <ProfitBars data={s.ledger.slice(-24).map((m) => m.profit)} height={84} label="Aylık kâr ve zarar grafiği" />
-            <Row style={{ justifyContent: 'space-between' }}>
-              <Figure label="Geçen ay ciro" value={tl(last.revenue)} />
-              <Figure label="İhracat" value={tl(last.exportRevenue)} />
-              <Figure label="Kâr" value={signedTl(last.profit)} color={tone(last.profit)} />
-              <Figure label="Vergi" value={tl(last.tax)} />
-            </Row>
           </Card>
+          <MonthStrip last={last} prev={s.ledger[s.ledger.length - 2]} />
+          <Btn label="İstatistikler" icon="chart-box-outline" kind="plain" onPress={() => router.push('/istatistik')} />
         </Section>
       ) : null}
-    </Screen>
+    </GuideScreen>
   );
 }
-
-const Figure = ({ label, value, color }: { label: string; value: string; color?: string }) => (
-  <View style={{ flexShrink: 1 }}>
-    <T v="small">{label}</T>
-    <T v="num" c={color} numberOfLines={1}>{value}</T>
-  </View>
-);
 
 const st = StyleSheet.create({
   goal: { gap: 12, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: C.line },

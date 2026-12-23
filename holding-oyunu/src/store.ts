@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
-import { advanceDay, createGame, SAVE_VERSION, withGoals, type Result } from '@/game/engine';
+import { advanceDay, createGame, migrate, setTutorial, withGoals, type Result } from '@/game/engine';
 import type { GameState } from '@/game/types';
 
 const KEY = 'sifirdan-holding/kayit';
@@ -22,6 +22,10 @@ interface Store {
   /** Bir hamleyi uygular; başarılıysa true döner */
   act: (move: (s: GameState) => Result) => boolean;
   clearToast: () => void;
+  /** Öğreticiyi baştan başlatır */
+  startTutorial: () => void;
+  /** Sonraki adıma geçer; null ile kapatır */
+  stepTutorial: (step: number | null) => void;
   save: () => void;
 }
 
@@ -36,8 +40,7 @@ export const useGame = create<Store>((set, get) => ({
     let game: GameState | null = null;
     try {
       const raw = await AsyncStorage.getItem(KEY);
-      const data = raw ? (JSON.parse(raw) as GameState) : null;
-      if (data?.version === SAVE_VERSION) game = data;
+      game = raw ? migrate(JSON.parse(raw)) : null;
     } catch {
       // Bozuk ya da erişilemeyen kayıt: yeni oyunla başlanır
     }
@@ -58,16 +61,24 @@ export const useGame = create<Store>((set, get) => ({
     const game = advanceDay(prev);
     if (game === prev) return;
     set({ game });
-    if (game.day % 15 === 0 || game.bankrupt || game.pending) get().save();
+    if (game.day % 15 === 0 || game.bankrupt || game.pending || game.yearReport) get().save();
   },
   act: (move) => {
     const { game } = get();
     if (!game) return false;
     const r = move(game);
     if (r.ok) set({ game: withGoals(r.state) });
-    if (r.message) set({ toast: { text: r.message, bad: !r.ok, id: ++toastId } });
+    // Öğretici sırasında olumlu bildirimler rehberin balonunu örtmesin
+    if (r.message && !(r.ok && r.state.tutorial !== null)) set({ toast: { text: r.message, bad: !r.ok, id: ++toastId } });
     if (r.ok) get().save();
     return r.ok;
+  },
+  startTutorial: () => get().stepTutorial(0),
+  stepTutorial: (step) => {
+    const { game } = get();
+    if (!game) return;
+    set({ game: setTutorial(game, step) });
+    get().save();
   },
   clearToast: () => set({ toast: null }),
   save: () => {

@@ -9,11 +9,13 @@ import { num, price, signedPct, signedTl, tl } from '@/game/format';
 import type { AssetId } from '@/game/types';
 import { positionValue } from '@/game/wealth';
 import { useGame, useGameState } from '@/store';
+import { Art } from '@/ui/art';
 import { LineChart } from '@/ui/Chart';
 import { change, quoteHist, quoteNow, quoteSign } from '@/ui/change';
-import { AmountPicker, Btn, Card, Row, Screen, Section, T } from '@/ui/kit';
+import { AmountPicker, Btn, Card, Row, Section, T } from '@/ui/kit';
 import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
+import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 
 const RANGES = [{ d: 30, label: '1 ay' }, { d: 90, label: '3 ay' }, { d: 179, label: '6 ay' }];
 
@@ -33,10 +35,11 @@ export default function AssetScreen() {
   return (
     <View style={{ flex: 1 }}>
       <TopBar back={a.name} />
-      <Screen>
+      <GuideScreen>
         <Card>
-          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-            <View>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <Art name={`varlik-${id}`} fallback={a.icon} size={72} />
+            <View style={{ flex: 1 }}>
               <T v="big">{dead ? 'İşlem görmüyor' : `${quoteSign(id)}${price(quoteNow(s, id))}`}</T>
               <T v="small">{a.quoteUnit}{dead || a.quoteUnit === a.unit && a.currency === 'TRY' || id === 'usd' ? '' : ` · 1 ${a.unit} ₺${price(priceTry(s, id))}`}</T>
             </View>
@@ -75,10 +78,10 @@ export default function AssetScreen() {
 
         {dead ? null : (
           <Section title="Satın al" aside={`Kasada ${tl(s.cash)}`}>
-            <Card><AmountPicker max={s.cash} actions={[{ label: 'Al', onPress: (x) => act((g) => buyAsset(g, id, x)) }]} /></Card>
+            <TutorialTarget id="satin-al"><Card><AmountPicker max={s.cash} actions={[{ label: 'Al', onPress: (x) => act((g) => buyAsset(g, id, x)) }]} /></Card></TutorialTarget>
           </Section>
         )}
-      </Screen>
+      </GuideScreen>
     </View>
   );
 }

@@ -3,18 +3,21 @@ import { StyleSheet, View } from 'react-native';
 
 import { advice } from '@/game/advice';
 import { COUNTRIES, COUNTRY_IDS, EXPORT_STAGE, IPO_STAGE, MARKETING, SECTORS, STAGES, UPGRADES, UPGRADE_IDS } from '@/game/data';
-import { enterCountry, goPublic, growFirm, IPO_SHARE, MIN_OWNERSHIP, sellFirm, tuneFirm, TUNING_RANGE, upgradeFirm, type FirmTuning } from '@/game/engine';
+import { enterCountry, fireManager, hireManager, setManagerAuto, goPublic, growFirm, IPO_SHARE, MIN_OWNERSHIP, sellFirm, tuneFirm, TUNING_RANGE, upgradeFirm, type FirmTuning } from '@/game/engine';
 import {
   exportDemand, exportEntryCost, exportUnitPrice, firmValue, forecastMonth, materialIndex, maxLevel, monthlyWage, qualityTarget, brandTarget, moraleTarget,
   sectorDemand, stageUpCost, upgradeCost, workersNeeded,
 } from '@/game/firm';
+import { managerCandidates, managerCost, marketShares, prestige, rivalFactor, SKILLS } from '@/game/people';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
+import type { Firm } from '@/game/types';
 import { useGame, useGameState } from '@/store';
 import { ProfitBars } from '@/ui/Chart';
-import { Btn, Card, ConfirmBtn, Meter, Row, Screen, Section, Stepper, Sym, T } from '@/ui/kit';
+import { Btn, Card, ConfirmBtn, Meter, Row, Section, Stepper, Sym, T, Toggle } from '@/ui/kit';
 import { Scene } from '@/ui/Scene';
 import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
+import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 
 const trendNote = (now: number, target: number) => (target > now + 1.5 ? `${Math.round(target)} puana yükseliyor` : target < now - 1.5 ? `${Math.round(target)} puana iniyor` : 'dengede');
 
@@ -33,17 +36,18 @@ export default function FirmScreen() {
   const growCost = stageUpCost(f, cpi);
   const mat = materialIndex(s, f.sector);
   const demand = sectorDemand(s, f.sector);
+  const boss = f.manager;
   const need = workersNeeded(f);
   const step = (key: keyof FirmTuning, by: number) => (dir: -1 | 1) => void act((g) => tuneFirm(g, f.id, { [key]: f[key] + dir * by }));
-  const range = (key: keyof FirmTuning) => ({ canDown: f[key] > TUNING_RANGE[key][0] + 0.001, canUp: f[key] < TUNING_RANGE[key][1] - 0.001 });
-  const costs: [string, number][] = [['Hammadde', m.material], ['Maaşlar', m.wages], ['Enerji', m.energy], ['Kira', m.rent], ['Reklam', m.marketing], ['Nakliye ve gümrük', m.logistics]];
+  const range = (key: keyof FirmTuning) => ({ canDown: !(boss?.auto && key !== 'wage') && f[key] > TUNING_RANGE[key][0] + 0.001, canUp: !(boss?.auto && key !== 'wage') && f[key] < TUNING_RANGE[key][1] - 0.001 });
+  const costs: [string, number][] = [['Hammadde', m.material], ['Maaşlar', m.wages], ['Enerji', m.energy], ['Kira', m.rent], ['Reklam', m.marketing], ['Nakliye ve gümrük', m.logistics], ['Genel müdür', m.management]];
 
   return (
     <View style={{ flex: 1 }}>
       <TopBar back={f.name} />
-      <Screen>
+      <GuideScreen>
         <View style={{ borderRadius: 10, overflow: 'hidden', backgroundColor: C.card }}>
-          <Scene sector={f.sector} stage={f.stage} name={f.name} day={s.day} running={f.closedDays === 0} exporting={Object.keys(f.exports).length > 0} gloomy={s.macro.regime === 'kriz'} />
+          <Scene sector={f.sector} stage={f.stage} name={f.name} running={f.closedDays === 0} exporting={Object.keys(f.exports).length > 0} gloomy={s.macro.regime === 'kriz'} />
           <View style={{ padding: 14, gap: 8 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <T v="label">{S.stages[f.stage]}</T>
@@ -75,23 +79,44 @@ export default function FirmScreen() {
 
         <Section title="Kararların">
           <Card>
-            <Stepper label="Satış fiyatı" hint={`${tl(S.price * cpi * f.price)} / ${S.unit}, piyasaya göre`} value={`%${Math.round(f.price * 100)}`} {...range('price')} onStep={step('price', 0.05)} />
+            {boss?.auto ? <T v="small">Fiyat, kadro ve reklamı {boss.name} yönetiyor. Karışmak için aşağıdan yetkiyi geri alın.</T> : null}
+            <TutorialTarget id="karar-fiyat"><Stepper label="Satış fiyatı" hint={`${tl(S.price * cpi * f.price)} / ${S.unit}, piyasaya göre`} value={`%${Math.round(f.price * 100)}`} {...range('price')} onStep={step('price', 0.05)} /></TutorialTarget>
             <Stepper label="Kadro" hint={`${num(f.workers)} işçi, tam kadro ${num(need)}`} value={`%${Math.round(f.staffing * 100)}`} {...range('staffing')} onStep={step('staffing', 0.05)} />
             <Stepper label="Maaş" hint={`${tl(monthlyWage(f, cpi))} / kişi, piyasaya göre`} value={`%${Math.round(f.wage * 100)}`} {...range('wage')} onStep={step('wage', 0.05)} />
-            <Stepper label="Reklam" hint={m.marketing > 0 ? `Ayda ${tl(m.marketing)}` : 'Marka gücü zamanla erir'} value={MARKETING[f.marketing].label} {...range('marketing')} onStep={step('marketing', 1)} />
+            <TutorialTarget id="karar-reklam"><Stepper label="Reklam" hint={m.marketing > 0 ? `Ayda ${tl(m.marketing)}` : 'Marka gücü zamanla erir'} value={MARKETING[f.marketing].label} {...range('marketing')} onStep={step('marketing', 1)} /></TutorialTarget>
             <Row style={{ gap: 12, alignItems: 'flex-start', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
               <Meter label="Kalite" value={f.quality} color={C.petrol} mark={next?.minQuality} note={trendNote(f.quality, qualityTarget(f))} />
-              <Meter label="Marka" value={f.brand} color={S.color} note={trendNote(f.brand, brandTarget(f))} />
+              <Meter label="Marka" value={f.brand} color={S.color} note={trendNote(f.brand, brandTarget(f, prestige(s)))} />
               <Meter label="Moral" value={f.morale} color={f.morale < 40 ? C.down : C.up} note={trendNote(f.morale, moraleTarget(f))} />
             </Row>
           </Card>
         </Section>
 
+        <Section title="Rakipler" aside="İç pazar payı">
+          <Card style={{ gap: 10 }}>
+            {marketShares(s, f).map((r) => (
+              <View key={r.name} style={{ gap: 3 }}>
+                <Row style={{ justifyContent: 'space-between', gap: 8 }}>
+                  <T v={r.me ? 'label' : 'body'} numberOfLines={1} style={{ flexShrink: 1 }}>{r.name}</T>
+                  <T v="num" style={{ fontSize: 16 }}>{r.share < 0.001 ? '<%0,1' : pct(r.share, r.share < 0.1 ? 1 : 0)}</T>
+                </Row>
+                <View style={{ height: 6, borderRadius: 3, backgroundColor: C.soft }}>
+                  <View style={{ height: 6, borderRadius: 3, width: `${Math.max(1, r.share * 100)}%`, backgroundColor: r.me ? S.color : C.line }} />
+                </View>
+                {r.note ? <T v="small" c={C.down}>{r.note}</T> : null}
+              </View>
+            ))}
+            <T v="small">{Math.abs(rivalFactor(s, f.sector) - 1) < 0.005 ? 'Rakipler şu an talebinizi etkilemiyor.' : `Rakiplerin hamleleri talebinizi şu an ${signedPct(rivalFactor(s, f.sector) - 1, 0)} etkiliyor.`} Firmaların tamamı hayalîdir.</T>
+          </Card>
+        </Section>
+
+        <ManagerSection firm={f} />
+
         {next ? (
           <Section title={`Sıradaki aşama: ${S.stages[f.stage + 1]}`}>
             <Card>
               <T>Kapasite yaklaşık {num(next.mult / STAGES[f.stage].mult, 0)} katına çıkar, kadro ve gider de büyür.{f.stage + 1 === EXPORT_STAGE ? ' İhracat kapısı açılır.' : ''}{f.stage + 1 === IPO_STAGE ? ' Halka arz hakkı gelir.' : ''}</T>
-              <Check ok={f.quality >= next.minQuality} text={`Kalite en az ${next.minQuality} (şu an ${Math.floor(f.quality)})`} />
+              <Check ok={f.quality >= next.minQuality} text={`Kalite en az ${next.minQuality} (şu an ${num(Math.floor(f.quality * 10) / 10, 1)})`} />
               <Check ok={s.cash >= growCost} text={`Kasada ${tl(growCost)}`} />
               <Btn label={`${tl(growCost)} yatır ve büyü`} icon="arrow-up-bold" disabled={s.cash < growCost || f.quality < next.minQuality} onPress={() => act((g) => growFirm(g, f.id))} />
             </Card>
@@ -104,14 +129,14 @@ export default function FirmScreen() {
               const cost = upgradeCost(f, u, cpi);
               const full = f.up[u] >= maxLevel(f.stage);
               return (
-                <Row key={u} style={{ gap: 10 }}>
+                <TutorialTarget key={u} id={u}><Row style={{ gap: 10 }}>
                   <Sym name={UPGRADES[u].icon} size={26} color={C.petrol} />
                   <View style={{ flex: 1 }}>
                     <T v="label">{UPGRADES[u].name} · {f.up[u]}</T>
                     <T v="small">{UPGRADES[u].desc}</T>
                   </View>
                   <Btn small label={full ? 'Dolu' : tl(cost)} disabled={full || s.cash < cost} onPress={() => act((g) => upgradeFirm(g, f.id, u))} style={{ minWidth: 88 }} />
-                </Row>
+                </Row></TutorialTarget>
               );
             })}
           </Card>
@@ -156,8 +181,49 @@ export default function FirmScreen() {
             <ConfirmBtn label={`Şirketi ${tl(firmValue(s, f) * f.ownership * 0.95)} bedelle sat`} confirm="Şirket, çalışanları ve pazarlarıyla birlikte devredilecek. Geri alınamaz." onPress={() => { if (act((g) => sellFirm(g, f.id))) router.replace('/'); }} />
           </Card>
         </Section>
-      </Screen>
+      </GuideScreen>
     </View>
+  );
+}
+
+function ManagerSection({ firm: f }: { firm: Firm }) {
+  const s = useGameState();
+  const act = useGame((x) => x.act);
+  const { cpi } = s.macro;
+  const m = f.manager;
+  return (
+    <Section title="Genel müdür" aside={m ? `Ayda ${tl(managerCost(f, m, cpi))}` : undefined}>
+      <Card>
+        {m ? (
+          <>
+            <Row style={{ gap: 10 }}>
+              <Sym name={SKILLS[m.skill].icon} size={28} color={C.petrol} />
+              <View style={{ flex: 1 }}>
+                <T v="label">{m.name}</T>
+                <T v="small">{SKILLS[m.skill].name} · {m.level}. seviye · {SKILLS[m.skill].effect(m.level)}</T>
+              </View>
+            </Row>
+            <Toggle label="Yetki ver" hint="Fiyat, kadro ve reklamı müdür ayarlar" value={m.auto} onChange={(v) => void act((g) => setManagerAuto(g, f.id, v))} />
+            <ConfirmBtn label="Görevden al" confirm="Bir aylık maaşı kadar tazminat ödenecek." onPress={() => act((g) => fireManager(g, f.id))} />
+          </>
+        ) : (
+          <>
+            <T>Müdür, günlük kararları sizin yerinize verir. Karşılığında maaş alır; ilk ay peşindir.</T>
+            {managerCandidates(s, f).map((c) => (
+              <Row key={c.skill} style={{ gap: 10 }}>
+                <Sym name={SKILLS[c.skill].icon} size={26} color={C.petrol} />
+                <View style={{ flex: 1 }}>
+                  <T v="label">{c.name}</T>
+                  <T v="small">{SKILLS[c.skill].name} · {SKILLS[c.skill].effect(c.level)} · ayda {tl(managerCost(f, c, cpi))}</T>
+                </View>
+                <Btn small label="İşe al" disabled={s.cash < managerCost(f, c, cpi)} onPress={() => act((g) => hireManager(g, f.id, c.skill))} />
+              </Row>
+            ))}
+            <T v="small">Adaylar her çeyrekte yenilenir.</T>
+          </>
+        )}
+      </Card>
+    </Section>
   );
 }
 

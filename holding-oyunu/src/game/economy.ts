@@ -9,7 +9,7 @@ const push = (h: number[], x: number) => (h.length >= HISTORY ? [...h.slice(1 - 
 
 export function addNews(s: GameState, item: Omit<NewsItem, 'id' | 'day'>) {
   s.newsSeq += 1;
-  s.news = [{ ...item, id: s.newsSeq, day: s.day }, ...s.news].slice(0, 60);
+  s.news = [{ ...item, id: s.newsSeq, day: s.day }, ...s.news].slice(0, 80);
 }
 
 /** Varlığın bir satış biriminin ₺ fiyatı */

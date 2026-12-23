@@ -27,7 +27,11 @@ export const tl = (x: number) => withSign('₺', scaled(x, SHORT));
 export const usd = (x: number) => withSign('$', scaled(x, SHORT));
 export const usdLong = (x: number) => withSign('$', scaled(x, UNITS));
 export const pct = (x: number, digits = 1) => (x < 0 ? '−' : '') + `%${num(Math.abs(x * 100), digits)}`;
-export const signedPct = (x: number, digits = 1) => (x > 0 ? '+' : '') + pct(x, digits);
+export const signedPct = (x: number, digits = 1) => {
+  // Yuvarlanınca sıfır kalan değişim işaretsiz yazılır
+  const flat = Math.abs(x) * 100 < 0.5 * 10 ** -digits;
+  return flat ? pct(0, digits) : (x > 0 ? '+' : '') + pct(x, digits);
+};
 export const signedTl = (x: number) => (x > 0 ? '+' : '') + tl(x);
 export const price = (x: number) => num(x, x >= 1000 ? 0 : x >= 10 ? 2 : 3);
 

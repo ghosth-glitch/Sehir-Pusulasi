@@ -21,7 +21,12 @@ npm run lint
 - **Ekonomi:** büyüme/durgunluk/kriz döngüsü, enflasyon, merkez bankası faizi, dolar kuru, navlun.
 - **13 yatırım aracı:** altın, gümüş, petrol, bakır, buğday, dolar, Bitcoin, endeks fonu ve 5 hayalî hisse. Tekil hisseler tamamen batabilir.
 - **Haberler ve söylentiler:** söylentilerin yaklaşık üçte ikisi gerçekleşir.
-- **Karar kartları:** grev, yangın, vergi incelemesi, dolandırıcı teklifi, tohum yatırımı…
+- **24 karar kartı, 40 dünya haberi:** grev, yangın, vergi incelemesi, siber saldırı, bavulla gelen ortak…
+- **Rakipler:** her sektörde fiyat kıran, reklam atağına geçen ve batabilen üç hayalî firma.
+- **Genel müdür:** üretimci, satışçı ya da maliyetçi; yetki verilirse şirketi kendisi yönetir.
+- **Yaşam tarzı:** klasik otomobilden futbol kulübüne yedi prestij varlığı; marka gücü verir, bakım ister.
+- **Raporlar:** aylık karne, yıl sonu raporu, istatistik ekranı.
+- **Öğretici:** Nermin Usta ilk ayı 12 adımda birlikte oynatır; Ayarlar'dan yeniden başlatılır.
 - **İflas:** kasa 90 gün ekside kalırsa haciz gelir.
 
 Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve zenginler listesindeki kişiler hayal ürünüdür.
@@ -37,6 +42,23 @@ Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve
 | `src/game/choices.ts`, `newsEvents.ts` | Karar kartları ve dünya olayları |
 | `src/store.ts` | zustand deposu, otomatik kayıt |
 | `src/ui/`, `src/app/` | Arayüz ve Expo Router ekranları |
+| `src/game/people.ts` | Rakipler, genel müdür adayları, prestij varlıkları |
+| `src/game/tutorial.ts`, `src/ui/Tutorial.tsx` | Öğretici adımları; hedefler `<TutorialTarget id>` ile işaretlenir |
+| `src/sound.ts`, `src/settings.ts`, `src/ui/fx/` | Ses, ayarlar, kutlama ve hareketler |
+| `src/ui/sceneArt.ts`, `artFiles.ts` | Üretilmiş görsel listesi (`tools/gorsel/kayit.py` yazar) |
 | `src/__tests__/bot.ts` | Oyunu oynayan bot; denge testi bununla yapılır |
 
-Rastgelelik durumu kayıtta tutulur: aynı kayıt ve aynı hamleler aynı sonucu verir. Kayıt yapısı değişirse `engine.ts` içindeki `SAVE_VERSION` artırılmalıdır (şu an eski sürüm kayıtlar yüklenmez, oyun baştan başlar).
+Rastgelelik durumu kayıtta tutulur: aynı kayıt ve aynı hamleler aynı sonucu verir. Kayıt yapısı değişirse `engine.ts` içindeki `SAVE_VERSION` artırılır ve göç adımı yazılır; eski kayıtlar korunur (v1 → v2 testi var).
+
+## Görseller ve sesler
+
+Tüm sahneler bu oyun için `tools/gorsel/` altındaki betiklerle Blender'da (Python `bpy` 5.x, Cycles) modellenip işlendi; hazır görsel paketi kullanılmadı. 48 işletme sahnesi, rehber karakter, karar kartları ve yatırım simgeleri hareketli ya da sabit WebP'dir. Her hareketli dosyanın yanında, "hareketi azalt" ayarı için bir `-sabit` kopyası durur.
+
+```bash
+cd tools/gorsel
+python sahne.py KARE gida:0 tekstil:3      # sektör:aşama kareleri
+python olay.py KARE_OLAY hepsi grev mentor # kart ve karakterler (kalanı ek.py)
+python webp.py 55 && python kayit.py       # kareleri assets/ altına çevir, listeleri yaz
+```
+
+Betiklerdeki kare klasörleri ortam değişkeniyle verilir: `KARE_KOK` (varsayılan: çalışılan klasör). Ses efektleri ve müzik `tools/ses/synth.py` ile sentezlenir.

@@ -1,0 +1,24 @@
+import type { NewsItem } from '@/game/types';
+
+/** İlk eşleşen konu kazanır */
+const TOPICS: [RegExp, string][] = [
+  [/iflas|haciz|battı/i, 'iflas'],
+  [/petrol|opec|rafineri|akaryakıt/i, 'varlik-petrol'],
+  [/altın|gümüş/i, 'varlik-altin'],
+  [/bakır|maden/i, 'varlik-bakir'],
+  [/buğday|tahıl|hasat|kuraklık|gıda/i, 'varlik-bugday'],
+  [/bitcoin|kripto/i, 'varlik-btc'],
+  [/çip|teknoloji|yapay zek|telefon|yazılım/i, 'varlik-tekno'],
+  [/uçuş|havayol|turizm|turist/i, 'varlik-havayolu'],
+  [/navlun|gemi|liman|kanal|ihracat|gümrük/i, 'olay-fuar'],
+  [/konut|inşaat|kira/i, 'varlik-gyo'],
+  [/elektrik|enerji|doğalgaz/i, 'varlik-enerji'],
+  [/dolar|kur\b|lira/i, 'varlik-usd'],
+  [/faiz|merkez bankası|kredi|banka/i, 'varlik-banka'],
+  [/fırtına|deprem|sel\b|salgın/i, 'olay-firtina'],
+  [/grev|sendika|asgari/i, 'olay-grev'],
+  [/reklam|marka/i, 'olay-influencer'],
+];
+const FALLBACK: Record<NewsItem['kind'], string> = { ekonomi: 'varlik-endeks', piyasa: 'olay-basin', soylenti: 'olay-basin', sirket: 'olay-anlasma', zirve: 'kupa', rakip: 'olay-mudur' };
+
+export const newsArt = (n: NewsItem): string => TOPICS.find(([re]) => re.test(`${n.title} ${n.body}`))?.[1] ?? FALLBACK[n.kind];

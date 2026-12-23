@@ -1,0 +1,55 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
+import { View } from 'react-native';
+
+import { useReduced, useSettings } from '@/settings';
+import { useGame, useGameState } from '@/store';
+import { Btn, Card, ConfirmBtn, Screen, Section, T, Toggle } from '@/ui/kit';
+import { TopBar } from '@/ui/TopBar';
+
+export default function SettingsScreen() {
+  const s = useGameState();
+  const { music, sfx, haptics, change } = useSettings();
+  const reduced = useReduced();
+  const reset = useGame((x) => x.reset);
+  const startTutorial = useGame((x) => x.startTutorial);
+  // Ayarlar açıkken oyun zamanı durur, dönünce eski hızında sürer
+  useFocusEffect(
+    useCallback(() => {
+      const { speed, setSpeed } = useGame.getState();
+      setSpeed(0);
+      return () => setSpeed(speed);
+    }, []),
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      <TopBar back="Ayarlar" settings={false} />
+      <Screen>
+        <Section title="Ses ve titreşim">
+          <Card style={{ gap: 4 }}>
+            <Toggle icon="music" label="Müzik" hint="Telefon sessizdeyken çalmaz" value={music} onChange={(v) => change({ music: v })} />
+            <Toggle icon="volume-high" label="Ses efektleri" value={sfx} onChange={(v) => change({ sfx: v })} />
+            <Toggle icon="vibrate" label="Titreşim" value={haptics} onChange={(v) => change({ haptics: v })} />
+          </Card>
+        </Section>
+        <Section title="Görünüm">
+          <Card style={{ gap: 4 }}>
+            <Toggle icon="motion-pause" label="Hareketi azalt" hint="Konfeti ve geçiş animasyonlarını kapatır" value={reduced} onChange={(v) => change({ reduceMotion: v })} />
+          </Card>
+        </Section>
+        <Section title="Öğretici">
+          <Card>
+            <T>Rehberin seni ilk adımlardan yeniden geçirsin. İlerlemen silinmez.</T>
+            <Btn label="Öğreticiyi baştan izle" icon="school" kind="plain" onPress={() => { startTutorial(); router.replace('/'); }} />
+          </Card>
+        </Section>
+        <Section title="Oyun">
+          <Card>
+            <T v="small">Oyun bu cihaza kendiliğinden kaydedilir. Uygulamadan çıkınca zaman durur.</T>
+            <ConfirmBtn label="Baştan başla" confirm={`${s.holdingName} ve tüm ilerlemen silinecek.`} onPress={reset} />
+          </Card>
+        </Section>
+      </Screen>
+    </View>
+  );
+}

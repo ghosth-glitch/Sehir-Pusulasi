@@ -1,4 +1,5 @@
 import { ASSET_IDS } from './data';
+import { luxuryValue } from './people';
 import { priceTry } from './economy';
 import { firmValue } from './firm';
 import { clamp } from './rng';
@@ -7,7 +8,7 @@ import type { AssetId, GameState } from './types';
 export const positionValue = (s: GameState, id: AssetId) => (s.positions[id]?.qty ?? 0) * priceTry(s, id);
 export const investmentsValue = (s: GameState) => ASSET_IDS.reduce((n, id) => n + positionValue(s, id), 0);
 export const firmsValue = (s: GameState) => s.firms.reduce((n, f) => n + firmValue(s, f) * f.ownership, 0);
-export const netWorth = (s: GameState) => s.cash + s.deposit + investmentsValue(s) + firmsValue(s) - s.loan;
+export const netWorth = (s: GameState) => s.cash + s.deposit + investmentsValue(s) + firmsValue(s) + luxuryValue(s) - s.loan;
 export const netWorthUsd = (s: GameState) => netWorth(s) / s.macro.fx;
 
 /** Banka, şirketlerin ve yatırımların bir kısmı kadar kredi açar; krizde muslukları kısar */

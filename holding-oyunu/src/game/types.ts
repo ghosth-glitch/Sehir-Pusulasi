@@ -17,11 +17,50 @@ export interface Flow {
   rent: number;
   marketing: number;
   logistics: number;
+  /** Genel müdür maaşı */
+  management: number;
   profit: number;
   produced: number;
   sold: number;
   demand: number;
   capacity: number;
+}
+
+export type ManagerSkill = 'uretim' | 'satis' | 'finans';
+export interface Manager {
+  name: string;
+  skill: ManagerSkill;
+  /** 1–3 */
+  level: number;
+  /** Fiyat, kadro ve reklamı kendisi yönetsin mi */
+  auto: boolean;
+}
+
+export interface Rival {
+  name: string;
+  /** Dükkân = 1 ölçeğinde büyüklük */
+  size: number;
+  strength: number;
+  move: { kind: 'fiyat' | 'reklam'; days: number } | null;
+  /** Battıysa yerine yenisinin geleceği gün */
+  goneUntil: number | null;
+}
+
+export type LuxuryId = 'araba' | 'daire' | 'yali' | 'yat' | 'jet' | 'ada' | 'kulup';
+
+export interface YearReport {
+  year: number;
+  revenue: number;
+  exportRevenue: number;
+  profit: number;
+  tax: number;
+  worthFrom: number;
+  worthTo: number;
+  inflation: number;
+  bestFirm: string | null;
+  bestAsset: AssetId | null;
+  bestAssetGain: number;
+  rankTr: number | null;
 }
 
 export interface Firm {
@@ -54,6 +93,7 @@ export interface Firm {
   closedDays: number;
   boost: { mult: number; days: number } | null;
   last: Flow;
+  manager: Manager | null;
 }
 
 export interface AssetState {
@@ -97,7 +137,7 @@ export interface NewsItem {
   day: number;
   title: string;
   body: string;
-  kind: 'ekonomi' | 'piyasa' | 'soylenti' | 'sirket' | 'zirve';
+  kind: 'ekonomi' | 'piyasa' | 'soylenti' | 'sirket' | 'zirve' | 'rakip';
   tone: 'iyi' | 'kotu' | 'notr';
 }
 
@@ -152,4 +192,14 @@ export interface GameState {
   goals: string[];
   distressDays: number;
   bankrupt: boolean;
+  rivals: Record<SectorId, Rival[]>;
+  /** Alınan prestij varlıkları ve satın alındıkları gün */
+  luxuries: Partial<Record<LuxuryId, number>>;
+  /** Aylık net servet ($) */
+  worthHist: number[];
+  stats: { revenue: number; exportRevenue: number; profit: number; tax: number; interest: number; decisions: number; trades: number; tradeProfit: number; peakUsd: number };
+  yearStart: { worthUsd: number; cpi: number; prices: Partial<Record<AssetId, number>> };
+  yearReport: YearReport | null;
+  /** Öğreticideki adım; null ise öğretici kapalı */
+  tutorial: number | null;
 }

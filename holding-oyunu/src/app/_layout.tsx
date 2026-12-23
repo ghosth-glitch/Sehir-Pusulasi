@@ -8,11 +8,18 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { ActivityIndicator, AppState, View } from 'react-native';
+import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { useReduced, useSettings } from '@/settings';
+import { startAudio } from '@/sound';
 import { SPEED_MS, useGame } from '@/store';
+import { Celebration } from '@/ui/fx/Celebration';
+import { watchGame } from '@/ui/fx/watch';
 import { BankruptModal, ChoiceModal, Toast } from '@/ui/Overlays';
+import { YearReportModal } from '@/ui/Report';
 import { C } from '@/ui/theme';
+import { Tutorial } from '@/ui/Tutorial';
 
 /** Oyun saati: hız seçildikçe gün ilerler, uygulama arka plana geçince durur ve kaydeder. */
 function useClock() {
@@ -36,9 +43,17 @@ export default function RootLayout() {
   const [fonts, fontError] = useFonts({ Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, BarlowCondensed_600SemiBold, BarlowCondensed_700Bold });
   const ready = useGame((s) => s.ready);
   const playing = useGame((s) => s.game !== null);
+  const reduced = useReduced();
   useClock();
   useEffect(() => {
     void useGame.getState().hydrate();
+    void useSettings.getState().hydrate();
+    const offWatch = watchGame();
+    const offAudio = startAudio();
+    return () => {
+      offWatch();
+      offAudio();
+    };
   }, []);
 
   if (!ready || !(fonts || fontError)) {
@@ -46,6 +61,7 @@ export default function RootLayout() {
   }
   return (
     <SafeAreaProvider>
+      <ReducedMotionConfig mode={reduced ? ReduceMotion.Always : ReduceMotion.Never} />
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
         <Stack.Protected guard={playing}>
@@ -53,11 +69,17 @@ export default function RootLayout() {
           <Stack.Screen name="yeni" />
           <Stack.Screen name="sirket/[id]" />
           <Stack.Screen name="varlik/[id]" />
+          <Stack.Screen name="ayarlar" />
+          <Stack.Screen name="istatistik" />
+          <Stack.Screen name="yasam" />
         </Stack.Protected>
         <Stack.Protected guard={!playing}>
           <Stack.Screen name="baslangic" />
         </Stack.Protected>
       </Stack>
+      <Celebration />
+      <Tutorial />
+      <YearReportModal />
       <ChoiceModal />
       <BankruptModal />
       <Toast />

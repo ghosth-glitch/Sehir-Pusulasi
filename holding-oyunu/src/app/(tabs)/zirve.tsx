@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -6,15 +7,16 @@ import { GOALS } from '@/game/goals';
 import { rankIn } from '@/game/rich';
 import type { Rich } from '@/game/types';
 import { netWorthUsd } from '@/game/wealth';
-import { useGame, useGameState } from '@/store';
-import { Card, ConfirmBtn, Meter, Row, Screen, Section, Sym, T } from '@/ui/kit';
+import { useGameState } from '@/store';
+import { Art } from '@/ui/art';
+import { Btn, Card, Meter, Row, Section, Sym, T } from '@/ui/kit';
 import { C } from '@/ui/theme';
+import { GuideScreen } from '@/ui/Tutorial';
 
 type Entry = Rich & { me?: boolean };
 
 export default function Summit() {
   const s = useGameState();
-  const reset = useGame((x) => x.reset);
   const [tab, setTab] = useState<'tr' | 'world'>('tr');
   const [all, setAll] = useState(false);
   const worth = netWorthUsd(s);
@@ -26,7 +28,7 @@ export default function Summit() {
   const shown = entries.map((e, i) => ({ e, n: i + 1 })).filter(({ n }) => all || n <= 10 || (rank !== null && Math.abs(n - rank) <= 2));
   const target = rank === null ? list[list.length - 1] : rank > 1 ? list[rank - 2] : null;
   return (
-    <Screen>
+    <GuideScreen>
       <Row style={st.tabs}>
         {(['tr', 'world'] as const).map((k) => (
           <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: tab === k }} onPress={() => { setTab(k); setAll(false); }} style={[st.tab, tab === k && { backgroundColor: C.petrol }]}>
@@ -36,7 +38,8 @@ export default function Summit() {
       </Row>
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
-          <View><T v="small">Sıran</T><T v="big">{rank ?? 'Liste dışı'}</T></View>
+          <Art name="kupa" size={72} fallback="trophy" />
+          <View style={{ flex: 1 }}><T v="small">Sıran</T><T v="big">{rank ?? 'Liste dışı'}</T></View>
           <View style={{ alignItems: 'flex-end' }}><T v="small">Servetin</T><T v="big">{usd(worth)}</T></View>
         </Row>
         {rank === null ? (
@@ -61,6 +64,10 @@ export default function Summit() {
         </Pressable>
       </Card>
       <T v="small">Listedeki kişilerin tamamı hayal ürünüdür.</T>
+      <Row style={{ gap: 8 }}>
+        <Btn label="İstatistikler" icon="chart-box-outline" kind="plain" style={{ flex: 1 }} onPress={() => router.push('/istatistik')} />
+        <Btn label="Yaşam tarzı" icon="sail-boat" kind="plain" style={{ flex: 1 }} onPress={() => router.push('/yasam')} />
+      </Row>
       <Section title="Hedefler" aside={`${s.goals.length}/${GOALS.length}`}>
         <Card style={{ gap: 8 }}>
           {GOALS.map((g) => {
@@ -69,13 +76,7 @@ export default function Summit() {
           })}
         </Card>
       </Section>
-      <Section title="Oyun">
-        <Card>
-          <T v="small">Oyun bu cihaza kendiliğinden kaydedilir. Uygulamadan çıkınca zaman durur.</T>
-          <ConfirmBtn label="Baştan başla" confirm={`${s.holdingName} ve tüm ilerlemen silinecek.`} onPress={reset} />
-        </Card>
-      </Section>
-    </Screen>
+    </GuideScreen>
   );
 }
 

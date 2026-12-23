@@ -17,7 +17,7 @@ const ok = (r: Result): GameState => {
 const fresh = (seed = 7) => createGame('Deniz', 'Deniz Holding', seed);
 const withShop = (seed = 7) => ok(openFirm(fresh(seed), 'gida', 'Köşe Fırın'));
 const run = (s: GameState, days: number) => {
-  for (let i = 0; i < days; i++) s = advanceDay({ ...s, pending: null });
+  for (let i = 0; i < days; i++) s = advanceDay({ ...s, pending: null, yearReport: null, tutorial: null });
   return s;
 };
 

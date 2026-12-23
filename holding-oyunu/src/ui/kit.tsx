@@ -1,11 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import * as Haptics from 'expo-haptics';
 import { useState, type ComponentProps, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { num, tl } from '@/game/format';
+import { buzz, play } from '@/sound';
 
-import { C, F } from './theme';
+import { Pop } from './fx/motion';
+import { C, F, LIFT } from './theme';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 export const Sym = ({ name, size = 20, color = C.ink }: { name: string; size?: number; color?: string }) => (
@@ -42,13 +44,24 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
 export function Screen({ children }: { children: ReactNode }) {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={st.screen} keyboardShouldPersistTaps="handled">
-      {children}
+      <Pop from={18} scale={1} style={{ gap: 20 }}>{children}</Pop>
     </ScrollView>
   );
 }
 
-const buzz = () => {
-  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const SPRING = { stiffness: 520, damping: 16, mass: 0.7 };
+
+/** Basınca içeri çöken, bırakınca yaylanan yüzey */
+export function usePress(depth = 0.045) {
+  const p = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateY: p.get() * 2 }, { scale: 1 - p.get() * depth }] }));
+  return { style, onPressIn: () => p.set(withSpring(1, SPRING)), onPressOut: () => p.set(withSpring(0, SPRING)) };
+}
+
+const tap = () => {
+  buzz();
+  play('dokunus');
 };
 
 interface BtnProps {
@@ -61,28 +74,31 @@ interface BtnProps {
   style?: StyleProp<ViewStyle>;
 }
 export function Btn({ label, onPress, icon, kind = 'main', disabled, small, style }: BtnProps) {
+  const press = usePress();
   const fg = kind === 'main' ? C.ink : kind === 'danger' ? C.down : C.petrol;
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
       disabled={disabled}
       onPress={() => {
-        buzz();
+        tap();
         onPress();
       }}
-      style={({ pressed }) => [
+      style={[
         st.btn,
         small && st.btnSmall,
-        kind === 'main' ? { backgroundColor: C.sign } : { backgroundColor: C.card, borderColor: kind === 'danger' ? C.down : C.petrol, borderWidth: 1.5 },
-        pressed && { transform: [{ translateY: 1 }], opacity: 0.85 },
+        kind === 'main' ? st.btnMain : { backgroundColor: C.card, borderColor: kind === 'danger' ? C.down : C.petrol, borderWidth: 1.5, borderBottomWidth: 3 },
         disabled && { opacity: 0.42 },
         style,
+        press.style,
       ]}
     >
       {icon ? <Sym name={icon} size={small ? 16 : 20} color={fg} /> : null}
       <Text style={{ fontFamily: F.head, fontSize: small ? 16 : 18, color: fg, textAlign: 'center', flexShrink: 1 }}>{label}</Text>
-    </Pressable>
+    </AnimatedPressable>
   );
 }
 
@@ -117,7 +133,7 @@ export function Stepper({ label, hint, value, canDown, canUp, onStep }: StepperP
       accessibilityLabel={`${label} ${dir > 0 ? 'artır' : 'azalt'}`}
       disabled={!on}
       onPress={() => {
-        buzz();
+        tap();
         onStep(dir);
       }}
       style={({ pressed }) => [st.step, pressed && { backgroundColor: C.line }, !on && { opacity: 0.35 }]}
@@ -159,7 +175,7 @@ export function AmountPicker({ max, actions }: { max: number; actions: { label: 
       </Row>
       <Row style={{ gap: 6 }}>
         {[0.1, 0.25, 0.5, 1].map((p) => (
-          <Pressable key={p} accessibilityRole="button" onPress={() => setAmount(Math.floor(top * p))} style={({ pressed }) => [st.chip, pressed && { backgroundColor: C.line }]}>
+          <Pressable key={p} accessibilityRole="button" onPress={() => { tap(); setAmount(Math.floor(top * p)); }} style={({ pressed }) => [st.chip, pressed && { backgroundColor: C.line }]}>
             <T v="label" c={C.petrol}>{p === 1 ? 'Tümü' : `%${p * 100}`}</T>
           </Pressable>
         ))}
@@ -189,15 +205,44 @@ export function ConfirmBtn({ label, confirm, onPress, disabled }: { label: strin
 }
 
 const st = StyleSheet.create({
-  screen: { padding: 14, gap: 20, paddingBottom: 40, width: '100%', maxWidth: 620, alignSelf: 'center' },
-  card: { backgroundColor: C.card, borderRadius: 10, padding: 14, gap: 12 },
+  screen: { padding: 14, paddingBottom: 40, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  card: { backgroundColor: C.card, borderRadius: 12, padding: 14, gap: 12, boxShadow: LIFT },
   row: { flexDirection: 'row', alignItems: 'center' },
   btn: { minHeight: 48, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center' },
+  btnMain: { backgroundColor: C.sign, borderBottomWidth: 4, borderBottomColor: C.signEdge },
   btnSmall: { minHeight: 44, paddingHorizontal: 10 },
   track: { height: 8, borderRadius: 4, backgroundColor: C.bg },
   mark: { position: 'absolute', top: -3, width: 2, height: 14, backgroundColor: C.ink },
-  step: { width: 44, height: 44, borderRadius: 8, backgroundColor: C.soft, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
+  step: { width: 44, height: 44, borderRadius: 8, backgroundColor: C.soft, borderWidth: 1, borderBottomWidth: 3, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   input: { borderWidth: 1.5, borderColor: C.line, borderRadius: 8, paddingHorizontal: 12, gap: 6, backgroundColor: C.soft },
   inputText: { flex: 1, minWidth: 0, height: 48, fontFamily: F.head, fontSize: 20, color: C.ink },
   chip: { flex: 1, minHeight: 44, borderRadius: 8, backgroundColor: C.soft, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Açık/kapalı satırı */
+export function Toggle({ label, hint, value, onChange, icon }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; icon?: string }) {
+  const x = useSharedValue(value ? 1 : 0);
+  const knob = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * 22 }] }));
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value }}
+      onPress={() => {
+        x.set(withSpring(value ? 0 : 1, SPRING));
+        onChange(!value);
+        tap();
+      }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 }}
+    >
+      {icon ? <Sym name={icon} size={24} color={C.petrol} /> : null}
+      <View style={{ flex: 1 }}>
+        <T v="label">{label}</T>
+        {hint ? <T v="small">{hint}</T> : null}
+      </View>
+      <View style={{ width: 52, height: 30, borderRadius: 15, padding: 3, backgroundColor: value ? C.petrol : '#B4C2BD' }}>
+        <Animated.View style={[{ width: 24, height: 24, borderRadius: 12, backgroundColor: value ? C.sign : '#fff', boxShadow: '0px 1px 3px rgba(0,0,0,0.3)' }, knob]} />
+      </View>
+    </Pressable>
+  );
+}

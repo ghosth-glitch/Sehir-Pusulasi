@@ -6,7 +6,7 @@ import { creditLimit, loanRate } from '@/game/wealth';
 
 /** Makul oynayan bir oyuncu: denge testi ve ayarı için */
 export function playBot(seed: number, sector: SectorId, years: number, onYear?: (s: GameState) => void): GameState {
-  let s = createGame('Bot', 'Bot Holding', seed);
+  let s: GameState = { ...createGame('Bot', 'Bot Holding', seed), tutorial: null };
   const take = (r: Result) => {
     if (r.ok) s = r.state;
     return r.ok;
@@ -32,6 +32,7 @@ export function playBot(seed: number, sector: SectorId, years: number, onYear?: 
   };
 
   for (let d = 1; d <= years * 360 && !s.bankrupt; d++) {
+    if (s.yearReport) s = { ...s, yearReport: null };
     s = advanceDay(s);
     if (s.pending) take(answerChoice(s, s.pending.id === 'saadet' ? 1 : s.cash > s.pending.amount * 2 ? 0 : 1));
     if (d % 360 === 0) onYear?.(s);

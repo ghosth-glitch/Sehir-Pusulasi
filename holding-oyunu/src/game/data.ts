@@ -126,8 +126,8 @@ export const STAGES: Stage[] = [
   { label: 'İmalathane', mult: 5, workerMult: 4.2, costDays: 15, reach: 1.2, rent: 0.06, minQuality: 45, multiple: 2.5 },
   { label: 'Fabrika', mult: 28, workerMult: 20, costDays: 30, reach: 1.1, rent: 0.05, minQuality: 52, multiple: 4.5 },
   { label: 'Entegre tesis', mult: 150, workerMult: 95, costDays: 60, reach: 1.02, rent: 0.045, minQuality: 60, multiple: 7 },
-  { label: 'Sanayi grubu', mult: 750, workerMult: 420, costDays: 170, reach: 0.95, rent: 0.04, minQuality: 70, multiple: 9 },
-  { label: 'Küresel marka', mult: 3500, workerMult: 1700, costDays: 420, reach: 0.9, rent: 0.035, minQuality: 82, multiple: 11 },
+  { label: 'Sanayi grubu', mult: 750, workerMult: 420, costDays: 130, reach: 0.95, rent: 0.04, minQuality: 70, multiple: 9 },
+  { label: 'Küresel marka', mult: 3500, workerMult: 1700, costDays: 400, reach: 0.9, rent: 0.035, minQuality: 82, multiple: 11 },
 ];
 export const EXPORT_STAGE = 2;
 export const IPO_STAGE = 3;

@@ -160,4 +160,120 @@ export const CHOICES: Choice[] = [
       { label: 'Bütçe yok', run: (_s, f) => { morale(f, -3); return 'Çalışanlar biraz hayal kırıklığına uğradı.'; } },
     ],
   },
+  {
+    id: 'kira', icon: 'key-variant', needsFirm: true, when: (_s, f) => !!f && f.stage <= 2,
+    amount: (s, f) => cost(f, s, 0.05),
+    title: (f) => `${f.name} için kira krizi`,
+    body: (a) => `Mal sahibi ${tl(a)} hava parası istiyor, yoksa yeri başkasına verecek.`,
+    options: [
+      { label: 'Öde, yerinde kal', run: (s, _f, a) => { pay(s, a); return `${tl(a)} ödendi, sözleşme yenilendi.`; } },
+      { label: 'Taşın', run: (_s, f) => { f.closedDays = 6; brand(f, -4); return 'Taşınma üretimi 6 gün durdurdu, bazı müşteriler yeni adresi bulamadı.'; } },
+    ],
+  },
+  {
+    id: 'cirak', icon: 'school', needsFirm: true,
+    amount: (s, f) => cost(f, s, 0.03),
+    title: () => 'Meslek lisesinden iş birliği',
+    body: (a, f) => `Öğrenciler ${f.name} atölyesinde staj yapmak istiyor. Eğitim köşesi ${tl(a)}.`,
+    options: [
+      { label: 'Köşeyi kur', run: (s, f, a) => { pay(s, a); morale(f, 7); brand(f, 3); return 'Ustalar gururlandı: moral +7, marka +3.'; } },
+      { label: 'Şimdilik hayır', run: () => 'Okul başka bir firmayla anlaştı.' },
+    ],
+  },
+  {
+    id: 'iade', icon: 'package-variant-remove', needsFirm: true,
+    amount: (s, f) => cost(f, s, 0.06),
+    title: (f) => `${f.name} ürünlerinde hata çıktı`,
+    body: (a) => `Bir parti kusurlu. Geri toplamak ${tl(a)} tutuyor.`,
+    options: [
+      { label: 'Hepsini geri topla', run: (s, f, a) => { pay(s, a); brand(f, 4); return 'Dürüstlüğünüz konuşuldu. Marka +4.'; } },
+      { label: 'Sessiz kal', run: (s, f) => { if (chance(s, 0.55)) { brand(f, -16); return 'Şikâyetler yayıldı. Marka gücü −16.'; } return 'Kimse fark etmedi. Bu sefer.'; } },
+    ],
+  },
+  {
+    id: 'patent', icon: 'scale-balance', needsFirm: true, when: (_s, f) => !!f && f.stage >= 1,
+    amount: (s, f) => cost(f, s, 0.04),
+    title: () => 'Rakip tasarımınızı kopyaladı',
+    body: (a) => `Avukatlar davayı güçlü buluyor. Masraf ${tl(a)}.`,
+    options: [
+      { label: 'Dava aç', run: (s, f, a) => { pay(s, a); if (chance(s, 0.6)) { s.cash += a * 2; brand(f, 4); return `Dava kazanıldı: ${tl(a * 2)} tazminat, marka +4.`; } return 'Mahkeme benzerliği yeterli bulmadı, masraf boşa gitti.'; } },
+      { label: 'Uğraşma', run: (_s, f) => { brand(f, -4); return 'Piyasada iki benzer ürün var artık. Marka −4.'; } },
+    ],
+  },
+  {
+    id: 'elektrik', icon: 'transmission-tower-off', needsFirm: true, when: (_s, f) => !!f && f.stage >= 1,
+    amount: (s, f) => cost(f, s, 0.04),
+    title: () => 'Bölgede elektrik kesintisi',
+    body: (a, f) => `Trafo yandı. ${f.name} için jeneratör kiralamak ${tl(a)}.`,
+    options: [
+      { label: 'Jeneratör kirala', run: (s, _f, a) => { pay(s, a); return 'Üretim aksamadan sürüyor.'; } },
+      { label: 'Onarımı bekle', run: (_s, f) => { f.closedDays = 5; return 'Üretim 5 gün duracak.'; } },
+    ],
+  },
+  {
+    id: 'belgesel', icon: 'television-play', needsFirm: true,
+    amount: (s, f) => cost(f, s, 0.01),
+    title: () => 'Televizyon kapıda',
+    body: (_a, f) => `“Nasıl Üretiliyor” ekibi ${f.name} tesisinde çekim yapmak istiyor.`,
+    options: [
+      { label: 'Kapıları aç', run: (s, f) => { if (f.quality + f.morale > 100 || chance(s, 0.4)) { brand(f, 8); return 'Bölüm çok izlendi. Marka +8.'; } brand(f, -6); return 'Kameralar dağınık atölyeyi gösterdi. Marka −6.'; } },
+      { label: 'Kibarca reddet', run: () => 'Ekip komşu fabrikaya gitti.' },
+    ],
+  },
+  {
+    id: 'kres', icon: 'baby-face-outline', needsFirm: true, when: (_s, f) => !!f && f.stage >= 2,
+    amount: (s, f) => cost(f, s, 0.03),
+    title: (f) => `${f.name} çalışanları kreş istiyor`,
+    body: (a) => `Tesis içinde kreş kurmak ${tl(a)}.`,
+    options: [
+      { label: 'Kreşi kur', run: (s, f, a) => { pay(s, a); morale(f, 15); brand(f, 2); return 'Moral +15, marka +2.'; } },
+      { label: 'Bütçe ayıramayız', run: (_s, f) => { morale(f, -6); return 'Moral −6.'; } },
+    ],
+  },
+  {
+    id: 'tedarikci', icon: 'handshake', needsFirm: true, when: (_s, f) => !!f && f.last.demand > 0,
+    amount: (s, f) => { const S = SECTORS[f.sector]; return f.last.demand * 12 * S.price * S.material * s.macro.cpi * 0.9; },
+    title: () => 'Tedarikçi zorda',
+    body: (a) => `Yılların tedarikçisi ayakta kalmak için ${tl(a)} peşin istiyor. Karşılığı 12 günlük mal.`,
+    options: [
+      { label: 'Destek ol', run: (s, f, a) => { pay(s, a); f.stock += f.last.demand * 12; morale(f, 3); return 'Mal depoda, dostluk baki.'; } },
+      { label: 'Başkasını bul', run: (s, f) => { if (chance(s, 0.5)) { f.closedDays = 4; return 'Yeni tedarikçi gecikti, üretim 4 gün durdu.'; } return 'Yeni tedarikçi sorunsuz başladı.'; } },
+    ],
+  },
+  {
+    id: 'akraba', icon: 'account-question', needsFirm: true,
+    amount: (s, f) => cost(f, s, 0.01),
+    title: () => 'Kuzen iş istiyor',
+    body: (_a, f) => `Bayramda söz verilmiş: kuzeniniz ${f.name} deposunun başına geçmek istiyor.`,
+    options: [
+      { label: 'Aileden sayılır, al', run: (s, f) => { if (chance(s, 0.35)) { morale(f, 5); return 'Kuzen çalışkan çıktı! Moral +5.'; } morale(f, -7); f.quality = clamp(f.quality - 3, 0, 100); return 'Depo karıştı: moral −7, kalite −3.'; } },
+      { label: 'Herkes gibi başvursun', run: (_s, f) => { morale(f, 3); return 'Aile yemeği gergin geçti ama ekip adaletinizi takdir etti. Moral +3.'; } },
+    ],
+  },
+  {
+    id: 'fuar', icon: 'earth', needsFirm: true, when: (_s, f) => !!f && f.stage >= 2,
+    amount: (s, f) => cost(f, s, 0.04),
+    title: () => 'Uluslararası fuar daveti',
+    body: (a, f) => `${f.name} için stant ${tl(a)}. Yabancı alıcılar orada olacak.`,
+    options: [
+      { label: 'Stant aç', run: (s, f, a) => {
+        pay(s, a);
+        const open = Object.keys(f.exports) as (keyof typeof f.exports)[];
+        if (open.length === 0) { brand(f, 6); return 'İhracat pazarınız yok ama tanınırlık arttı. Marka +6.'; }
+        for (const c of open) f.exports[c] = Math.min(100, (f.exports[c] ?? 0) + 10);
+        return 'Yeni alıcılar bulundu: açık pazarların hepsinde pay +10.';
+      } },
+      { label: 'Bu yıl gitme', run: () => 'Stant bir rakibe verildi.' },
+    ],
+  },
+  {
+    id: 'kara_para', icon: 'incognito', needsFirm: true, when: (s) => s.day > 200,
+    amount: (s, f) => cost(f, s, 0.1),
+    title: () => 'Bavulla gelen ortak',
+    body: (a, f) => `Tanımadığınız biri, ${f.name} hesaplarından para geçirmenize karşılık ${tl(a)} öneriyor.`,
+    options: [
+      { label: 'Parayı al', run: (s, f, a) => { if (chance(s, 0.5)) { pay(s, a * 2); brand(f, -18); return `Soruşturma açıldı: ${tl(a * 2)} ceza, marka −18.`; } s.cash += a; return 'Para kasada. Uykunuz kaçtı.'; } },
+      { label: 'Kapıyı göster ve ihbar et', run: (_s, f) => { brand(f, 2); return 'Doğru olanı yaptınız. Marka +2.'; } },
+    ],
+  },
 ];
