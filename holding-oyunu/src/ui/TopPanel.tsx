@@ -65,6 +65,8 @@ function Spark({ data, w, h }: { data: number[]; w: number; h: number }) {
 /** Açılır ayrıntı: servet nereden geliyor, bu ay nasıl gidiyor, ekonomi ne diyor */
 export function Detail({ s, width }: { s: GameState; width: number }) {
   const m = s.month;
+  // Şirketlerin ay içi kârı ay sonunda toplanır; o güne kadar tek tek okunur
+  const earned = m.profit - m.interest + s.firms.reduce((n, f) => n + f.monthProfit, 0);
   const parts: [string, number, string][] = [
     ['Şirketler', firmsValue(s), '#FFC42E'],
     ['Yatırımlar', investmentsValue(s), '#5EC5B4'],
@@ -76,7 +78,7 @@ export function Detail({ s, width }: { s: GameState; width: number }) {
   const shops = s.firms.reduce((n, f) => n + 1 + f.branches, 0);
   const cells: [string, string, string?][] = [
     ['Bu ayki ciro', tl(m.revenue)],
-    ['Bu ayki kâr', signedTl(m.profit), toneOnDark(m.profit)],
+    ['Bu ayki kâr', signedTl(earned), toneOnDark(earned)],
     ['Kredi borcu', tl(s.loan), s.loan > 0 ? C.downOnDark : undefined],
     ['Kalan kredi hakkı', tl(Math.max(0, creditLimit(s) - s.loan))],
     ['Şirket / mağaza', `${s.firms.length} / ${shops}`],

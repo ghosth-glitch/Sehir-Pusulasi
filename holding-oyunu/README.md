@@ -16,8 +16,12 @@ npm run lint
 
 ## Oyun
 
-- **8 sektör:** gıda, tekstil, mobilya, elektronik, otomotiv, kozmetik, tarım, yapı malzemesi. Her birinin hammadde bağımlılığı, mevsimi, fiyat esnekliği ve kriz duyarlılığı farklıdır.
+- **12 sektör:** gıda, tekstil, mobilya, elektronik, otomotiv, kozmetik, tarım, yapı malzemesi, taşımacılık, turizm, restoran, yazılım. Her birinin hammadde bağımlılığı, mevsimi, fiyat esnekliği ve kriz duyarlılığı farklıdır.
 - **6 aşama:** dükkân → imalathane → fabrika → entegre tesis → sanayi grubu → küresel marka. İhracat fabrikada, halka arz entegre tesiste açılır.
+- **İçeri gir:** her sektörün dört boy mağazası ve üç boy üretim yeri vardır. Müşteriler gezer, kasada öder ya da nedenini söyleyip çıkar; bantlar gerçek doluluğa göre hızlanır.
+- **Mağaza, şube, kampanya:** mağaza aşamadan bağımsız büyür; şube ve beş kampanya iç talebi artırır.
+- **Günlük satış raporu:** ciro, müşteri, kaçan satış ve kazancı hesaplanmış, tek dokunuşla uygulanan öneriler.
+- **Kayıt:** otomatik kayda ek olarak üç yuva.
 - **Ekonomi:** büyüme/durgunluk/kriz döngüsü, enflasyon, merkez bankası faizi, dolar kuru, navlun.
 - **13 yatırım aracı:** altın, gümüş, petrol, bakır, buğday, dolar, Bitcoin, endeks fonu ve 5 hayalî hisse. Tekil hisseler tamamen batabilir.
 - **Haberler ve söylentiler:** söylentilerin yaklaşık üçte ikisi gerçekleşir.
@@ -26,10 +30,10 @@ npm run lint
 - **Genel müdür:** üretimci, satışçı ya da maliyetçi; yetki verilirse şirketi kendisi yönetir.
 - **Yaşam tarzı:** klasik otomobilden futbol kulübüne yedi prestij varlığı; marka gücü verir, bakım ister.
 - **Raporlar:** aylık karne, yıl sonu raporu, istatistik ekranı.
-- **Öğretici:** Nermin Usta ilk ayı 12 adımda birlikte oynatır; Ayarlar'dan yeniden başlatılır.
+- **Öğretici:** Nermin Usta ilk ayı 14 adımda birlikte oynatır, gereken ekrana kendisi götürür; Ayarlar'dan yeniden başlatılır.
 - **İflas:** kasa 90 gün ekside kalırsa haciz gelir.
 
-Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve zenginler listesindeki kişiler hayal ürünüdür.
+Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve zenginler listesindeki holdingler hayal ürünüdür.
 
 ## Kod
 
@@ -40,6 +44,8 @@ Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve
 | `src/game/firm.ts` | Bir şirketin günü: üretim, talep, maliyet, değerleme |
 | `src/game/engine.ts` | `advanceDay` ve oyuncu hamleleri (saf fonksiyonlar) |
 | `src/game/choices.ts`, `newsEvents.ts` | Karar kartları ve dünya olayları |
+| `src/game/sales.ts` | Satış önerileri |
+| `src/ui/sim/` | İçeri girme simülasyonu: `plan.ts` ziyaretçi yolu, `ShopFloor`, `PlantFloor`; oda koordinatları `rooms-*.json` |
 | `src/store.ts` | zustand deposu, otomatik kayıt |
 | `src/ui/`, `src/app/` | Arayüz ve Expo Router ekranları |
 | `src/game/people.ts` | Rakipler, genel müdür adayları, prestij varlıkları |
@@ -48,11 +54,11 @@ Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve
 | `src/ui/sceneArt.ts`, `artFiles.ts` | Üretilmiş görsel listesi (`tools/gorsel/kayit.py` yazar) |
 | `src/__tests__/bot.ts` | Oyunu oynayan bot; denge testi bununla yapılır |
 
-Rastgelelik durumu kayıtta tutulur: aynı kayıt ve aynı hamleler aynı sonucu verir. Kayıt yapısı değişirse `engine.ts` içindeki `SAVE_VERSION` artırılır ve göç adımı yazılır; eski kayıtlar korunur (v1 → v2 testi var).
+Rastgelelik durumu kayıtta tutulur: aynı kayıt ve aynı hamleler aynı sonucu verir. Kayıt yapısı değişirse `engine.ts` içindeki `SAVE_VERSION` artırılır ve göç adımı yazılır; eski kayıtlar korunur (v1 ve v2 → v3 testleri var).
 
 ## Görseller ve sesler
 
-Tüm sahneler bu oyun için `tools/gorsel/` altındaki betiklerle Blender'da (Python `bpy` 5.x, Cycles) modellenip işlendi; hazır görsel paketi kullanılmadı. 48 işletme sahnesi, rehber karakter, karar kartları ve yatırım simgeleri hareketli ya da sabit WebP'dir. Her hareketli dosyanın yanında, "hareketi azalt" ayarı için bir `-sabit` kopyası durur.
+Tüm sahneler bu oyun için `tools/gorsel/` altındaki betiklerle Blender'da (Python `bpy` 5.x, Cycles) modellenip işlendi; hazır görsel paketi kullanılmadı. 72 işletme sahnesi, 84 oda, rehber karakter, karar kartları ve yatırım simgeleri hareketli ya da sabit WebP'dir. Her hareketli dosyanın yanında, "hareketi azalt" ayarı için bir `-sabit` kopyası durur.
 
 ```bash
 cd tools/gorsel
@@ -60,5 +66,7 @@ python sahne.py KARE gida:0 tekstil:3      # sektör:aşama kareleri
 python olay.py KARE_OLAY hepsi grev mentor # kart ve karakterler (kalanı ek.py)
 python webp.py 55 && python kayit.py       # kareleri assets/ altına çevir, listeleri yaz
 ```
+
+Mağaza ve üretim odaları `magaza.py`, `uretim.py`, `kisi.py`, `arac.py` ile üretilir; `kayit_ic.py` listeyi yazar. Oda kamerası sabittir (izometrik, −45°/35°): yürüme yolları aynı projeksiyonla JSON'a yazılır.
 
 Betiklerdeki kare klasörleri ortam değişkeniyle verilir: `KARE_KOK` (varsayılan: çalışılan klasör). Ses efektleri ve müzik `tools/ses/synth.py` ile sentezlenir.

@@ -15,7 +15,7 @@ import { ROOM_ART } from '@/ui/sim/roomArt';
 import { ShopFloor } from '@/ui/sim/ShopFloor';
 import { C, tone } from '@/ui/theme';
 import { TopBar } from '@/ui/TopBar';
-import { GuideScreen } from '@/ui/Tutorial';
+import { GuideScreen, ScrollHere } from '@/ui/Tutorial';
 
 type Place = 'magaza' | 'uretim';
 
@@ -38,12 +38,13 @@ export default function Inside() {
   const live = speed > 0;
   const stats: [string, string, string?][] = shown === 'magaza'
     ? [['Müşteri', num(day?.customers ?? 0)], ['Satılan', `${num(day?.sold ?? 0)} ${S.unit}`], ['Kaçan', num(day?.lost ?? 0), day && day.lost > day.demand * 0.05 ? C.down : undefined], ['Ciro', tl(day?.revenue ?? 0)]]
-    : [['Günlük üretim', `${num(f.last.produced)} ${S.unit}`], ['Kapasite', num(f.last.capacity)], ['Doluluk', pct(f.last.capacity ? Math.min(1, f.last.produced / f.last.capacity) : 0, 0)], ['İşçi', num(f.workers)]];
+    : [['Üretim', `${num(f.last.produced)} ${S.unit}`], ['Kapasite', num(f.last.capacity)], ['Doluluk', pct(f.last.capacity ? Math.min(1, f.last.produced / f.last.capacity) : 0, 0)], ['İşçi', num(f.workers)]];
   return (
     <View style={{ flex: 1 }}>
       <TopBar back={f.name} />
       <GuideScreen>
         <View style={{ gap: 10 }}>
+          <ScrollHere key={f.store} />
           <Row style={{ gap: 8 }}>
             {(['magaza', 'uretim'] as const).map((k) => {
               const on = shown === k;

@@ -190,15 +190,15 @@ export function AmountPicker({ max, actions }: { max: number; actions: { label: 
 }
 
 /** İki adımlı düğme: geri alınamaz işlemler için */
-export function ConfirmBtn({ label, confirm, onPress, disabled }: { label: string; confirm: string; onPress: () => void; disabled?: boolean }) {
+export function ConfirmBtn({ label, confirm, onPress, disabled, kind = 'danger' }: { label: string; confirm: string; onPress: () => void; disabled?: boolean; kind?: 'plain' | 'danger' }) {
   const [asking, setAsking] = useState(false);
-  if (!asking) return <Btn label={label} kind="danger" disabled={disabled} onPress={() => setAsking(true)} />;
+  if (!asking) return <Btn label={label} kind={kind} disabled={disabled} onPress={() => setAsking(true)} />;
   return (
     <View style={{ gap: 8 }}>
       <T>{confirm}</T>
       <Row style={{ gap: 8 }}>
         <Btn label="Vazgeç" kind="plain" style={{ flex: 1 }} onPress={() => setAsking(false)} />
-        <Btn label="Evet, eminim" kind="danger" style={{ flex: 1 }} onPress={() => { setAsking(false); onPress(); }} />
+        <Btn label="Evet, eminim" kind={kind === 'danger' ? 'danger' : 'main'} style={{ flex: 1 }} onPress={() => { setAsking(false); onPress(); }} />
       </Row>
     </View>
   );

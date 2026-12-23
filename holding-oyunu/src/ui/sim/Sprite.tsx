@@ -63,7 +63,7 @@ export function RoomView({ name, frame, label, overlay, children }: { name: stri
   return (
     <View style={{ width: frame.w, height: frame.h * (Math.min(bottom, 0.95) - top), overflow: 'hidden', backgroundColor: '#0F4442' }} accessible accessibilityRole="image" accessibilityLabel={label}>
       <View style={{ position: 'absolute', left: 0, top: -frame.h * top, width: frame.w, height: frame.h }}>{children}</View>
-      {overlay ? <View style={{ position: 'absolute', left: 10, top: 10, zIndex: 3000 }}>{overlay}</View> : null}
+      {overlay ? <View style={{ position: 'absolute', left: 10, bottom: 10, zIndex: 3000 }}>{overlay}</View> : null}
     </View>
   );
 }

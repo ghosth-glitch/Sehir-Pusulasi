@@ -33,8 +33,8 @@ export function Slots({ loadOnly = false, onLoaded }: { loadOnly?: boolean; onLo
           </Row>
           {loadOnly ? <Btn label="Bu kayıttan devam et" icon="folder-open" kind="plain" onPress={() => void load(i)} /> : m ? (
             <>
-              <ConfirmBtn label="Üstüne kaydet" confirm="Bu yuvadaki eski kayıt silinip şimdiki oyun yazılacak." onPress={() => void saveSlot(i)} />
-              <ConfirmBtn label="Bu kaydı yükle" confirm="Şimdiki oyunun yerini bu kayıt alacak. Kaybetmek istemiyorsan önce boş bir yuvaya kaydet." onPress={() => void load(i)} />
+              <ConfirmBtn kind="plain" label="Üstüne kaydet" confirm="Bu yuvadaki eski kayıt silinip şimdiki oyun yazılacak." onPress={() => void saveSlot(i)} />
+              <ConfirmBtn kind="plain" label="Bu kaydı yükle" confirm="Şimdiki oyunun yerini bu kayıt alacak. Kaybetmek istemiyorsan önce boş bir yuvaya kaydet." onPress={() => void load(i)} />
               <ConfirmBtn label="Kaydı sil" confirm="Bu kayıt geri getirilemez." onPress={() => void deleteSlot(i)} />
             </>
           ) : <Btn label="Buraya kaydet" icon="content-save" onPress={() => void saveSlot(i)} />}

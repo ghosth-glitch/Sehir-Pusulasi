@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useEffect, useMemo } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
@@ -9,6 +10,7 @@ import { useGame } from '@/store';
 
 import { Art } from '../art';
 import { Row, Sym, T } from '../kit';
+import { ROOM_ART } from '../sim/roomArt';
 import { Scene } from '../Scene';
 import { C, F } from '../theme';
 import { useFx, type Party } from './bus';
@@ -110,6 +112,7 @@ function Banner({ p, onDone }: { p: Party; onDone: () => void }) {
 /** Aşama atlamada yeni tesisin kendisi, diğerlerinde madalya */
 function Prize({ p }: { p: Party }) {
   const [kind, sector, stage] = p.art.split(':');
+  if (kind === 'oda') return <View style={[st.site, { width: 280 }]}><Image source={ROOM_ART[`${sector}-m${stage}`]} contentFit="cover" style={{ width: '100%', aspectRatio: 0.98 }} /></View>;
   if (kind !== 'sahne') return <View style={st.medal}><Art name={p.art} fallback={p.icon} size={150} /></View>;
   return <View style={st.site}><Scene sector={sector as SectorId} stage={Number(stage)} name="" running exporting={false} /></View>;
 }

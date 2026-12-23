@@ -4,6 +4,7 @@ type Src = ImageProps['source'];
 
 /** tools/gorsel/kayit_ic.py üretir. Oda adı: sektör-m0..3 (mağaza), sektör-u0..2 (üretim); '-on' ekli olanlar ön katmandır. */
 export const ROOM_ART: Record<string, Src | undefined> = {
+  'gida-m0': require('../../../assets/ic/gida-m0.webp'),
   'gida-u0-on': require('../../../assets/ic/gida-u0-on.webp'),
   'gida-u0': require('../../../assets/ic/gida-u0.webp'),
   'gida-u1-on': require('../../../assets/ic/gida-u1-on.webp'),
@@ -12,6 +13,8 @@ export const ROOM_ART: Record<string, Src | undefined> = {
   'gida-u2': require('../../../assets/ic/gida-u2.webp'),
   'lojistik-m0': require('../../../assets/ic/lojistik-m0.webp'),
   'lojistik-m1': require('../../../assets/ic/lojistik-m1.webp'),
+  'lojistik-m2': require('../../../assets/ic/lojistik-m2.webp'),
+  'lojistik-m3': require('../../../assets/ic/lojistik-m3.webp'),
   'lojistik-u0-on': require('../../../assets/ic/lojistik-u0-on.webp'),
   'lojistik-u0': require('../../../assets/ic/lojistik-u0.webp'),
   'lojistik-u1-on': require('../../../assets/ic/lojistik-u1-on.webp'),
@@ -51,6 +54,8 @@ export const SPRITE_ART: Record<string, Src | undefined> = {
   'isci-3-y': require('../../../assets/ic/sprite/isci-3-y.webp'),
   'isci-4-a': require('../../../assets/ic/sprite/isci-4-a.webp'),
   'isci-4-y': require('../../../assets/ic/sprite/isci-4-y.webp'),
+  'isci-5-a': require('../../../assets/ic/sprite/isci-5-a.webp'),
+  'isci-5-y': require('../../../assets/ic/sprite/isci-5-y.webp'),
   'kamyon-0-a': require('../../../assets/ic/sprite/kamyon-0-a.webp'),
   'kamyon-0-y': require('../../../assets/ic/sprite/kamyon-0-y.webp'),
   'kamyon-1-a': require('../../../assets/ic/sprite/kamyon-1-a.webp'),
@@ -121,11 +126,14 @@ export const SPRITE_ART: Record<string, Src | undefined> = {
 
 /** Odanın üst ve alt sınırı (0..1): çevredeki boşluk ekranda kırpılır */
 export const ROOM_CROP: Record<string, [number, number] | undefined> = {
+  'gida-m0': [0.161, 0.926],
   'gida-u0': [0.118, 0.895],
   'gida-u1': [0.132, 0.878],
   'gida-u2': [0.140, 0.867],
   'lojistik-m0': [0.152, 1.000],
   'lojistik-m1': [0.159, 1.000],
+  'lojistik-m2': [0.167, 1.000],
+  'lojistik-m3': [0.159, 1.000],
   'lojistik-u0': [0.128, 0.885],
   'lojistik-u1': [0.139, 0.870],
   'lojistik-u2': [0.138, 0.868],
