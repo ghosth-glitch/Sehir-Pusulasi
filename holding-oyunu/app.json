@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Sıfırdan Holding",
+    "slug": "sifirdan-holding",
+    "scheme": "sifirdanholding",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.sifirdanholding.app" },
+    "android": {
+      "package": "com.sifirdanholding.app",
+      "adaptiveIcon": { "backgroundColor": "#0D3F3D", "foregroundImage": "./assets/icon-foreground.png" }
+    },
+    "web": { "output": "single", "favicon": "./assets/favicon.png" },
+    "plugins": [
+      ["expo-router", { "asyncRoutes": false }],
+      "expo-font",
+      "expo-status-bar",
+      ["expo-splash-screen", { "image": "./assets/icon-foreground.png", "imageWidth": 220, "resizeMode": "contain", "backgroundColor": "#0D3F3D" }]
+    ]
+  }
+}

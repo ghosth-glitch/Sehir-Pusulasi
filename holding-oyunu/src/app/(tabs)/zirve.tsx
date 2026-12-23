@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { usd } from '@/game/format';
+import { GOALS } from '@/game/goals';
+import { rankIn } from '@/game/rich';
+import type { Rich } from '@/game/types';
+import { netWorthUsd } from '@/game/wealth';
+import { useGame, useGameState } from '@/store';
+import { Card, ConfirmBtn, Meter, Row, Screen, Section, Sym, T } from '@/ui/kit';
+import { C } from '@/ui/theme';
+
+type Entry = Rich & { me?: boolean };
+
+export default function Summit() {
+  const s = useGameState();
+  const reset = useGame((x) => x.reset);
+  const [tab, setTab] = useState<'tr' | 'world'>('tr');
+  const [all, setAll] = useState(false);
+  const worth = netWorthUsd(s);
+  const list = s.rich[tab];
+  const rank = rankIn(list, worth);
+  const entries: Entry[] = rank === null ? list : [...list.slice(0, rank - 1), { name: s.playerName, field: s.holdingName, worth, me: true }, ...list.slice(rank - 1)].slice(0, 100);
+  const floor = list[list.length - 1].worth;
+  // Kısa görünüm: ilk 10 ve oyuncunun çevresi
+  const shown = entries.map((e, i) => ({ e, n: i + 1 })).filter(({ n }) => all || n <= 10 || (rank !== null && Math.abs(n - rank) <= 2));
+  const target = rank === null ? list[list.length - 1] : rank > 1 ? list[rank - 2] : null;
+  return (
+    <Screen>
+      <Row style={st.tabs}>
+        {(['tr', 'world'] as const).map((k) => (
+          <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: tab === k }} onPress={() => { setTab(k); setAll(false); }} style={[st.tab, tab === k && { backgroundColor: C.petrol }]}>
+            <T v="title" c={tab === k ? C.sign : C.petrol}>{k === 'tr' ? 'Türkiye 100' : 'Dünya 100'}</T>
+          </Pressable>
+        ))}
+      </Row>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View><T v="small">Sıran</T><T v="big">{rank ?? 'Liste dışı'}</T></View>
+          <View style={{ alignItems: 'flex-end' }}><T v="small">Servetin</T><T v="big">{usd(worth)}</T></View>
+        </Row>
+        {rank === null ? (
+          <Meter label={`Listeye giriş sınırı ${usd(floor)}`} value={Math.max(0, (worth / floor) * 100)} color={C.petrol} />
+        ) : target ? (
+          <T>Bir üst sıra için {target.name} geçilmeli: {usd(target.worth - worth)} fark var.</T>
+        ) : <T v="label">Zirvedesin. Şimdi orada kalmaya bak.</T>}
+      </Card>
+      <Card style={{ padding: 0, gap: 0 }}>
+        {shown.map(({ e, n }, i) => (
+          <Row key={`${e.name}-${n}`} style={[st.row, i > 0 && { borderTopWidth: 1, borderTopColor: C.line }, e.me && { backgroundColor: C.sign }]}>
+            <T v="num" style={{ width: 34 }}>{n}</T>
+            <View style={{ flex: 1 }}>
+              <T v="label" numberOfLines={1}>{e.name}</T>
+              <T v="small" c={e.me ? C.ink : undefined} numberOfLines={1}>{e.field}</T>
+            </View>
+            <T v="num">{usd(e.worth)}</T>
+          </Row>
+        ))}
+        <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={st.more}>
+          <T v="label" c={C.petrol}>{all ? 'Kısalt' : 'Listenin tamamı'}</T>
+        </Pressable>
+      </Card>
+      <T v="small">Listedeki kişilerin tamamı hayal ürünüdür.</T>
+      <Section title="Hedefler" aside={`${s.goals.length}/${GOALS.length}`}>
+        <Card style={{ gap: 8 }}>
+          {GOALS.map((g) => {
+            const ok = s.goals.includes(g.id);
+            return <Row key={g.id} style={{ gap: 10 }}><Sym name={ok ? 'check-circle' : 'circle-outline'} color={ok ? C.up : C.muted} /><T c={ok ? C.muted : C.ink}>{g.title}</T></Row>;
+          })}
+        </Card>
+      </Section>
+      <Section title="Oyun">
+        <Card>
+          <T v="small">Oyun bu cihaza kendiliğinden kaydedilir. Uygulamadan çıkınca zaman durur.</T>
+          <ConfirmBtn label="Baştan başla" confirm={`${s.holdingName} ve tüm ilerlemen silinecek.`} onPress={reset} />
+        </Card>
+      </Section>
+    </Screen>
+  );
+}
+
+const st = StyleSheet.create({
+  tabs: { gap: 8 },
+  tab: { flex: 1, minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
+  row: { gap: 8, paddingHorizontal: 14, paddingVertical: 9 },
+  more: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: C.line },
+});

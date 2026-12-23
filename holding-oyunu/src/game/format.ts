@@ -1,0 +1,38 @@
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, START_YEAR } from './data';
+
+const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const UNITS: [number, string][] = [[1e15, 'katrilyon'], [1e12, 'trilyon'], [1e9, 'milyar'], [1e6, 'milyon']];
+const SHORT: [number, string][] = [[1e15, 'Kt'], [1e12, 'Tr'], [1e9, 'Mr'], [1e6, 'Mn']];
+
+/** Hermes'in yerel ayar desteğine bağlı kalmadan Türkçe sayı yazımı (1.234,5) */
+export function num(x: number, digits = 0): string {
+  const [int, frac] = Math.abs(x).toFixed(digits).split('.');
+  const body = int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (frac ? `,${frac}` : '');
+  return (x < 0 && Number(Math.abs(x).toFixed(digits)) !== 0 ? '−' : '') + body;
+}
+
+function scaled(x: number, units: [number, string][]): string {
+  const a = Math.abs(x);
+  for (const [size, label] of units) {
+    if (a >= size) {
+      const v = x / size;
+      return `${num(v, Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2)} ${label}`;
+    }
+  }
+  return num(x);
+}
+
+const withSign = (sign: string, text: string) => (text.startsWith('−') ? `−${sign}${text.slice(1)}` : `${sign}${text}`);
+export const tl = (x: number) => withSign('₺', scaled(x, SHORT));
+export const usd = (x: number) => withSign('$', scaled(x, SHORT));
+export const usdLong = (x: number) => withSign('$', scaled(x, UNITS));
+export const pct = (x: number, digits = 1) => (x < 0 ? '−' : '') + `%${num(Math.abs(x * 100), digits)}`;
+export const signedPct = (x: number, digits = 1) => (x > 0 ? '+' : '') + pct(x, digits);
+export const signedTl = (x: number) => (x > 0 ? '+' : '') + tl(x);
+export const price = (x: number) => num(x, x >= 1000 ? 0 : x >= 10 ? 2 : 3);
+
+export const monthOf = (day: number) => Math.floor((day % DAYS_PER_YEAR) / DAYS_PER_MONTH);
+export function date(day: number): string {
+  return `${(day % DAYS_PER_MONTH) + 1} ${MONTHS[monthOf(day)]} ${START_YEAR + Math.floor(day / DAYS_PER_YEAR)}`;
+}
+export const monthLabel = (day: number) => `${MONTHS[monthOf(day)].slice(0, 3)} ${START_YEAR + Math.floor(day / DAYS_PER_YEAR)}`;

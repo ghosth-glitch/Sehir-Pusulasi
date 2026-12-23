@@ -1,0 +1,375 @@
+import {
+  ASSETS, ASSET_IDS, COUNTRIES, DAYS_PER_YEAR, EXPORT_STAGE, IPO_STAGE, SECTORS, SECTOR_IDS, STAGES, START_CASH, START_FX, UPGRADES,
+} from './data';
+import { CHOICES } from './choices';
+import { addNews, priceTry, stepEconomy } from './economy';
+import {
+  brandTarget, exportEntryCost, firmDay, firmValue, maxLevel, monthlyWage, moraleTarget, newFirm, qualityTarget, setupCost,
+  stageUpCost, upgradeCost, workersNeeded,
+} from './firm';
+import { pct, tl } from './format';
+import { GOALS } from './goals';
+import { makeRich, rankIn, stepRich } from './rich';
+import { clamp, normal, pick, rand } from './rng';
+import { creditLimit, depositRate, loanRate, netWorth, netWorthUsd, positionValue } from './wealth';
+import type { AssetId, AssetState, CountryId, Firm, GameState, SectorId, UpgradeId } from './types';
+
+export const SAVE_VERSION = 1;
+export const COMMISSION = 0.004;
+const CORPORATE_TAX = 0.25;
+const OVERDRAFT_RATE_EXTRA = 0.25;
+export const DISTRESS_LIMIT = 90;
+
+export function createGame(playerName: string, holdingName: string, seed: number): GameState {
+  const s = {
+    version: SAVE_VERSION, rng: seed | 0, day: 0, playerName, holdingName,
+    cash: START_CASH, loan: 0, deposit: 0, firms: [], positions: {},
+    macro: { regime: 'normal', mood: 1, inflation: 0.26, rate: 0.3, fx: START_FX, fxHist: [], cpi: 1, usCpi: 1, shipping: 1 },
+    assets: Object.fromEntries(
+      ASSET_IDS.map((id): [AssetId, AssetState] => [id, { price: ASSETS[id].base, hist: [ASSETS[id].base], delistedUntil: null }]),
+    ),
+    sectorIdx: Object.fromEntries(SECTOR_IDS.map((id) => [id, 1])),
+    impacts: [], rumors: [], ventures: [], news: [], newsSeq: 0, pending: null, nextChoiceDay: 45,
+    rich: { tr: [], world: [] }, bestRank: { tr: null, world: null },
+    month: { revenue: 0, exportRevenue: 0, profit: 0, interest: 0 },
+    taxLoss: 0, ledger: [], goals: [], distressDays: 0, bankrupt: false,
+  } as unknown as GameState;
+  for (const id of SECTOR_IDS) s.sectorIdx[id] = 0.93 + rand(s) * 0.14;
+  s.rich = makeRich(s);
+  // Oyuncu gelmeden önce piyasanın 120 günlük bir geçmişi olsun; makro düzey sıfırlanır.
+  const macro = { ...s.macro };
+  for (let i = 0; i < 120; i++) stepEconomy(s);
+  for (const id of ASSET_IDS) {
+    if (s.assets[id].delistedUntil !== null) s.assets[id] = { price: ASSETS[id].base, hist: [ASSETS[id].base], delistedUntil: null };
+    const k = ASSETS[id].currency === 'USD' ? 1 / s.macro.usCpi : 1 / s.macro.cpi;
+    s.assets[id] = { ...s.assets[id], price: s.assets[id].price * k, hist: s.assets[id].hist.map((x) => x * k) };
+  }
+  const k = START_FX / s.macro.fx;
+  s.macro = { ...macro, regime: 'normal', fxHist: s.macro.fxHist.map((x) => x * k) };
+  s.impacts = [];
+  s.rumors = [];
+  s.news = [];
+  addNews(s, {
+    title: `${playerName} iş dünyasına adım attı`, kind: 'sirket', tone: 'iyi',
+    body: `Cebinde ${tl(START_CASH)} birikimle ${holdingName} için ilk işletmesini arıyor.`,
+  });
+  return s;
+}
+
+const draftOf = (s: GameState): GameState => ({
+  ...s,
+  firms: s.firms.map((f) => ({ ...f, up: { ...f.up }, exports: { ...f.exports } })),
+  positions: { ...s.positions },
+});
+
+function stepFirm(s: GameState, f: Firm) {
+  const { flow, stock } = firmDay(s, f, Math.max(0.6, 1 + normal(s) * 0.07));
+  f.last = flow;
+  f.stock = stock * (f.sector === 'gida' || f.sector === 'tarim' ? 0.995 : 1);
+  s.cash += flow.profit;
+  s.month.revenue += flow.revenue;
+  s.month.exportRevenue += flow.exportRevenue;
+  f.monthProfit += flow.profit;
+
+  const target = Math.max(1, Math.round(workersNeeded(f) * f.staffing));
+  const move = Math.max(1, Math.ceil(workersNeeded(f) * 0.06));
+  if (f.workers < target) f.workers = Math.min(target, f.workers + move);
+  else if (f.workers > target) {
+    const gone = Math.min(move, f.workers - target);
+    f.workers -= gone;
+    s.cash -= gone * monthlyWage(f, s.macro.cpi); // kıdem tazminatı
+    f.monthProfit -= gone * monthlyWage(f, s.macro.cpi);
+  }
+  f.morale += (moraleTarget(f) - f.morale) * 0.03;
+  f.quality += (qualityTarget(f) - f.quality) * 0.02;
+  f.brand += (brandTarget(f) - f.brand) * 0.008;
+  for (const c of Object.keys(f.exports) as CountryId[]) {
+    const goal = f.quality >= COUNTRIES[c].minQuality ? clamp(55 + (f.quality - COUNTRIES[c].minQuality) * 2, 0, 100) : 12;
+    f.exports[c] = Math.max(1, (f.exports[c] ?? 1) + (goal - (f.exports[c] ?? 1)) * 0.012);
+  }
+  if (f.closedDays > 0) f.closedDays -= 1;
+  if (f.boost) f.boost = f.boost.days > 1 ? { ...f.boost, days: f.boost.days - 1 } : null;
+}
+
+function closeMonth(s: GameState) {
+  let taxable = -s.month.interest;
+  for (const f of s.firms) {
+    taxable += f.monthProfit;
+    if (f.ownership < 1 && f.monthProfit > 0) s.cash -= f.monthProfit * (1 - f.ownership) * (1 - CORPORATE_TAX);
+    f.profitEma += (f.monthProfit - f.profitEma) * 0.13;
+    f.profitHist = [...f.profitHist, f.monthProfit].slice(-24);
+    s.month.profit += f.monthProfit;
+    f.monthProfit = 0;
+  }
+  // Geçmiş zarar, vergiye tabi kârdan düşülür
+  const afterLoss = taxable - s.taxLoss;
+  const tax = Math.max(0, afterLoss) * CORPORATE_TAX;
+  s.taxLoss = Math.max(0, -afterLoss);
+  s.cash -= tax;
+  stepRich(s);
+
+  s.ledger = [...s.ledger, {
+    day: s.day, revenue: s.month.revenue, exportRevenue: s.month.exportRevenue, profit: s.month.profit - s.month.interest,
+    tax, interest: s.month.interest, netWorth: netWorth(s),
+  }].slice(-60);
+  s.month = { revenue: 0, exportRevenue: 0, profit: 0, interest: 0 };
+
+  const worth = netWorthUsd(s);
+  const lists = [['tr', 'Türkiye 100'], ['world', 'Dünya 100']] as const;
+  s.bestRank = { ...s.bestRank };
+  for (const [key, label] of lists) {
+    const rank = rankIn(s.rich[key], worth);
+    const best = s.bestRank[key];
+    if (rank !== null && (best === null || rank < best)) {
+      if (best === null || rank === 1 || (rank <= 10 && best > 10) || (rank <= 50 && best > 50)) {
+        addNews(s, {
+          title: `${s.playerName}, ${label} listesinde ${rank}. sırada`, kind: 'zirve', tone: 'iyi',
+          body: best === null ? 'Listeye ilk kez girdi. İş dünyası bu ismi konuşuyor.' : 'Yükseliş sürüyor.',
+        });
+      }
+      s.bestRank[key] = rank;
+    }
+  }
+}
+
+/** Nakit uzun süre eksideyse alacaklılar varlıklara el koyar */
+function stepDistress(s: GameState) {
+  if (s.cash >= 0) {
+    s.distressDays = 0;
+    return;
+  }
+  const interest = (-s.cash * (s.macro.rate + OVERDRAFT_RATE_EXTRA)) / DAYS_PER_YEAR;
+  s.cash -= interest;
+  s.month.interest += interest;
+  s.distressDays += 1;
+  if (s.distressDays === 1) addNews(s, { title: 'Kasa eksiye düştü', body: `${DISTRESS_LIMIT} gün içinde kapatılmazsa haciz gelir.`, tone: 'kotu', kind: 'sirket' });
+  if (s.distressDays < DISTRESS_LIMIT) return;
+
+  s.distressDays = 0;
+  if (s.deposit > 0) {
+    s.cash += s.deposit;
+    s.deposit = 0;
+  }
+  for (const id of ASSET_IDS) {
+    if (s.cash >= 0) break;
+    if (!s.positions[id]) continue;
+    s.cash += positionValue(s, id) * 0.92;
+    delete s.positions[id];
+    addNews(s, { title: `Haciz: ${ASSETS[id].name} satıldı`, body: 'Alacaklılar yatırımınıza el koydu.', tone: 'kotu', kind: 'sirket' });
+  }
+  while (s.cash < 0 && s.firms.length > 0) {
+    const worst = [...s.firms].sort((a, b) => a.profitEma - b.profitEma)[0];
+    s.cash += firmValue(s, worst) * worst.ownership * 0.6;
+    s.firms = s.firms.filter((f) => f !== worst);
+    addNews(s, { title: `Haciz: ${worst.name} satıldı`, body: 'Şirket değerinin çok altında elden çıkarıldı.', tone: 'kotu', kind: 'sirket' });
+  }
+  if (s.firms.length === 0 && s.cash - s.loan < setupCost('mobilya', 0, s.macro.cpi) * 0.3) s.bankrupt = true;
+}
+
+function maybeChoice(s: GameState) {
+  if (s.day < s.nextChoiceDay || s.firms.length === 0) return;
+  s.nextChoiceDay = s.day + 32 + Math.floor(rand(s) * 36);
+  const f = pick(s, s.firms);
+  const pool = CHOICES.filter((c) => c.when?.(s, f) ?? true);
+  if (pool.length === 0) return;
+  const c = pick(s, pool);
+  s.pending = { id: c.id, firmId: c.needsFirm ? f.id : null, amount: c.amount(s, f) };
+}
+
+/** Oyunu bir gün ilerletir. Girdi değişmez; yeni durum döner. */
+export function advanceDay(prev: GameState): GameState {
+  if (prev.bankrupt || prev.pending) return prev;
+  const s = draftOf(prev);
+  s.month = { ...s.month };
+  s.day += 1;
+  stepEconomy(s);
+  for (const f of s.firms) stepFirm(s, f);
+
+  if (s.loan > 0) {
+    const i = (s.loan * loanRate(s)) / DAYS_PER_YEAR;
+    s.cash -= i;
+    s.month.interest += i;
+  }
+  if (s.deposit > 0) s.deposit *= 1 + depositRate(s) / DAYS_PER_YEAR;
+
+  for (const v of s.ventures.filter((x) => x.day <= s.day)) {
+    s.cash += v.amount * v.mult;
+    addNews(s, v.mult === 0
+      ? { title: `${v.name} battı`, body: `${tl(v.amount)} uçtu gitti.`, tone: 'kotu', kind: 'sirket' }
+      : { title: `${v.name} kazandırdı`, body: `${tl(v.amount)} yatırım ${tl(v.amount * v.mult)} olarak döndü.`, tone: 'iyi', kind: 'sirket' });
+  }
+  s.ventures = s.ventures.filter((x) => x.day > s.day);
+
+  if (s.day % 30 === 0) closeMonth(s);
+  stepDistress(s);
+  if (!s.bankrupt) maybeChoice(s);
+  return withGoals(s);
+}
+
+/** Yeni ulaşılan hedefleri işaretler */
+export function withGoals(s: GameState): GameState {
+  const reached = GOALS.filter((g) => !s.goals.includes(g.id) && g.done(s));
+  return reached.length ? { ...s, goals: [...s.goals, ...reached.map((g) => g.id)] } : s;
+}
+
+/* ---------------------------------------------------------------- Hamleler */
+
+export type Result = { ok: true; state: GameState; message: string } | { ok: false; message: string };
+const fail = (message: string): Result => ({ ok: false, message });
+const NO_CASH = 'Kasada yeterli nakit yok.';
+
+function withFirm(prev: GameState, id: string, fn: (s: GameState, f: Firm) => string | Result): Result {
+  const s = draftOf(prev);
+  const f = s.firms.find((x) => x.id === id);
+  if (!f) return fail('Şirket bulunamadı.');
+  const r = fn(s, f);
+  return typeof r === 'string' ? { ok: true, state: s, message: r } : r;
+}
+
+export function openFirm(prev: GameState, sector: SectorId, name: string): Result {
+  if (prev.firms.some((f) => f.sector === sector)) return fail('Bu sektörde zaten bir şirketiniz var.');
+  const price = setupCost(sector, 0, prev.macro.cpi);
+  if (prev.cash < price) return fail(NO_CASH);
+  const s = draftOf(prev);
+  s.cash -= price;
+  const clean = name.trim() || SECTORS[sector].stages[0];
+  s.firms.push(newFirm(s, sector, clean));
+  addNews(s, { title: `${clean} açıldı`, body: `${SECTORS[sector].name} sektörüne ${tl(price)} yatırımla girildi.`, tone: 'iyi', kind: 'sirket' });
+  return { ok: true, state: s, message: `${clean} kapılarını açtı.` };
+}
+
+export type FirmTuning = Partial<Pick<Firm, 'price' | 'wage' | 'staffing' | 'marketing'>>;
+export const TUNING_RANGE = { price: [0.7, 1.5], wage: [0.8, 1.5], staffing: [0.25, 1], marketing: [0, 4] } as const;
+export const tuneFirm = (prev: GameState, id: string, patch: FirmTuning): Result =>
+  withFirm(prev, id, (_s, f) => {
+    for (const k of Object.keys(patch) as (keyof FirmTuning)[]) {
+      const [lo, hi] = TUNING_RANGE[k];
+      f[k] = clamp(Math.round((patch[k] ?? f[k]) * 100) / 100, lo, hi);
+    }
+    return '';
+  });
+
+export const upgradeFirm = (prev: GameState, id: string, up: UpgradeId): Result =>
+  withFirm(prev, id, (s, f) => {
+    if (f.up[up] >= maxLevel(f.stage)) return fail('Bu aşamada en üst kademedesiniz. Önce şirketi büyütün.');
+    const price = upgradeCost(f, up, s.macro.cpi);
+    if (s.cash < price) return fail(NO_CASH);
+    s.cash -= price;
+    f.up[up] += 1;
+    return `${UPGRADES[up].name} ${f.up[up]}. kademeye çıktı.`;
+  });
+
+export const growFirm = (prev: GameState, id: string): Result =>
+  withFirm(prev, id, (s, f) => {
+    const next = STAGES[f.stage + 1];
+    if (!next) return fail('Şirket zaten son aşamada.');
+    if (f.quality < next.minQuality) return fail(`Bu aşama için kalite en az ${next.minQuality} olmalı.`);
+    const price = stageUpCost(f, s.macro.cpi);
+    if (s.cash < price) return fail(NO_CASH);
+    s.cash -= price;
+    f.stage += 1;
+    f.brand *= 0.8;
+    f.stock = 0;
+    // Çekirdek kadro açılışta hazır gelir, gerisi zamanla işe alınır
+    f.workers = Math.max(f.workers, Math.round(workersNeeded(f) * f.staffing * 0.6));
+    for (const c of Object.keys(f.exports) as CountryId[]) f.exports[c] = (f.exports[c] ?? 0) * 0.6;
+    const label = SECTORS[f.sector].stages[f.stage];
+    addNews(s, { title: `${f.name} artık ${label.toLocaleLowerCase('tr-TR')}`, body: `${tl(price)} yatırımla ${next.label.toLocaleLowerCase('tr-TR')} aşamasına geçildi.`, tone: 'iyi', kind: 'sirket' });
+    return `${f.name} büyüdü: ${label}.`;
+  });
+
+export const enterCountry = (prev: GameState, id: string, c: CountryId): Result =>
+  withFirm(prev, id, (s, f) => {
+    if (f.stage < Math.max(EXPORT_STAGE, COUNTRIES[c].minStage)) return fail(`Önce “${STAGES[COUNTRIES[c].minStage].label}” aşamasına ulaşın.`);
+    if (f.exports[c]) return fail('Bu pazardasınız.');
+    if (f.quality < COUNTRIES[c].minQuality) return fail(`Bu pazar en az ${COUNTRIES[c].minQuality} kalite istiyor.`);
+    const price = exportEntryCost(f, c, s.macro.cpi);
+    if (s.cash < price) return fail(NO_CASH);
+    s.cash -= price;
+    f.exports[c] = 5;
+    addNews(s, { title: `${f.name} ${COUNTRIES[c].name} pazarına girdi`, body: 'İlk konteyner yola çıktı.', tone: 'iyi', kind: 'sirket' });
+    return `${COUNTRIES[c].name} pazarı açıldı.`;
+  });
+
+export const sellFirm = (prev: GameState, id: string): Result =>
+  withFirm(prev, id, (s, f) => {
+    const gain = firmValue(s, f) * f.ownership * 0.95;
+    s.cash += gain;
+    s.month.profit += f.monthProfit;
+    s.firms = s.firms.filter((x) => x !== f);
+    addNews(s, { title: `${f.name} satıldı`, body: `${tl(gain)} bedelle el değiştirdi.`, tone: 'notr', kind: 'sirket' });
+    return `${f.name} ${tl(gain)} karşılığında satıldı.`;
+  });
+
+export const MIN_OWNERSHIP = 0.51;
+export const IPO_SHARE = 0.15;
+export const goPublic = (prev: GameState, id: string): Result =>
+  withFirm(prev, id, (s, f) => {
+    if (f.stage < IPO_STAGE) return fail(`Halka arz için “${STAGES[IPO_STAGE].label}” aşaması gerekir.`);
+    if (f.ownership - IPO_SHARE < MIN_OWNERSHIP) return fail('Çoğunluk hissesini kaybetmemek için daha fazla pay satamazsınız.');
+    const gain = firmValue(s, f) * IPO_SHARE * (s.macro.mood > 1.03 ? 1.12 : s.macro.mood < 0.9 ? 0.75 : 0.97);
+    f.ownership = Math.round((f.ownership - IPO_SHARE) * 100) / 100;
+    s.cash += gain;
+    addNews(s, { title: `${f.name} payları borsada`, body: `%${IPO_SHARE * 100} pay ${tl(gain)} karşılığında halka satıldı.`, tone: 'iyi', kind: 'sirket' });
+    return `Halka arzdan ${tl(gain)} geldi.`;
+  });
+
+export function buyAsset(prev: GameState, id: AssetId, amount: number): Result {
+  if (!(amount >= 1)) return fail('Tutar girin.');
+  if (amount > prev.cash) return fail(NO_CASH);
+  if (prev.assets[id].delistedUntil !== null) return fail('Bu hisse işlem görmüyor.');
+  const s = draftOf(prev);
+  const old = s.positions[id] ?? { qty: 0, cost: 0 };
+  s.cash -= amount;
+  s.positions[id] = { qty: old.qty + (amount * (1 - COMMISSION)) / priceTry(s, id), cost: old.cost + amount };
+  return { ok: true, state: s, message: `${tl(amount)} tutarında ${ASSETS[id].name} alındı.` };
+}
+
+export function sellAsset(prev: GameState, id: AssetId, share: number): Result {
+  const old = prev.positions[id];
+  if (!old) return fail('Elinizde yok.');
+  const part = clamp(share, 0, 1);
+  const s = draftOf(prev);
+  const gain = old.qty * part * priceTry(s, id) * (1 - COMMISSION);
+  s.cash += gain;
+  if (part >= 0.999) delete s.positions[id];
+  else s.positions[id] = { qty: old.qty * (1 - part), cost: old.cost * (1 - part) };
+  const pl = gain - old.cost * part;
+  return { ok: true, state: s, message: `Satıldı: ${tl(gain)} (${pl >= 0 ? 'kâr' : 'zarar'} ${tl(Math.abs(pl))}).` };
+}
+
+export function borrow(prev: GameState, amount: number): Result {
+  if (!(amount >= 1)) return fail('Tutar girin.');
+  if (prev.loan + amount > creditLimit(prev) + 1) return fail('Banka bu kadar kredi vermiyor.');
+  const s = { ...prev, loan: prev.loan + amount, cash: prev.cash + amount };
+  return { ok: true, state: s, message: `${tl(amount)} kredi kullanıldı (yıllık ${pct(loanRate(s))}).` };
+}
+export function repay(prev: GameState, amount: number): Result {
+  const x = Math.min(amount, prev.loan, Math.max(0, prev.cash));
+  if (!(x > 0)) return fail(prev.loan > 0 ? NO_CASH : 'Borcunuz yok.');
+  const loan = prev.loan - x;
+  return { ok: true, state: { ...prev, loan: loan < 1 ? 0 : loan, cash: prev.cash - x }, message: `${tl(x)} borç kapatıldı.` };
+}
+export function deposit(prev: GameState, amount: number): Result {
+  const x = Math.min(amount, prev.cash);
+  if (!(x >= 1)) return fail(NO_CASH);
+  return { ok: true, state: { ...prev, cash: prev.cash - x, deposit: prev.deposit + x }, message: `${tl(x)} mevduata yatırıldı.` };
+}
+export function withdraw(prev: GameState, amount: number): Result {
+  const x = Math.min(amount, prev.deposit);
+  if (!(x > 0)) return fail('Mevduatınız yok.');
+  const rest = prev.deposit - x;
+  return { ok: true, state: { ...prev, cash: prev.cash + x, deposit: rest < 1 ? 0 : rest }, message: `${tl(x)} kasaya döndü.` };
+}
+
+export function answerChoice(prev: GameState, option: number): Result {
+  const p = prev.pending;
+  const c = CHOICES.find((x) => x.id === p?.id);
+  if (!p || !c || !c.options[option]) return fail('Bekleyen karar yok.');
+  const s = draftOf(prev);
+  s.pending = null;
+  const f = s.firms.find((x) => x.id === p.firmId) ?? s.firms[0];
+  const message = c.options[option].run(s, f, p.amount);
+  addNews(s, { title: c.title(f), body: message, tone: 'notr', kind: 'sirket' });
+  return { ok: true, state: s, message };
+}

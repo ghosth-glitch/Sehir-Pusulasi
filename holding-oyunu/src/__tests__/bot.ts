@@ -1,0 +1,63 @@
+import { COUNTRY_IDS, SECTOR_IDS, STAGES, UPGRADE_IDS } from '@/game/data';
+import { advanceDay, answerChoice, borrow, createGame, enterCountry, growFirm, openFirm, repay, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
+import { forecastMonth, setupCost, stageUpCost, upgradeCost } from '@/game/firm';
+import type { Firm, GameState, SectorId } from '@/game/types';
+import { creditLimit, loanRate } from '@/game/wealth';
+
+/** Makul oynayan bir oyuncu: denge testi ve ayarı için */
+export function playBot(seed: number, sector: SectorId, years: number, onYear?: (s: GameState) => void): GameState {
+  let s = createGame('Bot', 'Bot Holding', seed);
+  const take = (r: Result) => {
+    if (r.ok) s = r.state;
+    return r.ok;
+  };
+  take(openFirm(s, sector, 'İlk'));
+
+  const tune = (id: string, cur: Firm) => {
+    let best = cur;
+    let bestProfit = -Infinity;
+    for (const marketing of [2, 3]) {
+      for (const price of [0.85, 0.95, 1.05, 1.15, 1.3]) {
+        for (const staffing of [0.45, 0.6, 0.8, 1]) {
+          const f = { ...cur, marketing, price, staffing, workers: Math.round(cur.workers * (staffing / cur.staffing)) };
+          const p = forecastMonth(s, f).profit;
+          if (p > bestProfit) {
+            bestProfit = p;
+            best = f;
+          }
+        }
+      }
+    }
+    take(tuneFirm(s, id, { marketing: best.marketing, price: best.price, staffing: best.staffing }));
+  };
+
+  for (let d = 1; d <= years * 360 && !s.bankrupt; d++) {
+    s = advanceDay(s);
+    if (s.pending) take(answerChoice(s, s.pending.id === 'saadet' ? 1 : s.cash > s.pending.amount * 2 ? 0 : 1));
+    if (d % 360 === 0) onYear?.(s);
+    if (d % 30 !== 10) continue;
+
+    for (const { id } of s.firms) {
+      const cur = () => s.firms.find((f) => f.id === id) as Firm;
+      tune(id, cur());
+      const reserve = setupCost(cur().sector, cur().stage, s.macro.cpi) * 0.08;
+      const next = STAGES[cur().stage + 1];
+      if (next && cur().quality >= next.minQuality) {
+        const need = stageUpCost(cur(), s.macro.cpi) + reserve;
+        const room = creditLimit(s) * 0.6 - s.loan;
+        if (s.cash < need && s.cash + room >= need && loanRate(s) < 0.45) take(borrow(s, need - s.cash));
+        if (s.cash >= need) take(growFirm(s, id));
+      } else {
+        for (const up of ['arge', ...UPGRADE_IDS] as const) {
+          if ((up === 'arge' || !next || (up === 'makine' && cur().last.demand > cur().last.capacity)) && s.cash > upgradeCost(cur(), up, s.macro.cpi) + reserve) take(upgradeFirm(s, id, up));
+        }
+      }
+      for (const c of COUNTRY_IDS) if (s.cash > reserve * 4) take(enterCountry(s, id, c));
+    }
+    if (s.loan > 0 && s.cash > 0) take(repay(s, s.cash * 0.3));
+    if (s.firms[0]?.stage >= 4) {
+      for (const x of SECTOR_IDS) if (s.cash > setupCost(x, 0, s.macro.cpi) * 5) take(openFirm(s, x, x));
+    }
+  }
+  return s;
+}
