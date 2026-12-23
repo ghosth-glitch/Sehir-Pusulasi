@@ -1,10 +1,12 @@
-export type SectorId = 'gida' | 'tekstil' | 'mobilya' | 'elektronik' | 'otomotiv' | 'kozmetik' | 'tarim' | 'yapi';
+export type SectorId = 'gida' | 'tekstil' | 'mobilya' | 'elektronik' | 'otomotiv' | 'kozmetik' | 'tarim' | 'yapi'
+  | 'lojistik' | 'turizm' | 'restoran' | 'yazilim';
 export type AssetId =
   | 'altin' | 'gumus' | 'petrol' | 'bakir' | 'bugday'
   | 'usd' | 'btc'
   | 'endeks' | 'enerji' | 'havayolu' | 'banka' | 'tekno' | 'gyo';
 export type CountryId = 'irak' | 'balkan' | 'kazakistan' | 'korfez' | 'almanya' | 'ingiltere' | 'abd' | 'japonya';
 export type Regime = 'genisleme' | 'normal' | 'durgunluk' | 'kriz';
+export type CampaignId = 'indirim' | 'vitrin' | 'influencer' | 'sadakat' | 'uzunmesai';
 export type UpgradeId = 'makine' | 'arge' | 'otomasyon' | 'enerji';
 
 /** Bir günlük gelir-gider kırılımı (₺) */
@@ -63,6 +65,20 @@ export interface YearReport {
   rankTr: number | null;
 }
 
+/** Mağazanın bir günlük kaydı; tutarlar tam liraya yuvarlanır */
+export interface DayLog {
+  day: number;
+  revenue: number;
+  profit: number;
+  sold: number;
+  /** İç talep + ihracat talebi (birim) */
+  demand: number;
+  /** Karşılanamayan talep (birim) */
+  lost: number;
+  /** Mağazaya giren kişi */
+  customers: number;
+}
+
 export interface Firm {
   id: string;
   sector: SectorId;
@@ -93,6 +109,16 @@ export interface Firm {
   closedDays: number;
   boost: { mult: number; days: number } | null;
   last: Flow;
+  /** Mağaza boyu: 0 küçük, 1 orta, 2 büyük, 3 çok büyük (aşamadan bağımsız) */
+  store: number;
+  /** Merkez dışındaki şube sayısı */
+  branches: number;
+  /** Son 30 gün; en yeni sonda */
+  days: DayLog[];
+  /** Süren kampanya; `until` kampanyanın son günü */
+  campaign: { id: CampaignId; until: number } | null;
+  /** Kampanyanın yeniden açılabileceği gün */
+  cooldowns: Partial<Record<CampaignId, number>>;
   manager: Manager | null;
 }
 
@@ -148,6 +174,7 @@ export interface Pending {
 }
 
 export interface Rich {
+  /** Kurgusal şirket ya da holding adı */
   name: string;
   field: string;
   worth: number;
@@ -186,6 +213,10 @@ export interface GameState {
   nextChoiceDay: number;
   rich: { tr: Rich[]; world: Rich[] };
   bestRank: { tr: number | null; world: number | null };
+  /** Son işlenen günün holding toplamı; kredi faizi gidere dâhildir, ay sonu vergisi değildir */
+  today: { revenue: number; cost: number; profit: number; sold: number; customers: number };
+  /** Son 60 gün; `net` o günün sonundaki net servet (₺) */
+  dayHist: { day: number; revenue: number; profit: number; net: number }[];
   month: { revenue: number; exportRevenue: number; profit: number; interest: number };
   taxLoss: number;
   ledger: MonthRecord[];

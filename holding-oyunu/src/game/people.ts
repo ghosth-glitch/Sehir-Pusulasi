@@ -8,17 +8,21 @@ import type { Firm, GameState, LuxuryId, Manager, ManagerSkill, Rival, SectorId 
 
 /** Tamamı hayalî. İlk üçü açılışta piyasadadır, kalanlar batanların yerini alır. */
 const RIVAL_NAMES: Record<SectorId, string[]> = {
-  gida: ['Başakhan Gıda', 'Tatpınar', 'Kervan Bisküvi', 'Sofram Un', 'Altınbaşak', 'Lezzethan'],
-  tekstil: ['İpekyolu Giyim', 'Moda Merter', 'Dokuma Diyarı', 'Kumaşhane', 'Terziler Grubu', 'Pamukova'],
+  gida: ['Başakhan Gıda', 'Tatpınar', 'Kervan Bisküvi', 'Sofram Un', 'Başakdere', 'Lezzethan'],
+  tekstil: ['İpekhan Giyim', 'Moda Merter', 'Dokuma Diyarı', 'Kumaşhane', 'Terziler Grubu', 'Pamuk Yolu'],
   mobilya: ['Cevizli Mobilya', 'Evimiz Koltuk', 'Ahşapçılar', 'Konak Mobilya', 'Yuva Tasarım', 'Meşe Grubu'],
-  elektronik: ['Voltan', 'Pusula Elektronik', 'Mikrotek', 'Devrimsel', 'Parlak Ekran', 'Anadolu Devre'],
-  otomotiv: ['Pistonsan', 'Yıldırım Yedek Parça', 'Motorhan', 'Dişliler Sanayi', 'Tekersan', 'Şanzımanoğlu'],
+  elektronik: ['Voltanay', 'Pusula Elektronik', 'Mikrohan', 'Devre Dünyası', 'Parlak Ekran', 'Anadolu Devre'],
+  otomotiv: ['Yıldırımhan Galeri', 'Motorhan Otomotiv', 'Tekersan Oto', 'Direksiyon Dünyası', 'Bozkır Motor', 'Şanzımanoğlu'],
   kozmetik: ['Gülşah Kozmetik', 'Lavanta Evi', 'Papatyam', 'Işıltı Bakım', 'Zambak Güzellik', 'Defne Sabun'],
   tarim: ['Bereketli Ova', 'Yeşil Vadi Tarım', 'Toprakana', 'Çukurova Hasat', 'Bahçeşen', 'Günebakan'],
   yapi: ['Kaleburç Yapı', 'Taşkent Seramik', 'Betonhan', 'Temelsan', 'Çatı Dünyası', 'Granitoğlu'],
+  lojistik: ['Tez Kurye', 'Yolbilen Nakliyat', 'Kervansaray Kargo', 'Uzunyol Lojistik', 'Dörtnala Kargo', 'Rampahan'],
+  turizm: ['Mavi Pancur Otelleri', 'Begonvil Tatil', 'Yakamoz Konakları', 'Deniz Kapısı Otel', 'Zeytinlik Tatil Köyleri', 'Martı Yuvası Otel'],
+  restoran: ['Közde Usta', 'Tandır Sokağı', 'Bol Kepçe Lokantaları', 'Lokmahane', 'Çıtır Durak', 'Ocakbaşı Meydanı'],
+  yazilim: ['Kodhane', 'Bulutay Yazılım', 'Sıfır Bir Stüdyo', 'Algoritma Evi', 'Pikselgen', 'Mantıksal Yazılım'],
 };
 const SIZES = [160, 340, 560];
-/** Listede adı geçmeyen yüzlerce küçük üretici */
+/** Listede adı geçmeyen yüzlerce küçük işletme */
 const OTHERS = 760;
 
 export const makeRivals = (s: HasRng): Record<SectorId, Rival[]> =>
@@ -67,7 +71,7 @@ export function stepRivals(s: GameState) {
       }
       const r: Rival = { ...old, strength: clamp(old.strength + (1 - old.strength) * 0.05 + normal(s) * 0.025, 0.7, 1.3), move: old.move && old.move.days > 30 ? { ...old.move, days: old.move.days - 30 } : null };
       if (chance(s, s.macro.regime === 'kriz' ? 0.012 : 0.0025)) {
-        if (mine) addNews(s, { title: `${r.name} iflas etti`, body: 'Müşterileri yeni tedarikçi arıyor; bir süre talebiniz artacak.', tone: 'iyi', kind: 'rakip' });
+        if (mine) addNews(s, { title: `${r.name} iflas etti`, body: 'Müşterileri yeni adres arıyor; bir süre talebiniz artacak.', tone: 'iyi', kind: 'rakip' });
         return { ...r, move: null, goneUntil: s.day + 180 + Math.floor(rand(s) * 180) };
       }
       if (!r.move && chance(s, 0.045)) {
@@ -87,7 +91,7 @@ export function stepRivals(s: GameState) {
 /* ---------------------------------------------------------- Genel müdürler */
 
 export const SKILLS: Record<ManagerSkill, { name: string; icon: string; effect: (level: number) => string }> = {
-  uretim: { name: 'Üretimci', icon: 'factory', effect: (l) => `Üretim +%${2 + 2 * l}` },
+  uretim: { name: 'Üretimci', icon: 'factory', effect: (l) => `Üretim ve hizmet kapasitesi +%${2 + 2 * l}` },
   satis: { name: 'Satışçı', icon: 'handshake', effect: (l) => `İç talep +%${2 + 2 * l}` },
   finans: { name: 'Maliyetçi', icon: 'calculator', effect: (l) => `Hammadde gideri −%${2 + 2 * l}` },
 };
@@ -111,7 +115,7 @@ export function managerCandidates(s: GameState, f: Firm): Manager[] {
 /** Yetkili müdür iki haftada bir fiyat, kadro ve reklamı küçük adımlarla düzeltir (f taslaktır) */
 export function managerWork(s: GameState, f: Firm) {
   if (!f.manager?.auto || f.closedDays > 0) return;
-  const calm = { ...f, boost: null };
+  const calm = { ...f, boost: null, campaign: null };
   // Tüm makul bileşimlere bakar, en iyisine doğru birer adım atar
   let best = -Infinity;
   let goal = { price: f.price, staffing: f.staffing };

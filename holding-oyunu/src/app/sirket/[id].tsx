@@ -60,6 +60,12 @@ export default function FirmScreen() {
           </View>
         </View>
 
+        <Row style={{ gap: 8 }}>
+          <TutorialTarget id="iceri-gir" style={{ flex: 1 }}><Btn label={`İçeri gir: ${S.shop}`} icon="door-open" onPress={() => router.push(`/icerisi/${f.id}`)} /></TutorialTarget>
+          <Btn label={f.stage >= 1 ? S.plant : 'Üretim yeri'} icon={f.stage >= 1 ? 'factory' : 'lock'} kind="plain" disabled={f.stage < 1} style={{ flex: 1 }} onPress={() => router.push(`/icerisi/${f.id}?yer=uretim`)} />
+        </Row>
+        <Btn label="Günlük satış raporu ve öneriler" icon="chart-bar" kind="plain" onPress={() => router.push(`/rapor?id=${f.id}`)} />
+
         <Section title="Aylık tahmin" aside="Bugünkü kararlarla">
           <Card style={{ gap: 6 }}>
             <Line label={`Ciro · ${num(m.sold)} ${S.unit}`} value={tl(m.revenue)} strong />
@@ -115,7 +121,7 @@ export default function FirmScreen() {
         {next ? (
           <Section title={`Sıradaki aşama: ${S.stages[f.stage + 1]}`}>
             <Card>
-              <T>Kapasite yaklaşık {num(next.mult / STAGES[f.stage].mult, 0)} katına çıkar, kadro ve gider de büyür.{f.stage + 1 === EXPORT_STAGE ? ' İhracat kapısı açılır.' : ''}{f.stage + 1 === IPO_STAGE ? ' Halka arz hakkı gelir.' : ''}</T>
+              <T>Kapasite yaklaşık {num(next.mult / STAGES[f.stage].mult, 0)} katına çıkar, kadro ve gider de büyür.{f.stage + 1 === EXPORT_STAGE ? ' Dünyaya açılırsın.' : ''}{f.stage + 1 === IPO_STAGE ? ' Halka arz hakkı gelir.' : ''}</T>
               <Check ok={f.quality >= next.minQuality} text={`Kalite en az ${next.minQuality} (şu an ${num(Math.floor(f.quality * 10) / 10, 1)})`} />
               <Check ok={s.cash >= growCost} text={`Kasada ${tl(growCost)}`} />
               <Btn label={`${tl(growCost)} yatır ve büyü`} icon="arrow-up-bold" disabled={s.cash < growCost || f.quality < next.minQuality} onPress={() => act((g) => growFirm(g, f.id))} />
@@ -142,12 +148,12 @@ export default function FirmScreen() {
           </Card>
         </Section>
 
-        <Section title="İhracat" aside={f.stage >= EXPORT_STAGE ? `Kur ₺${num(s.macro.fx, 2)}` : undefined}>
+        <Section title={S.abroad.label} aside={f.stage >= EXPORT_STAGE ? `Kur ₺${num(s.macro.fx, 2)}` : undefined}>
           <Card>
             {f.stage < EXPORT_STAGE ? (
               <Row style={{ gap: 10 }}>
                 <Sym name="lock" color={C.muted} />
-                <T style={{ flex: 1 }}>Fabrika kurunca açılır. İhracat dövizle ödenir: lira değer kaybettiğinde kazancınız artar.</T>
+                <T style={{ flex: 1 }}>“{S.stages[EXPORT_STAGE]}” aşamasında açılır. Yurt dışı geliri dövizledir: lira değer kaybettiğinde kazancınız artar.</T>
               </Row>
             ) : COUNTRY_IDS.map((c) => {
               const K = COUNTRIES[c];

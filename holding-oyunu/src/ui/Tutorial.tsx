@@ -1,4 +1,4 @@
-import { usePathname } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import { createContext, use, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { cancelAnimation, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -16,6 +16,8 @@ import { C } from './theme';
 
 /** Şu an vurgulanan öğenin kimliği */
 const useTarget = create<{ id: string | null }>(() => ({ id: null }));
+/** Yönlendirme yalnız adım değişince çalışsın; bulunulan ekran etkiyi yeniden tetiklemesin */
+const usePathNow = create<{ path: string }>(() => ({ path: '/' }));
 const TAB_PATHS = ['/', '/piyasa', '/banka', '/haberler', '/zirve'];
 
 /* ------------------------------------------------------------ Kaydırma */
@@ -105,6 +107,7 @@ function Ring({ radius, inset }: { radius: number; inset: number }) {
 export function Tutorial() {
   const path = usePathname();
   const game = useGame((s) => s.game);
+  useEffect(() => usePathNow.setState({ path }), [path]);
   const go = useGame((s) => s.stepTutorial);
   const { bottom } = useSafeAreaInsets();
   const index = game?.tutorial ?? null;
@@ -124,6 +127,17 @@ export function Tutorial() {
     return () => clearTimeout(t);
   }, [finished, next, go]);
 
+  // Adım başka bir ekranda geçiyorsa oyuncuyu oraya kendiliğinden götür
+  const goal = step && !busy && game ? (step.go?.(game) ?? null) : null;
+  useEffect(() => {
+    if (!goal || goal === usePathNow.getState().path) return;
+    const t = setTimeout(() => {
+      if (TAB_PATHS.includes(goal)) router.dismissTo(goal as Href);
+      else router.navigate(goal as Href);
+    }, 650);
+    return () => clearTimeout(t);
+  }, [index, goal]);
+
   const [typing, setTyping] = useState(false);
   useEffect(() => {
     const subs = [Keyboard.addListener('keyboardDidShow', () => setTyping(true)), Keyboard.addListener('keyboardDidHide', () => setTyping(false))];
@@ -131,7 +145,7 @@ export function Tutorial() {
   }, []);
 
   if (!step || index === null || busy || typing) return null;
-  const here = step.readOn === '' || path === step.readOn;
+  const here = step.readOn === '' || path === step.readOn || (!!step.readOn && path.startsWith(`${step.readOn}/`));
   return (
     <View style={[st.dock, { bottom: bottom + (TAB_PATHS.includes(path) ? 80 : 10) }]}>
       <Animated.View key={step.id} entering={FadeInDown.duration(260)} style={st.bubble} accessibilityLiveRegion="polite">

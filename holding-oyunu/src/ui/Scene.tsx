@@ -41,7 +41,7 @@ interface Props {
 /** İşletmenin 3B, hareketli görünümü. Üretim durunca ya da hareket azaltılınca sabit kare gösterilir. */
 export const Scene = memo(function Scene({ sector, stage, name, running, exporting, gloomy }: Props) {
   const still = useReduced();
-  const { icon, stages } = SECTORS[sector];
+  const { icon, stages, service } = SECTORS[sector];
   const [live, frozen] = SCENES[sector][stage];
   return (
     <View style={st.box} accessible accessibilityRole="image" accessibilityLabel={`${name}: ${stages[stage]}${running ? '' : ', üretim durdu'}`}>
@@ -56,7 +56,7 @@ export const Scene = memo(function Scene({ sector, stage, name, running, exporti
         </View>
       ) : null}
       {running ? null : <View style={st.closed}><Text style={[st.signText, { color: '#fff' }]}>Üretim durdu</Text></View>}
-      {exporting ? <View style={st.export}><Sym name="earth" size={14} color="#fff" /><Text style={st.exportText}>İhracat</Text></View> : null}
+      {exporting ? <View style={st.export}><Sym name="earth" size={14} color="#fff" /><Text style={st.exportText}>{service ? 'Yurt dışı' : 'İhracat'}</Text></View> : null}
     </View>
   );
 });

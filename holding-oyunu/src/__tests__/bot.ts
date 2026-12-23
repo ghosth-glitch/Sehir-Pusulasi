@@ -1,6 +1,7 @@
-import { COUNTRY_IDS, SECTOR_IDS, STAGES, UPGRADE_IDS } from '@/game/data';
-import { advanceDay, answerChoice, borrow, createGame, enterCountry, growFirm, openFirm, repay, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
-import { forecastMonth, setupCost, stageUpCost, upgradeCost } from '@/game/firm';
+import { CAMPAIGN_IDS, COUNTRY_IDS, SECTOR_IDS, STAGES, UPGRADE_IDS } from '@/game/data';
+import { advanceDay, answerChoice, borrow, createGame, enterCountry, growFirm, openFirm, repay, startCampaign, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
+import { branchCost, campaignCost, forecastMonth, setupCost, stageUpCost, storeUpCost, upgradeCost } from '@/game/firm';
+import { salesTips } from '@/game/sales';
 import type { Firm, GameState, SectorId } from '@/game/types';
 import { creditLimit, loanRate } from '@/game/wealth';
 
@@ -19,7 +20,7 @@ export function playBot(seed: number, sector: SectorId, years: number, onYear?: 
     for (const marketing of [2, 3]) {
       for (const price of [0.85, 0.95, 1.05, 1.15, 1.3]) {
         for (const staffing of [0.45, 0.6, 0.8, 1]) {
-          const f = { ...cur, marketing, price, staffing, workers: Math.round(cur.workers * (staffing / cur.staffing)) };
+          const f = { ...cur, campaign: null, marketing, price, staffing, workers: Math.round(cur.workers * (staffing / cur.staffing)) };
           const p = forecastMonth(s, f).profit;
           if (p > bestProfit) {
             bestProfit = p;
@@ -52,6 +53,16 @@ export function playBot(seed: number, sector: SectorId, years: number, onYear?: 
         for (const up of ['arge', ...UPGRADE_IDS] as const) {
           if ((up === 'arge' || !next || (up === 'makine' && cur().last.demand > cur().last.capacity)) && s.cash > upgradeCost(cur(), up, s.macro.cpi) + reserve) take(upgradeFirm(s, id, up));
         }
+      }
+      // Mağaza ve şube: oyunun kendi önerisine uyar ama asıl hedefi olan büyümeyi geciktirmez
+      const goal = stageUpCost(cur(), s.macro.cpi) * 0.1;
+      for (const tip of salesTips(s, cur())) {
+        const price = tip.id === 'magaza' ? storeUpCost(cur(), s.macro.cpi) : tip.id === 'sube' ? branchCost(cur(), s.macro.cpi) : Infinity;
+        if (price < goal && price + reserve < s.cash && tip.action) take(tip.action.run(s));
+      }
+      if (cur().last.demand < cur().last.capacity * 0.75) {
+        const pick = CAMPAIGN_IDS.find((k) => k !== 'uzunmesai' && s.cash > campaignCost(cur(), k, s.macro.cpi) + reserve * 3 && !((cur().cooldowns[k] ?? 0) > s.day));
+        if (pick) take(startCampaign(s, id, pick));
       }
       for (const c of COUNTRY_IDS) if (s.cash > reserve * 4) take(enterCountry(s, id, c));
     }

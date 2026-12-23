@@ -4,15 +4,16 @@ import type { Firm, GameState } from './types';
 
 /** Şirketin şu anki en önemli meselesini tek cümleyle söyler */
 export function advice(s: GameState, f: Firm): { text: string; bad: boolean } {
-  if (f.closedDays > 0) return { text: `Üretim ${f.closedDays} gün daha kapalı. Kira ve maaş işlemeye devam ediyor.`, bad: true };
+  if (f.closedDays > 0) return { text: `${SECTORS[f.sector].service ? 'Kapılar' : 'Üretim'} ${f.closedDays} gün daha kapalı. Kira ve maaş işlemeye devam ediyor.`, bad: true };
   const { flow } = firmDay(s, f, 1, true);
-  if (f.workers < workersNeeded(f) * f.staffing * 0.85) return { text: 'Yeni işçiler işe başlıyor; üretim birkaç güne toparlanır.', bad: false };
+  const spare = SECTORS[f.sector].service ? 'Kapasite ekleyin' : 'Makine alın';
+  if (f.workers < workersNeeded(f) * f.staffing * 0.85) return { text: 'Yeni ekip işe başlıyor; tempo birkaç güne toparlanır.', bad: false };
   const next = STAGES[f.stage + 1];
   if (next && f.quality >= next.minQuality && s.cash >= stageUpCost(f, s.macro.cpi)) return { text: 'Büyümeye hazırsınız: kalite de para da yeterli.', bad: false };
   if (flow.sold < flow.demand * 0.93) {
     return f.staffing < 1
       ? { text: 'Talebe yetişemiyorsunuz. Kadroyu artırın.', bad: false }
-      : { text: 'Talep kapasiteyi aşıyor. Makine alın ya da fiyatı yükseltin.', bad: false };
+      : { text: `Talep kapasiteyi aşıyor. ${spare} ya da fiyatı yükseltin.`, bad: false };
   }
   const mat = materialIndex(s, f.sector);
   if (flow.profit < 0) {

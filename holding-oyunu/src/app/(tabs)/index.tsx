@@ -65,6 +65,10 @@ export default function Companies() {
                   </Row>
                 </View>
               </Pressable>
+              <Row style={{ gap: 8, paddingTop: 8 }}>
+                <Btn small label={`İçeri gir: ${SECTORS[f.sector].shop}`} icon="door-open" style={{ flex: 1 }} onPress={() => router.push(`/icerisi/${f.id}`)} />
+                <Btn small label="Rapor" icon="chart-bar" kind="plain" onPress={() => router.push(`/rapor?id=${f.id}`)} />
+              </Row>
             </TutorialTarget>
           );
         })}

@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DAYS_PER_MONTH, REGIMES } from '@/game/data';
@@ -14,6 +14,7 @@ import { FlyingCash } from './fx/FlyingCash';
 import { AnimatedNumber, Bounce, Pulse } from './fx/motion';
 import { Row, Sym } from './kit';
 import { C, F } from './theme';
+import { Detail, Ticker, usePanel } from './TopPanel';
 import { TutorialTarget } from './Tutorial';
 
 const SPEEDS: { v: Speed; icon: string; label: string }[] = [
@@ -31,6 +32,8 @@ export function TopBar({ back, settings = true }: { back?: string; settings?: bo
   const speed = useGame((x) => x.speed);
   const setSpeed = useGame((x) => x.setSpeed);
   const { top } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { open, toggle } = usePanel();
   const debt = s.cash < 0;
   const crisis = s.macro.regime === 'kriz';
   return (
@@ -62,6 +65,9 @@ export function TopBar({ back, settings = true }: { back?: string; settings?: bo
             <AnimatedNumber value={netWorthUsd(s)} format={usd} style={st.worth} />
             <Text numberOfLines={1} style={st.caption}>{tl(netWorth(s))}</Text>
           </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Ayrıntıyı kapat' : 'Ayrıntıyı aç'} accessibilityState={{ expanded: open }} onPress={() => { play('dokunus'); toggle(); }} style={({ pressed }) => [st.gear, pressed && { opacity: 0.6 }]}>
+            <Sym name={open ? 'chevron-up' : 'chevron-down'} size={28} color={C.sign} />
+          </Pressable>
           {settings ? (
             <Pressable accessibilityRole="button" accessibilityLabel="Ayarlar" onPress={() => { play('dokunus'); router.push('/ayarlar'); }} style={({ pressed }) => [st.gear, pressed && { opacity: 0.6 }]}>
               <Sym name="cog" size={22} color={C.onPetrol} />
@@ -69,7 +75,7 @@ export function TopBar({ back, settings = true }: { back?: string; settings?: bo
           ) : null}
         </Row>
         <Row style={{ justifyContent: 'space-between', gap: 10 }}>
-          <View style={{ flexShrink: 1 }}>
+          <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={st.date}>{date(s.day)}</Text>
             {debt ? (
               <Pulse><Text numberOfLines={1} style={[st.caption, { color: C.downOnDark }]}>Hacze {Math.max(0, DISTRESS_LIMIT - s.distressDays)} gün</Text></Pulse>
@@ -101,6 +107,8 @@ export function TopBar({ back, settings = true }: { back?: string; settings?: bo
             })}
           </Row></TutorialTarget>
         </Row>
+        <Ticker s={s} />
+        {open ? <Detail s={s} width={Math.min(592, width - 28)} /> : null}
       </View>
       {/* Ayın ilerleyişi: şerit dolunca ay kapanır, vergi ve bilanço işlenir */}
       <View style={st.month} accessible={false}>

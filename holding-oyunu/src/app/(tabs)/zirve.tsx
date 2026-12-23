@@ -22,7 +22,7 @@ export default function Summit() {
   const worth = netWorthUsd(s);
   const list = s.rich[tab];
   const rank = rankIn(list, worth);
-  const entries: Entry[] = rank === null ? list : [...list.slice(0, rank - 1), { name: s.playerName, field: s.holdingName, worth, me: true }, ...list.slice(rank - 1)].slice(0, 100);
+  const entries: Entry[] = rank === null ? list : [...list.slice(0, rank - 1), { name: s.holdingName, field: `Senin holdingin, ${s.playerName}`, worth, me: true }, ...list.slice(rank - 1)].slice(0, 100);
   const floor = list[list.length - 1].worth;
   // Kısa görünüm: ilk 10 ve oyuncunun çevresi
   const shown = entries.map((e, i) => ({ e, n: i + 1 })).filter(({ n }) => all || n <= 10 || (rank !== null && Math.abs(n - rank) <= 2));
@@ -63,7 +63,7 @@ export default function Summit() {
           <T v="label" c={C.petrol}>{all ? 'Kısalt' : 'Listenin tamamı'}</T>
         </Pressable>
       </Card>
-      <T v="small">Listedeki kişilerin tamamı hayal ürünüdür.</T>
+      <T v="small">Listedeki şirketlerin tamamı hayal ürünüdür.</T>
       <Row style={{ gap: 8 }}>
         <Btn label="İstatistikler" icon="chart-box-outline" kind="plain" style={{ flex: 1 }} onPress={() => router.push('/istatistik')} />
         <Btn label="Yaşam tarzı" icon="sail-boat" kind="plain" style={{ flex: 1 }} onPress={() => router.push('/yasam')} />

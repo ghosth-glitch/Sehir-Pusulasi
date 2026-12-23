@@ -11,6 +11,7 @@ import { useReduced } from '@/settings';
 import { useGame } from '@/store';
 import { Pop } from '@/ui/fx/motion';
 import { Btn, T } from '@/ui/kit';
+import { Slots } from '@/ui/Slots';
 import { C, F } from '@/ui/theme';
 
 const COVER = require('../../assets/kapak.webp');
@@ -41,6 +42,7 @@ function HangingSign() {
 
 export default function Start() {
   const start = useGame((s) => s.start);
+  const saved = useGame((s) => s.slots.some((x) => x !== null));
   const [player, setPlayer] = useState('');
   const [holding, setHolding] = useState('');
   const { top, bottom } = useSafeAreaInsets();
@@ -83,6 +85,7 @@ export default function Start() {
             <TextInput accessibilityLabel="Holdinginin adı" value={holding} onChangeText={setHolding} maxLength={28} placeholder={`${player.trim() || 'Patron'} Holding`} placeholderTextColor={C.muted} style={st.input} />
           </Pop>
           <Pop delay={480} style={{ marginTop: 4 }}><Btn label="İşe başla" icon="door-open" onPress={go} style={{ minHeight: 56 }} /></Pop>
+          {saved ? <View style={{ gap: 8, marginTop: 8 }}><T v="title" c={C.sign}>Kayıtların</T><Slots loadOnly /></View> : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

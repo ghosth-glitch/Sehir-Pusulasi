@@ -25,6 +25,12 @@ export default function SettingsScreen() {
     <View style={{ flex: 1 }}>
       <TopBar back="Ayarlar" settings={false} />
       <Screen>
+        <Section title="Kayıt">
+          <Card>
+            <T>Oyununu üç ayrı yuvaya kaydedip istediğin ana dönebilirsin.</T>
+            <Btn label="Kaydet ya da yükle" icon="content-save" onPress={() => router.push('/kayit')} />
+          </Card>
+        </Section>
         <Section title="Ses ve titreşim">
           <Card style={{ gap: 4 }}>
             <Toggle icon="music" label="Müzik" hint="Telefon sessizdeyken çalmaz" value={music} onChange={(v) => change({ music: v })} />
@@ -46,7 +52,7 @@ export default function SettingsScreen() {
         <Section title="Oyun">
           <Card>
             <T v="small">Oyun bu cihaza kendiliğinden kaydedilir. Uygulamadan çıkınca zaman durur.</T>
-            <ConfirmBtn label="Baştan başla" confirm={`${s.holdingName} ve tüm ilerlemen silinecek.`} onPress={reset} />
+            <ConfirmBtn label="Baştan başla" confirm={`${s.holdingName} ve otomatik kaydın silinecek. Yuvalardaki kayıtların kalır.`} onPress={reset} />
           </Card>
         </Section>
       </Screen>

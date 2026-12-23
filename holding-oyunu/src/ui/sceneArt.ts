@@ -1,11 +1,9 @@
 import type { ImageProps } from 'expo-image';
 
-import type { SectorId } from '@/game/types';
-
 type Src = ImageProps['source'];
 
 /** Sektör → aşama → [hareketli, sabit]. Görseller tools/gorsel altındaki Blender betikleriyle üretilir. */
-export const SCENES: Record<SectorId, [Src, Src][]> = {
+export const SCENES: Record<string, [Src, Src][]> = {
   gida: [
     [require('../../assets/sahne/gida-0.webp'), require('../../assets/sahne/gida-0-sabit.webp')],
     [require('../../assets/sahne/gida-1.webp'), require('../../assets/sahne/gida-1-sabit.webp')],
@@ -69,5 +67,37 @@ export const SCENES: Record<SectorId, [Src, Src][]> = {
     [require('../../assets/sahne/yapi-3.webp'), require('../../assets/sahne/yapi-3-sabit.webp')],
     [require('../../assets/sahne/yapi-4.webp'), require('../../assets/sahne/yapi-4-sabit.webp')],
     [require('../../assets/sahne/yapi-5.webp'), require('../../assets/sahne/yapi-5-sabit.webp')],
+  ],
+  lojistik: [
+    [require('../../assets/sahne/lojistik-0.webp'), require('../../assets/sahne/lojistik-0-sabit.webp')],
+    [require('../../assets/sahne/lojistik-1.webp'), require('../../assets/sahne/lojistik-1-sabit.webp')],
+    [require('../../assets/sahne/lojistik-2.webp'), require('../../assets/sahne/lojistik-2-sabit.webp')],
+    [require('../../assets/sahne/lojistik-3.webp'), require('../../assets/sahne/lojistik-3-sabit.webp')],
+    [require('../../assets/sahne/lojistik-4.webp'), require('../../assets/sahne/lojistik-4-sabit.webp')],
+    [require('../../assets/sahne/lojistik-5.webp'), require('../../assets/sahne/lojistik-5-sabit.webp')],
+  ],
+  turizm: [
+    [require('../../assets/sahne/turizm-0.webp'), require('../../assets/sahne/turizm-0-sabit.webp')],
+    [require('../../assets/sahne/turizm-1.webp'), require('../../assets/sahne/turizm-1-sabit.webp')],
+    [require('../../assets/sahne/turizm-2.webp'), require('../../assets/sahne/turizm-2-sabit.webp')],
+    [require('../../assets/sahne/turizm-3.webp'), require('../../assets/sahne/turizm-3-sabit.webp')],
+    [require('../../assets/sahne/turizm-4.webp'), require('../../assets/sahne/turizm-4-sabit.webp')],
+    [require('../../assets/sahne/turizm-5.webp'), require('../../assets/sahne/turizm-5-sabit.webp')],
+  ],
+  restoran: [
+    [require('../../assets/sahne/restoran-0.webp'), require('../../assets/sahne/restoran-0-sabit.webp')],
+    [require('../../assets/sahne/restoran-1.webp'), require('../../assets/sahne/restoran-1-sabit.webp')],
+    [require('../../assets/sahne/restoran-2.webp'), require('../../assets/sahne/restoran-2-sabit.webp')],
+    [require('../../assets/sahne/restoran-3.webp'), require('../../assets/sahne/restoran-3-sabit.webp')],
+    [require('../../assets/sahne/restoran-4.webp'), require('../../assets/sahne/restoran-4-sabit.webp')],
+    [require('../../assets/sahne/restoran-5.webp'), require('../../assets/sahne/restoran-5-sabit.webp')],
+  ],
+  yazilim: [
+    [require('../../assets/sahne/yazilim-0.webp'), require('../../assets/sahne/yazilim-0-sabit.webp')],
+    [require('../../assets/sahne/yazilim-1.webp'), require('../../assets/sahne/yazilim-1-sabit.webp')],
+    [require('../../assets/sahne/yazilim-2.webp'), require('../../assets/sahne/yazilim-2-sabit.webp')],
+    [require('../../assets/sahne/yazilim-3.webp'), require('../../assets/sahne/yazilim-3-sabit.webp')],
+    [require('../../assets/sahne/yazilim-4.webp'), require('../../assets/sahne/yazilim-4-sabit.webp')],
+    [require('../../assets/sahne/yazilim-5.webp'), require('../../assets/sahne/yazilim-5-sabit.webp')],
   ],
 };
