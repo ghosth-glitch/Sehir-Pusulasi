@@ -899,7 +899,7 @@ def restoran0():
         for j in range(3): t.kutu((.3, .02, .3), (X - 2.05 + i * .32, Y + 1.25, .32 + j * .32), mat('#FFFFFF' if (i + j) % 2 else '#F2C9A5', .3))
     t.koy(); f = Y - 1.4
     box((3.0, .5, .82), (X - .55, f + .32, 0), mat(RS, .5), .04); box((3.1, .62, .08), (X - .55, f + .3, .82), mat('#EDE6D8', .4), .02); box((3.02, .04, .1), (X - .55, f + .06, .36), mat(SIGN, .5), 0); doner(X - 1.0, f + .62, .86, 1.2); box((.9, .7, .86), (X - 1.0, f + .8, 0), mat('#C9D2D4', .3, .6), .03)
-    u = person((X - .2, f + .82, .1), '#FFFFFF', -pi / 2 + .5, skin=0, hat='#FFFFFF', apron=RS); b = box((.03, .34, .06), (0, -.02, -.34), mat('#DDE4E5', .2, .8), .005, parent=bpy.data.objects[u['arms'][0]]); bpy.data.objects[u['arms'][0]].rotation_euler[0] = 1.3
+    u = person((X - .2, f + .82, .1), '#FFFFFF', -pi / 2 + .5, skin=0, hat='#FFFFFF', apron=RS); b = box((.03, .34, .06), (0, -.02, -.34), mat('#DDE4E5', .2, .8), .005, parent=bpy.data.objects[u['arms'][0]]); bpy.data.objects[u['arms'][0]].rotation_euler[0] = -1.3
     n = len(ANIM); a0 = bpy.data.objects[u['arms'][0]]; swing(a0, .35, 2, 0, 0); person((X + .75, f + .82, .1), '#F2B632', .1, skin=2, hat=RS, apron='#FFFFFF', ph=.4)
     [cyl(.07, .02 + .05 * i, (X + .1 + i * .3, f + .25, .9), mat(['#7CC24A', '#E5432D', '#F7F3EA'][i], .6)) for i in range(3)]; [ball(.09, (X - .6 + i * .22, f + .2, .94), mat('#E8B870', .7), (1.6, .8, .7), sub=2) for i in range(3)]
     tabela('DÖNERCİ', X, f - .1, 2.42, .62, DARK); awning(X + 1.2, f + .05, 1.93, 1.9, RS, 5); box((3.6, .1, .05), (X, f + .3, h - .02), mat('#FFF1C9', emit=5), .01); doner(X - 1.25, Y + .4, h + .36, 1.0); chimney(X + 1.5, Y + .8, h + .3, .9, RS, .8)
