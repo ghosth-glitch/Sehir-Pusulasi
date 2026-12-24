@@ -41,7 +41,7 @@ export const CHOICES: Choice[] = [
     when: () => false,
     amount: () => 0,
     title: () => 'Çatı holding olma vakti',
-    body: (a) => `Üç ayrı işin oldu; her birini ayrı ayrı kovalamak zorlaşıyor. ${tl(a)} kuruluş gideriyle hepsini tek çatı altında toplayabilirsin: tek panel, toplu bakım ve ikramiye, %2 ucuz hammadde.`,
+    body: (a) => `Üç ayrı işin oldu; her birini ayrı ayrı kovalamak zorlaşıyor. ${tl(a)} kuruluş gideriyle hepsini tek çatı altında toplayabilirsin: tek panel, toplu bakım ve ikramiye, %2 ucuz satın alma.`,
     options: [
       { label: 'Çatı holdinge geç', run: (s, _f, a) => { pay(s, a); s.roof = s.day; return `${s.holdingName} artık çatı holding. Yönetim merkezi ana sayfada.`; } },
       { label: 'Şimdi değil', run: () => 'Eskisi gibi devam. İstediğinde Yönetim merkezinden geçebilirsin.' },
@@ -76,8 +76,8 @@ export const CHOICES: Choice[] = [
     amount: (s, f) => cost(f, s, 0.08),
     title: (f) => `${f.name} için büyük sipariş`,
     body: (_a, f) => (service(f)
-      ? `Kurumsal bir müşteri bir ay boyunca yüzlerce ${SECTORS[f.sector].unit} istiyor ama vade uzun, tempo ağır.`
-      : 'Zincir market bir ay boyunca yüksek adetli alım yapmak istiyor ama vade ve teslim baskısı ağır.'),
+      ? `Kurumsal bir müşteri bir ay boyunca yüksek adetli ${SECTORS[f.sector].unit} istiyor ama vade uzun, tempo ağır.`
+      : 'Büyük bir alıcı bir ay boyunca yüksek adetli alım yapmak istiyor ama vade ve teslim baskısı ağır.'),
     options: [
       { label: 'Kabul et, tam gaz çalış', run: (_s, f) => { f.boost = { mult: 1.5, days: 35 }; morale(f, -8); return 'Sipariş alındı: 35 gün talep %50 arttı, ekip yoruldu.'; } },
       { label: 'Yarısını kabul et', run: (_s, f) => { f.boost = { mult: 1.22, days: 35 }; return 'Temkinli büyüme: 35 gün talep %22 arttı.'; } },
@@ -99,11 +99,11 @@ export const CHOICES: Choice[] = [
   {
     id: 'yangin', icon: 'fire', needsFirm: true,
     amount: (s, f) => cost(f, s, 0.12),
-    title: (f) => `${f.name} tesisinde yangın`,
+    title: (f) => `${f.name}: yangın çıktı`,
     body: (a) => `Can kaybı yok. Hasarı hızla onarmak ${tl(a)} tutuyor.`,
     options: [
       { label: 'Hemen onar', run: (s, f, a) => { pay(s, a); f.closedDays = 3; return `${tl(a)} harcandı, işler 3 günde döner.`; } },
-      { label: 'Kendi imkânlarımızla', run: (s, f, a) => { pay(s, a * 0.25); f.closedDays = 18; f.up.makine = Math.max(0, f.up.makine - 1); return 'İşler 18 gün duracak; bir makine kademesi kaybedildi.'; } },
+      { label: 'Kendi imkânlarımızla', run: (s, f, a) => { pay(s, a * 0.25); f.closedDays = 18; f.up.makine = Math.max(0, f.up.makine - 1); return 'İşler 18 gün duracak; bir donanım kademesi kaybedildi.'; } },
     ],
   },
   {
@@ -170,8 +170,8 @@ export const CHOICES: Choice[] = [
   {
     id: 'mudur', icon: 'account-tie', needsFirm: true,
     amount: (s, f) => cost(f, s, 0.1),
-    title: () => 'Yetenekli işletme müdürü',
-    body: (a, f) => `Rakibin yıldız müdürü ${tl(a)} transfer ücretiyle ${f.name} ekibine katılabilir.`,
+    title: () => 'Yetenekli kalite müdürü',
+    body: (a, f) => `Rakibin yıldız kalite müdürü ${tl(a)} transfer ücretiyle ${f.name} ekibine katılabilir.`,
     options: [
       { label: 'Transfer et', run: (s, f, a) => { pay(s, a); f.up.arge = Math.min(12, f.up.arge + 1); f.quality = clamp(f.quality + 6, 0, 100); return 'Müdür geldi: Ar-Ge +1 kademe, kalite +6.'; } },
       { label: 'İçeriden terfi yap', run: (_s, f) => { morale(f, 8); return 'Ekip motive oldu: moral +8.'; } },
@@ -191,9 +191,9 @@ export const CHOICES: Choice[] = [
     id: 'tesvik', icon: 'hand-coin', needsFirm: true, when: (_s, f) => !!f && f.up.makine < 12,
     amount: (s, f) => cost(f, s, UPGRADES.makine.cost * 0.5),
     title: () => 'Yatırım teşviki',
-    body: (a) => `Kalkınma ajansı yeni makinenin yarısını karşılıyor. Sizin payınız ${tl(a)}.`,
+    body: (a) => `Kalkınma ajansı yeni donanımın yarısını karşılıyor. Sizin payınız ${tl(a)}.`,
     options: [
-      { label: 'Başvur', run: (s, f, a) => { pay(s, a); f.up.makine += 1; f.workers = Math.min(f.workers, workersNeeded(f)); return 'Makine parkı +1 kademe.'; } },
+      { label: 'Başvur', run: (s, f, a) => { pay(s, a); f.up.makine += 1; f.workers = Math.min(f.workers, workersNeeded(f)); return 'Donanım ve kapasite +1 kademe.'; } },
       { label: 'Şimdi değil', run: () => 'Teşvik başvuru süresi doldu.' },
     ],
   },
@@ -201,7 +201,7 @@ export const CHOICES: Choice[] = [
     id: 'dayanisma', icon: 'hand-heart', needsFirm: true,
     amount: (s, f) => cost(f, s, 0.03),
     title: () => 'Afet bölgesinden çağrı',
-    body: (a) => `Yardım tırı göndermek ${tl(a)} tutuyor.`,
+    body: (a) => `Yardım tırları göndermek ${tl(a)} tutuyor.`,
     options: [
       { label: 'Tırları gönder', run: (s, f, a) => { pay(s, a); brand(f, 5); morale(f, 6); return 'Yardım ulaştı. Marka +5, moral +6.'; } },
       { label: 'Bütçe yok', run: (_s, f) => { morale(f, -3); return 'Çalışanlar biraz hayal kırıklığına uğradı.'; } },
@@ -306,7 +306,7 @@ export const CHOICES: Choice[] = [
       { label: 'Stant aç', run: (s, f, a) => {
         pay(s, a);
         const open = Object.keys(f.exports) as (keyof typeof f.exports)[];
-        if (open.length === 0) { brand(f, 6); return 'İhracat pazarınız yok ama tanınırlık arttı. Marka +6.'; }
+        if (open.length === 0) { brand(f, 6); return 'Yurt dışı pazarınız yok ama tanınırlık arttı. Marka +6.'; }
         for (const c of open) f.exports[c] = Math.min(100, (f.exports[c] ?? 0) + 10);
         return 'Yeni alıcılar bulundu: açık pazarların hepsinde pay +10.';
       } },

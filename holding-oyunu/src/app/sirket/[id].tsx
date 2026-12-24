@@ -42,7 +42,7 @@ export default function FirmScreen() {
   const need = workersNeeded(f);
   const step = (key: keyof FirmTuning, by: number) => (dir: -1 | 1) => void act((g) => tuneFirm(g, f.id, { [key]: f[key] + dir * by }));
   const range = (key: keyof FirmTuning) => ({ canDown: !(boss?.auto && key !== 'wage') && f[key] > TUNING_RANGE[key][0] + 0.001, canUp: !(boss?.auto && key !== 'wage') && f[key] < TUNING_RANGE[key][1] - 0.001 });
-  const costs: [string, number][] = [['Hammadde', m.material], ['Maaşlar', m.wages], ['Enerji', m.energy], ['Kira', m.rent], ['Reklam', m.marketing], ['Nakliye ve gümrük', m.logistics], ['Müdür ve kilit ekip', m.management]];
+  const costs: [string, number][] = [[S.input, m.material], ['Maaşlar', m.wages], ['Enerji', m.energy], ['Kira', m.rent], ['Reklam', m.marketing], [S.service ? 'Yurt dışı giderleri' : 'Nakliye ve gümrük', m.logistics], ['Müdür ve kilit ekip', m.management]];
 
   return (
     <View style={{ flex: 1 }}>
@@ -64,7 +64,7 @@ export default function FirmScreen() {
 
         <Row style={{ gap: 8 }}>
           <TutorialTarget id="iceri-gir" style={{ flex: 1 }}><Btn label={`İçeri gir: ${S.shop}`} icon="door-open" onPress={() => router.push(`/icerisi/${f.id}`)} /></TutorialTarget>
-          <Btn label={f.stage >= 1 ? S.plant : 'Üretim yeri'} icon={f.stage >= 1 ? 'factory' : 'lock'} kind="plain" disabled={f.stage < 1} style={{ flex: 1 }} onPress={() => router.push(`/icerisi/${f.id}?yer=uretim`)} />
+          <Btn label={S.plant} icon={f.stage < 1 ? 'lock' : S.service ? S.icon : 'factory'} kind="plain" disabled={f.stage < 1} style={{ flex: 1 }} onPress={() => router.push(`/icerisi/${f.id}?yer=uretim`)} />
         </Row>
         <Btn label="Günlük satış raporu ve öneriler" icon="chart-bar" kind="plain" onPress={() => router.push(`/rapor?id=${f.id}`)} />
 
@@ -79,7 +79,7 @@ export default function FirmScreen() {
             ))}
             <View style={st.sum}><Line label="Vergi öncesi kâr" value={signedTl(m.profit)} strong color={tone(m.profit)} /></View>
             <T v="small">
-              Kapasite {num(m.capacity)}, talep {num(m.demand)} {S.unit}. Hammadde {signedPct(mat - 1, 0)}, sektör talebi {signedPct(demand - 1, 0)} (normale göre).
+              Kapasite {num(m.capacity)}, talep {num(m.demand)} {S.unit}. {S.input}: {signedPct(mat - 1, 0)}, sektör talebi {signedPct(demand - 1, 0)} (normale göre).
             </T>
             {f.profitHist.length > 1 ? <ProfitBars data={f.profitHist} height={56} label="Geçmiş aylık kârlar" /> : null}
           </Card>
@@ -88,12 +88,12 @@ export default function FirmScreen() {
         <Section title="Kararların">
           <Card>
             {boss?.auto ? <T v="small">Fiyat, kadro ve reklamı {boss.name} yönetiyor. Karışmak için aşağıdan yetkiyi geri alın.</T> : null}
-            <TutorialTarget id="karar-fiyat"><Stepper label="Satış fiyatı" hint={`${tl(S.price * cpi * f.price)} / ${S.unit}, piyasaya göre`} value={`%${Math.round(f.price * 100)}`} {...range('price')} onStep={step('price', 0.05)} /></TutorialTarget>
-            <Stepper label="Kadro" hint={`${num(f.workers)} işçi${f.rookies >= 1 ? `, ${num(f.rookies)} acemi` : ''}, tam kadro ${num(need)}`} value={`%${Math.round(f.staffing * 100)}`} {...range('staffing')} onStep={step('staffing', 0.05)} />
+            <TutorialTarget id="karar-fiyat"><Stepper label={S.priceName ?? 'Satış fiyatı'} hint={`${tl(S.price * cpi * f.price)} / ${S.unit}, piyasaya göre`} value={`%${Math.round(f.price * 100)}`} {...range('price')} onStep={step('price', 0.05)} /></TutorialTarget>
+            <Stepper label="Kadro" hint={`${num(f.workers)} çalışan${f.rookies >= 1 ? `, ${num(f.rookies)} acemi` : ''}, tam kadro ${num(need)}`} value={`%${Math.round(f.staffing * 100)}`} {...range('staffing')} onStep={step('staffing', 0.05)} />
             <Stepper label="Maaş" hint={`${tl(monthlyWage(f, cpi))} / kişi, piyasaya göre`} value={`%${Math.round(f.wage * 100)}`} {...range('wage')} onStep={step('wage', 0.05)} />
             <TutorialTarget id="karar-reklam"><Stepper label="Reklam" hint={m.marketing > 0 ? `Ayda ${tl(m.marketing)}` : 'Marka gücü zamanla erir'} value={MARKETING[f.marketing].label} {...range('marketing')} onStep={step('marketing', 1)} /></TutorialTarget>
             <Btn small kind="plain" icon="gift" label={bonusesLeft(s, f) > 0 ? `İkramiye ver · ${tl(bonusCost(s, f))} · yılda ${bonusesLeft(s, f)} hak` : 'Bu yılın iki ikramiyesi verildi'} disabled={bonusesLeft(s, f) <= 0 || s.cash < bonusCost(s, f)} onPress={() => act((g) => giveBonus(g, f.id))} />
-            {f.slump > 0 ? <T v="small" c={C.down}>Motivasyon düştü: üretim %12 yavaş, kendiliğinden {f.slump} günde geçer.</T> : f.cheer > 0 ? <T v="small" c={C.up}>İkramiyenin neşesi {f.cheer} gün daha sürer.</T> : null}
+            {f.slump > 0 ? <T v="small" c={C.down}>Motivasyon düştü: işler %12 yavaş, kendiliğinden {f.slump} günde geçer.</T> : f.cheer > 0 ? <T v="small" c={C.up}>İkramiyenin neşesi {f.cheer} gün daha sürer.</T> : null}
             <Row style={{ gap: 12, alignItems: 'flex-start', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
               <Meter label="Kalite" value={f.quality} color={C.petrol} mark={next?.minQuality} note={trendNote(f.quality, qualityTarget(f))} />
               <Meter label="Marka" value={f.brand} color={S.color} note={trendNote(f.brand, brandTarget(f, prestige(s)))} />
@@ -105,17 +105,17 @@ export default function FirmScreen() {
         <Section title="İşletmenin hâli">
           <Card>
             <Row style={{ gap: 12, alignItems: 'flex-start' }}>
-              <Meter label="Bakım" value={f.cond} color={f.cond < 50 ? C.down : C.petrol} note={f.cond < 40 ? 'Arıza kapıda' : f.cond < 70 ? 'Üretim yavaşladı' : 'Sorunsuz çalışıyor'} />
-              <Meter label="Ürün yeniliği" value={f.fresh} color={f.fresh < 50 ? C.down : S.color} note={f.fresh < 70 ? 'Müşteri sıkılıyor' : 'İlgi canlı'} />
+              <Meter label="Bakım" value={f.cond} color={f.cond < 50 ? C.down : C.petrol} note={f.cond < 40 ? 'Arıza kapıda' : f.cond < 70 ? 'İşler yavaşladı' : 'Sorunsuz çalışıyor'} />
+              <Meter label={S.service ? 'Hizmet yeniliği' : 'Ürün yeniliği'} value={f.fresh} color={f.fresh < 50 ? C.down : S.color} note={f.fresh < 70 ? 'Müşteri sıkılıyor' : 'İlgi canlı'} />
             </Row>
             <Row style={{ gap: 8 }}>
               <Btn small kind="plain" style={{ flex: 1 }} label={f.cond > 95 ? 'Bakım yeni' : `Bakım · ${tl(maintainCost(f, cpi))}`} disabled={f.cond > 95 || s.cash < maintainCost(f, cpi)} onPress={() => act((g) => maintainFirm(g, f.id))} />
-              <Btn small kind="plain" style={{ flex: 1 }} label={f.fresh > 95 ? 'Ürünler yeni' : `Yenile · ${tl(renewCost(f, cpi))}`} disabled={f.fresh > 95 || s.cash < renewCost(f, cpi)} onPress={() => act((g) => renewProducts(g, f.id))} />
+              <Btn small kind="plain" style={{ flex: 1 }} label={f.fresh > 95 ? S.service ? 'Hizmet yeni' : 'Ürünler yeni' : `Yenile · ${tl(renewCost(f, cpi))}`} disabled={f.fresh > 95 || s.cash < renewCost(f, cpi)} onPress={() => act((g) => renewProducts(g, f.id))} />
             </Row>
             {isStale(f) ? (
               <>
                 <T>Fiyat ve maaşların enflasyonun gerisinde: fiyat %{Math.round(f.price * 100)}, maaş %{Math.round(f.wage * 100)}.</T>
-                <Btn label="Etiketleri ve maaşları güncelle" icon="tag-edit" onPress={() => act((g) => relabel(g, f.id))} />
+                <Btn label="Fiyatları ve maaşları güncelle" icon="tag-edit" onPress={() => act((g) => relabel(g, f.id))} />
               </>
             ) : <T v="small">Enflasyon {pct(s.macro.inflation)}: etiketin ve maaşların her gün biraz geride kalır, arada güncelle.</T>}
           </Card>
@@ -186,7 +186,7 @@ export default function FirmScreen() {
               const K = COUNTRIES[c];
               const pen = f.exports[c];
               const cost = exportEntryCost(f, c, cpi);
-              const locked = f.stage < K.minStage ? `${STAGES[K.minStage].label} gerekir` : f.quality < K.minQuality ? `Kalite ${K.minQuality} ister` : null;
+              const locked = f.stage < K.minStage ? `${K.minStage + 1}. aşama gerekir` : f.quality < K.minQuality ? `Kalite ${K.minQuality} ister` : null;
               return (
                 <Row key={c} style={{ gap: 10 }}>
                   <T style={{ fontSize: 26, lineHeight: 32 }}>{K.flag}</T>
@@ -195,7 +195,7 @@ export default function FirmScreen() {
                     <T v="small">
                       {pen
                         ? `Pazar payı ${pct(pen / 100, 0)}, ayda ${tl(Math.min(1, m.sold / Math.max(1, m.demand)) * exportDemand(s, f, c) * 30 * exportUnitPrice(s, f, c))}`
-                        : `Satış fiyatı iç piyasanın ${signedPct(exportUnitPrice(s, f, c) / (S.price * cpi) - 1, 0)}, gümrük ${pct(K.tariff, 0)}`}
+                        : `Satış fiyatı iç piyasanın ${signedPct(exportUnitPrice(s, f, c) / (S.price * cpi) - 1, 0)}, ${S.service ? 'yerel vergi' : 'gümrük'} ${pct(K.tariff, 0)}`}
                     </T>
                   </View>
                   {pen ? <Sym name="check-circle" color={C.up} /> : <Btn small label={locked ?? tl(cost)} disabled={!!locked || s.cash < cost} onPress={() => act((g) => enterCountry(g, f.id, c))} style={{ minWidth: 88, maxWidth: 132 }} />}
@@ -207,7 +207,7 @@ export default function FirmScreen() {
 
         <Section title="Ortaklık">
           <Card>
-            <T>Payınız {pct(f.ownership, 0)}. {f.stage >= IPO_STAGE ? 'Halka arz nakit getirir ama kârın o kısmı artık ortakların olur. Ekonomi büyürken arz etmek daha kazançlıdır.' : `Halka arz “${STAGES[IPO_STAGE].label}” aşamasında açılır.`}</T>
+            <T>Payınız {pct(f.ownership, 0)}. {f.stage >= IPO_STAGE ? 'Halka arz nakit getirir ama kârın o kısmı artık ortakların olur. Ekonomi büyürken arz etmek daha kazançlıdır.' : `Halka arz “${S.stages[IPO_STAGE]}” aşamasında açılır.`}</T>
             {f.stage >= IPO_STAGE ? (
               <Btn label={`%${IPO_SHARE * 100} payı halka arz et`} icon="bullhorn" kind="plain" disabled={f.ownership - IPO_SHARE < MIN_OWNERSHIP} onPress={() => act((g) => goPublic(g, f.id))} />
             ) : null}

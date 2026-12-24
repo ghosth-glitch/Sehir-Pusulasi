@@ -35,7 +35,7 @@ export const TUTORIAL: TutorialStep[] = [
   { id: 'banka', title: 'Bankayla tanış', text: 'Banka sekmesine geç.', arrived: 'Kredi büyümeyi hızlandırır ama faizi her gün işler. Kural basit: faizin kârından küçük kalsın.', readOn: '/banka', go: () => '/banka', target: (p) => (p === '/banka' ? null : 'sekme-banka') },
   { id: 'haber', title: 'Haberleri izle', text: 'Haberler sekmesine geç.', arrived: 'Petrol, kur, faiz ve rakipler buradan takip edilir. Söylentilerin hepsi doğru çıkmaz.', readOn: '/haberler', go: () => '/haberler', target: (p) => (p === '/haberler' ? null : 'sekme-haberler') },
   { id: 'ay', title: 'İlk ay sonunu gör', text: 'En sağdaki düğmeyle zamanı hızlandır. Ay bitince vergi kesilir ve karnen çıkar. Beklerken dükkânının içini gez ya da ekibine göz at.', done: (s) => s.ledger.length > 0, target: () => 'hiz' },
-  { id: 'zirve', title: 'Hedefin zirve', text: 'Son olarak Zirve sekmesine geç.', arrived: 'Kalite 45 ve yeterli nakitle imalathaneye, sonra fabrikaya geç. Fabrika ihracatı açar. Zenginleşince bu listedeki şirketleri de satın alabilirsin. Gerisi sende, patron!', readOn: '/zirve', button: 'Öğreticiyi bitir', go: () => '/zirve', target: (p) => (p === '/zirve' ? null : 'sekme-zirve') },
+  { id: 'zirve', title: 'Hedefin zirve', text: 'Son olarak Zirve sekmesine geç.', arrived: 'Kalite 45 ve yeterli nakitle ikinci aşamaya, sonra üçüncüye geç. Üçüncü aşama yurt dışını açar. Zenginleşince bu listedeki şirketleri de satın alabilirsin. Gerisi sende, patron!', readOn: '/zirve', button: 'Öğreticiyi bitir', go: () => '/zirve', target: (p) => (p === '/zirve' ? null : 'sekme-zirve') },
 ];
 
 /** Oyuncu adımın istediğini yapmış ya da istenen ekrana kendisi gelmişse yeri değiştirilmez */

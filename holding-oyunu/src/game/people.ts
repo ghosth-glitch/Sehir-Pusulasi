@@ -92,9 +92,9 @@ export function stepRivals(s: GameState) {
 /* ---------------------------------------------------------- Genel müdürler */
 
 export const SKILLS: Record<ManagerSkill, { name: string; icon: string; effect: (level: number) => string }> = {
-  uretim: { name: 'Üretimci', icon: 'factory', effect: (l) => `Üretim ve hizmet kapasitesi +%${2 + 2 * l}` },
+  uretim: { name: 'Operasyoncu', icon: 'cog', effect: (l) => `Günlük kapasite +%${2 + 2 * l}` },
   satis: { name: 'Satışçı', icon: 'handshake', effect: (l) => `İç talep +%${2 + 2 * l}` },
-  finans: { name: 'Maliyetçi', icon: 'calculator', effect: (l) => `Hammadde gideri −%${2 + 2 * l}` },
+  finans: { name: 'Maliyetçi', icon: 'calculator', effect: (l) => `Girdi maliyeti −%${2 + 2 * l}` },
 };
 const BOSS_FIRST = ['Ayşegül', 'Murat', 'Zerrin', 'Hakan', 'Nihal', 'Serdar', 'Berna', 'Tolga', 'Filiz', 'Cihan', 'Sevgi', 'Onur'];
 const BOSS_LAST = ['Aksoylu', 'Yurtsever', 'Tekinalp', 'Bozdağlı', 'Işıklar', 'Korkmazer', 'Ergüven', 'Yazıcılar', 'Toprakçı', 'Gürsoylu'];

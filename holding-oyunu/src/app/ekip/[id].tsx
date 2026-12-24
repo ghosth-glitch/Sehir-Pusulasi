@@ -34,7 +34,7 @@ export default function TeamScreen() {
               <Meter label="Ustalık" value={100 - (45 * Math.min(f.rookies, f.workers)) / Math.max(1, f.workers)} color={C.petrol} note={rookies > 0 ? `${num(rookies)} acemi eğitimde` : 'Herkes işini biliyor'} />
             </Row>
             <Stepper label="Maaş" hint={`${tl(monthlyWage(f, cpi))} / kişi, piyasaya göre`} value={`%${Math.round(f.wage * 100)}`} canDown={f.wage > TUNING_RANGE.wage[0] + 0.001} canUp={f.wage < TUNING_RANGE.wage[1] - 0.001} onStep={step} />
-            <T v="small">Ayda yaklaşık {quits < 1 ? 'bir kişiden az' : `${num(quits)} kişi`} ayrılıyor. Yeni işçinin ilan ve eğitim masrafı {tl(trainCost(f, cpi))}; acemi işi birkaç haftada öğrenir.</T>
+            <T v="small">Ayda yaklaşık {quits < 1 ? 'bir kişiden az' : `${num(quits)} kişi`} ayrılıyor. Yeni çalışanın ilan ve eğitim masrafı {tl(trainCost(f, cpi))}; acemi işi birkaç haftada öğrenir.</T>
           </Card>
         </Section>
         <Section title="Kilit ekip" aside={f.team.length ? `Ayda ${tl(staffCost(f, cpi))}` : undefined}>

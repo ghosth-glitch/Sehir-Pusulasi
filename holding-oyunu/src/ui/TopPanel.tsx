@@ -7,14 +7,14 @@ import { create } from 'zustand';
 import { financeValue } from '@/game/finance';
 import { sitesValue } from '@/game/sites';
 import { groupValue } from '@/game/group';
-import { ASSETS } from '@/game/data';
+import { ASSETS, REGIMES } from '@/game/data';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
 import { rankIn } from '@/game/rich';
 import type { GameState } from '@/game/types';
-import { creditLimit, debtOf, firmsValue, investmentsValue, netWorthUsd, termsValue } from '@/game/wealth';
+import { creditLimit, debtOf, firmsValue, investmentsValue, netWorth, netWorthUsd, termsValue } from '@/game/wealth';
 import { play } from '@/sound';
 
-import { Row, Sym } from './kit';
+import { Row } from './kit';
 import { C, F } from './theme';
 
 /** Bütün üst çubuklar aynı açık/kapalı durumu paylaşır */
@@ -30,26 +30,23 @@ export function Ticker({ s }: { s: GameState }) {
   const rank = rankIn(s.rich.tr, netWorthUsd(s));
   const oil = s.assets.petrol;
   const gold = s.assets.altin;
-  const chips: { icon: string; label: string; value: string; color?: string; to?: '/rapor' | '/piyasa' | '/banka' | '/zirve' }[] = [
-    { icon: 'cash-register', label: 'Günlük satış', value: tl(s.today.revenue), to: '/rapor' },
-    { icon: 'scale-balance', label: 'Günlük kâr', value: signedTl(s.today.profit), color: toneOnDark(s.today.profit), to: '/rapor' },
-    { icon: 'account-group', label: 'Müşteri', value: num(s.today.customers), to: '/rapor' },
-    { icon: 'calendar-week', label: 'Son 7 gün', value: signedTl(week), color: toneOnDark(week), to: '/rapor' },
-    { icon: 'trophy-outline', label: 'Türkiye sırası', value: rank ? `${rank}.` : 'Liste dışı', to: '/zirve' },
-    { icon: 'currency-usd', label: 'Dolar', value: `₺${num(s.macro.fx, 2)}`, to: '/piyasa' },
-    { icon: 'gold', label: 'Altın', value: signedPct(change(gold.price, gold.hist[gold.hist.length - 8])), color: toneOnDark(change(gold.price, gold.hist[gold.hist.length - 8])), to: '/piyasa' },
-    { icon: 'barrel', label: 'Petrol', value: `$${num(oil.price, 1)}`, to: '/piyasa' },
-    { icon: 'percent', label: 'Faiz', value: pct(s.macro.rate), to: '/banka' },
+  const chips: { label: string; value: string; color?: string; to?: '/rapor' | '/piyasa' | '/banka' | '/zirve' }[] = [
+    { label: 'Satış', value: tl(s.today.revenue), to: '/rapor' },
+    { label: 'Kâr', value: signedTl(s.today.profit), color: toneOnDark(s.today.profit), to: '/rapor' },
+    { label: 'Müşteri', value: num(s.today.customers), to: '/rapor' },
+    { label: 'Son 7 gün', value: signedTl(week), color: toneOnDark(week), to: '/rapor' },
+    { label: 'Türkiye sırası', value: rank ? `${rank}.` : 'Liste dışı', to: '/zirve' },
+    { label: 'Dolar', value: `₺${num(s.macro.fx, 2)}`, to: '/piyasa' },
+    { label: 'Altın', value: signedPct(change(gold.price, gold.hist[gold.hist.length - 8])), color: toneOnDark(change(gold.price, gold.hist[gold.hist.length - 8])), to: '/piyasa' },
+    { label: 'Petrol', value: `$${num(oil.price, 1)}`, to: '/piyasa' },
+    { label: 'Faiz', value: pct(s.macro.rate), to: '/banka' },
   ];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14, paddingRight: 14 }}>
       {chips.map((c) => (
-        <Pressable key={c.label} accessibilityRole="button" accessibilityLabel={`${c.label} ${c.value}`} onPress={() => { play('dokunus'); if (c.to) router.navigate(c.to); }} style={({ pressed }) => [st.chip, pressed && { opacity: 0.7 }]}>
-          <Sym name={c.icon} size={17} color={C.sign} />
-          <View>
-            <Text style={st.chipLabel}>{c.label}</Text>
-            <Text style={[st.chipValue, c.color ? { color: c.color } : null]}>{c.value}</Text>
-          </View>
+        <Pressable key={c.label} accessibilityRole="button" accessibilityLabel={`${c.label} ${c.value}`} hitSlop={{ top: 6, bottom: 6 }} onPress={() => { play('dokunus'); if (c.to) router.navigate(c.to); }} style={({ pressed }) => [st.chip, pressed && { opacity: 0.7 }]}>
+          <Text style={st.chipLabel}>{c.label}</Text>
+          <Text style={[st.chipValue, c.color ? { color: c.color } : null]}>{c.value}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -66,7 +63,7 @@ function Spark({ data, w, h }: { data: number[]; w: number; h: number }) {
 }
 
 /** Açılır ayrıntı: servet nereden geliyor, bu ay nasıl gidiyor, ekonomi ne diyor */
-export function Detail({ s, width }: { s: GameState; width: number }) {
+export function Detail({ s, width, ticker }: { s: GameState; width: number; ticker?: boolean }) {
   const m = s.month;
   // Şirketlerin ay içi kârı ay sonunda toplanır; o güne kadar tek tek okunur
   const earned = m.profit - m.interest + s.firms.reduce((n, f) => n + f.monthProfit, 0);
@@ -83,17 +80,20 @@ export function Detail({ s, width }: { s: GameState; width: number }) {
   const workers = s.firms.reduce((n, f) => n + f.workers, 0);
   const shops = s.firms.reduce((n, f) => n + 1 + f.branches, 0);
   const cells: [string, string, string?][] = [
+    ['Net servet', tl(netWorth(s))],
+    ['Ekonomi', REGIMES[s.macro.regime].label],
     ['Bu ayki ciro', tl(m.revenue)],
     ['Bu ayki kâr', signedTl(earned), toneOnDark(earned)],
     ['Kredi borcu', tl(debtOf(s)), debtOf(s) > 0 ? C.downOnDark : undefined],
     ['Kalan kredi hakkı', tl(Math.max(0, creditLimit(s) - debtOf(s)))],
-    ['Şirket / mağaza', `${s.firms.length} / ${shops}`],
+    ['Şirket / satış yeri', `${s.firms.length} / ${shops}`],
     ['Çalışan', num(workers)],
     ['Enflasyon', pct(s.macro.inflation)],
     [ASSETS.petrol.name, `$${num(s.assets.petrol.price, 1)}`],
   ];
   return (
-    <Animated.View entering={FadeIn.duration(180)} style={{ gap: 10, paddingTop: 4 }}>
+    <Animated.View entering={FadeIn.duration(180)} style={{ gap: 10, paddingTop: 4, paddingBottom: 6 }}>
+      {ticker ? <Ticker s={s} /> : null}
       <View style={{ gap: 5 }}>
         <Row style={{ height: 10, borderRadius: 5, overflow: 'hidden' }}>{parts.map(([k, v, c]) => <View key={k} style={{ width: `${(v / total) * 100}%`, height: 10, backgroundColor: c }} />)}</Row>
         <Row style={{ flexWrap: 'wrap', columnGap: 14, rowGap: 2 }}>
@@ -114,9 +114,9 @@ export function Detail({ s, width }: { s: GameState; width: number }) {
 }
 
 const st = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 44, paddingHorizontal: 10, borderRadius: 8, backgroundColor: 'rgba(0, 0, 0, 0.24)' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 34 },
   chipLabel: { fontFamily: F.medium, fontSize: 12, lineHeight: 15, color: C.onPetrol },
-  chipValue: { fontFamily: F.head, fontSize: 17, lineHeight: 20, color: '#fff', fontVariant: ['tabular-nums'] },
+  chipValue: { fontFamily: F.head, fontSize: 16, lineHeight: 19, color: '#fff', fontVariant: ['tabular-nums'] },
   note: { fontFamily: F.medium, fontSize: 13, lineHeight: 17, color: C.onPetrol },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
   cell: { width: '50%' },

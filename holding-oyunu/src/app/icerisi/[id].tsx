@@ -3,7 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CAMPAIGNS, SECTORS, STAGES, STORE_SIZES } from '@/game/data';
+import { CAMPAIGNS, SECTORS, STORE_SIZES } from '@/game/data';
 import { closeBranch, growStore, openBranch, startCampaign } from '@/game/engine';
 import { branchCost, campaignCost, forecastMonth, maxBranches, storeUpCost } from '@/game/firm';
 import { num, pct, signedTl, tl } from '@/game/format';
@@ -36,9 +36,10 @@ export default function Inside() {
   const width = zoom ? Math.round(base * 1.7) : base;
   const day = f.days[f.days.length - 1];
   const live = speed > 0;
+  const unit = S.unit[0].toLocaleUpperCase('tr-TR') + S.unit.slice(1);
   const stats: [string, string, string?][] = shown === 'magaza'
-    ? [['Müşteri', num(day?.customers ?? 0)], ['Satılan', `${num(day?.sold ?? 0)} ${S.unit}`], ['Kaçan', num(day?.lost ?? 0), day && day.lost > day.demand * 0.05 ? C.down : undefined], ['Ciro', tl(day?.revenue ?? 0)]]
-    : [['Üretim', `${num(f.last.produced)} ${S.unit}`], ['Kapasite', num(f.last.capacity)], ['Doluluk', pct(f.last.capacity ? Math.min(1, f.last.produced / f.last.capacity) : 0, 0)], ['İşçi', num(f.workers)]];
+    ? [['Müşteri', num(day?.customers ?? 0)], [unit, num(day?.sold ?? 0)], ['Kaçan', num(day?.lost ?? 0), day && day.lost > day.demand * 0.05 ? C.down : undefined], ['Ciro', tl(day?.revenue ?? 0)]]
+    : [[unit, num(f.last.produced)], ['Kapasite', num(f.last.capacity)], ['Doluluk', pct(f.last.capacity ? Math.min(1, f.last.produced / f.last.capacity) : 0, 0)], ['Çalışan', num(f.workers)]];
   return (
     <View style={{ flex: 1 }}>
       <TopBar back={f.name} />
@@ -51,7 +52,7 @@ export default function Inside() {
               const locked = k === 'uretim' && !plant;
               return (
                 <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on, disabled: locked }} disabled={locked} onPress={() => setPlace(k)} style={[st.tab, on && { backgroundColor: C.petrol }, locked && { opacity: 0.55 }]}>
-                  <Sym name={locked ? 'lock' : k === 'magaza' ? S.icon : 'factory'} size={18} color={on ? C.sign : C.petrol} />
+                  <Sym name={locked ? 'lock' : k === 'magaza' ? 'storefront' : S.service ? S.icon : 'factory'} size={18} color={on ? C.sign : C.petrol} />
                   <T v="title" numberOfLines={1} c={on ? C.sign : C.petrol} style={{ flexShrink: 1, fontSize: 18 }}>{k === 'magaza' ? S.shop : S.plant}</T>
                 </Pressable>
               );
@@ -67,13 +68,13 @@ export default function Inside() {
           <Row style={st.stats}>
             {stats.map(([k, v, c]) => <View key={k} style={{ flex: 1 }}><T v="small">{k}</T><T v="num" c={c} numberOfLines={1} adjustsFontSizeToFit>{v}</T></View>)}
           </Row>
-          {shown === 'uretim' ? <T v="small">Bantların hızı doluluğa göre değişir. {f.stage < 2 ? 'Fabrikaya' : f.stage < 4 ? 'Sanayi grubuna' : 'Daha ileri aşamalara'} geçince üretim yeri de büyür.</T> : null}
+          {shown === 'uretim' ? <T v="small">İşin hızı doluluğa göre değişir.{f.stage < 4 ? ` “${S.stages[f.stage < 2 ? 2 : 4]}” aşamasına geçince burası da büyür.` : ''}</T> : null}
         </View>
         {shown === 'magaza' ? <Growth f={f} /> : (
-          <Section title="Üretimi büyüt">
+          <Section title={S.service ? 'Kapasiteyi büyüt' : 'Üretimi büyüt'}>
             <Card>
-              <T>{f.last.demand > f.last.capacity * 0.97 ? 'Talep kapasiteyi aşıyor: makine almak doğrudan satışa döner.' : 'Kapasite talebe yetiyor: önce müşteri çekmeye bak.'}</T>
-              <Btn label="Makine, Ar-Ge ve otomasyon" icon="cog" kind="plain" onPress={() => router.navigate(`/sirket/${f.id}`)} />
+              <T>{f.last.demand > f.last.capacity * 0.97 ? 'Talep kapasiteyi aşıyor: kapasite eklemek doğrudan satışa döner.' : 'Kapasite talebe yetiyor: önce müşteri çekmeye bak.'}</T>
+              <Btn label="Kapasite, Ar-Ge ve otomasyon" icon="cog" kind="plain" onPress={() => router.navigate(`/sirket/${f.id}`)} />
             </Card>
           </Section>
         )}
@@ -87,6 +88,7 @@ function Growth({ f }: { f: Firm }) {
   const s = useGameState();
   const act = useGame((x) => x.act);
   const { cpi } = s.macro;
+  const { shop } = SECTORS[f.sector];
   const next = STORE_SIZES[f.store + 1];
   const cost = next ? storeUpCost(f, cpi) : 0;
   const branch = branchCost(f, cpi);
@@ -101,7 +103,7 @@ function Growth({ f }: { f: Firm }) {
   const gain = next ? gainOf(growStore) : 0;
   return (
     <>
-      <Section title="Mağazayı büyüt" aside={STORE_SIZES[f.store].label}>
+      <Section title={`Büyüt: ${shop}`} aside={STORE_SIZES[f.store].label}>
         <Card>
           <Row style={{ gap: 6 }}>
             {STORE_SIZES.map((z, i) => (
@@ -117,16 +119,16 @@ function Growth({ f }: { f: Firm }) {
           {next ? (
             <>
               <T>Daha büyük yer daha çok müşteri ağırlar; kirası ve personeli de artar. Bugünkü talebe göre aylık etkisi <T v="label" c={tone(gain)}>{signedTl(gain)}</T>.</T>
-              <Btn label={s.cash >= cost ? `${next.label} mağazaya geç: ${tl(cost)}` : `${next.label} mağaza için ${tl(cost - s.cash)} eksik`} icon="store-plus" disabled={s.cash < cost} onPress={() => act((g) => growStore(g, f.id))} />
+              <Btn label={s.cash >= cost ? `${next.label} boya geç: ${tl(cost)}` : `${next.label} boy için ${tl(cost - s.cash)} eksik`} icon="store-plus" disabled={s.cash < cost} onPress={() => act((g) => growStore(g, f.id))} />
             </>
           ) : <T>En büyük boydasın. Büyümenin yolu artık şubeler.</T>}
         </Card>
       </Section>
       <Section title="Şubeler" aside={most ? `${f.branches}/${most}` : undefined}>
         <Card>
-          {f.store < 1 ? <Row style={{ gap: 10 }}><Sym name="lock" color={C.muted} /><T style={{ flex: 1 }}>Mağazan “{STORE_SIZES[1].label}” boya gelince şube açabilirsin.</T></Row> : (
+          {f.store < 1 ? <Row style={{ gap: 10 }}><Sym name="lock" color={C.muted} /><T style={{ flex: 1 }}>{shop} “{STORE_SIZES[1].label}” boya gelince şube açabilirsin.</T></Row> : (
             <>
-              <T>Her şube yeni mahalleye satış yapar. {f.branches >= most ? 'Yeni şube hakkı için mağazayı ya da aşamayı büyüt.' : 'Hepsinin kirası ve personeli ayrıdır.'}</T>
+              <T>Her şube yeni mahalleye satış yapar. {f.branches >= most ? 'Yeni şube hakkı için burayı ya da şirketin aşamasını büyüt.' : 'Hepsinin kirası ve personeli ayrıdır.'}</T>
               <Btn label={`Şube aç: ${tl(branch)}`} icon="store-marker" kind="plain" disabled={s.cash < branch || f.branches >= most} onPress={() => act((g) => openBranch(g, f.id))} />
               {f.branches > 0 ? <ConfirmBtn label="Bir şube kapat" confirm="Şubenin eşyası düşük bedelle satılır, kirası ve personeli düşer." onPress={() => act((g) => closeBranch(g, f.id))} /> : null}
             </>
@@ -150,7 +152,7 @@ function Growth({ f }: { f: Firm }) {
           })}
         </Card>
       </Section>
-      <T v="small">Sahnedeki müşteriler, günlük satışın küçük bir örneğidir. Aşaman: {STAGES[f.stage].label}.</T>
+      <T v="small">Sahnedeki müşteriler, günlük satışın küçük bir örneğidir. Aşaman: {SECTORS[f.sector].stages[f.stage]}.</T>
     </>
   );
 }

@@ -83,7 +83,7 @@ def walkers(y, half, n, seed=0):
     rnd = random.Random(seed); cols = ['#E4572E', '#2A9D8F', '#F2B632', '#5C6BC0', '#D65C94', '#F7F3EA']
     for i in range(n):
         x = -half * .8 + 1.6 * half * (i + rnd.random() * .6) / n; d = 1.1 + rnd.random() * .5
-        p = person((x, y, -.02), cols[(i + seed) % 6], pants=['#2F4858', '#6B4E3D', '#39424E'][i % 3], skin=i + seed, hair=i, walk=4, ph=rnd.random()); patrol(p, (x - d / 2, y + rnd.uniform(-.16, .16), 0), (x + d / 2, y, 0), rnd.random())
+        p = person((x, y, -.02), cols[(i + seed) % 6], pants=['#2F4858', '#6B4E3D', '#39424E'][i % 3], skin=i + seed, hair=i, walk=4, ph=rnd.random()); patrol(p, (x - d / 2, y - .08 + rnd.uniform(-.07, .07), 0), (x + d / 2, y - .08, 0), rnd.random())
 
 def awning(x, y, z, w, c, n=9):
     for i in range(n): box((w / n, .75, .05), (x + (i - (n - 1) / 2) * w / n, y - .3, z), mat(c if i % 2 == 0 else '#FFFFFF', .7), .015, (.42, 0, 0)); ball(w / n / 2, (x + (i - (n - 1) / 2) * w / n, y - .64, z - .14), mat(c if i % 2 == 0 else '#FFFFFF', .7), (1, .25, .8), sub=2)
@@ -176,17 +176,23 @@ def atolye(sec):
     chimney(2.1, Y + .9, 2.0, 1.9, c)
     box((2.2, .1, 1.5), (-1.5, f, .02), mat('#3B2F26', .8), .02); box((2.3, .14, .16), (-1.5, f - .01, 1.5), mat(c, .5), .03)
     for i in range(3): box((.66, .05, .05), (-2.2 + i * .7, f - .05, 1.35), mat('#FFE3A3', emit=3), .01)
-    belt(-2.35, 1.0, f - .62, .42, sec, 5)
+    belt(-2.35, 1.0, f - .62, .42, sec, 5); sundurma(-2.6, .75, f, c, 1.66, .86)
     window_wall(1.5, f, .7, 2.2, .8, 3, 1, lit=.6, seed=3); emblem(sec, (0, f + .1, 2.95), .8); 
     box((2.0, .1, .5), (0, f - .02, 1.98), mat(DARK, .5), .04); text('İMALATHANE', .32, (0, f - .09, 2.23), mat('#FFD25A', .6, emit=.25))
     person((-1.7, f - .15, 0), '#2A6F97', 0, hat=SIGN, ph=.1); person((-.2, f - .15, 0), '#2A6F97', 0, hat=SIGN, skin=1, ph=.5)
-    q = person((0, 0, 0), '#E4572E', hat='#FFFFFF', skin=3, walk=4); patrol(q, (1.3, f - .7, 0), (2.9, f - .5, 0))
+    q = person((0, 0, 0), '#E4572E', hat='#FFFFFF', skin=3, walk=4); patrol(q, (1.75, f - .65, 0), (3.0, f - .45, 0))
     goods(sec, 3.7, -.3, 1.05); goods(sec, 3.8, .7, 1.05); fl = forklift(load='#C99C67'); fl.location = (4.6, .9, 0); swing_move(fl, 1, .45, .0)
     tree(-4.0, .4, 1.2); tree(-4.6, 1.9, 1.4, 1, .4); tree(5.9, 2.7, 1.4, 1); tree(-3.9, 3.0, 1.2, 1); lamp(-3.3, f - .3); bush(-3.4, -.1, 1.1, flower='#F7D070')
     if sec == 'tarim': fields(-6.6, .8, 2.8, 4); greenhouse(7.5, 1.2, 2.4, 3.4)
     if sec == 'yapi': crane(-5.2, 3.4, 4.2)
 
 def swing_move(o, axis, amp, ph): bob(o, amp, 1, ph, axis)
+
+def sundurma(x0, x1, f, c, z=1.62, d=.98):
+    """Bandın üstünü örten camlı sundurma: ürün açıkta, yağmur altında kalmaz"""
+    w, X = x1 - x0, (x0 + x1) / 2; box((w, d, .05), (X, f - d / 2, z), mat('#CDEBF0', .05, alpha=.4), 0); box((w + .1, .09, .13), (X, f - d, z - .05), mat(c, .5), .02)
+    for i in range(4): x = x0 + i * w / 3; box((.06, d, .08), (x, f - d / 2, z - .02), mat('#FFFFFF', .5), .01)
+    for x in (x0, x1): cyl(.045, z, (x, f - d + .05, 0), mat('#FFFFFF', .5), seg=10)
 
 def fabrika(sec, x=0, small=False):
     c = COL[sec]; Y = 1.5; f = -.5
@@ -200,10 +206,10 @@ def fabrika(sec, x=0, small=False):
 
 def fabrika_sahne(sec):
     f = fabrika(sec); c = COL[sec]
-    belt(-3.9, -.3, f - .75, .42, sec, 6); emblem(sec, (-4.9, 1.2, 1.35), 1.15); cyl(.55, 1.35, (-4.9, 1.2, 0), mat('#D8CBB6', .8)); 
+    belt(-3.9, -.3, f - .75, .42, sec, 6); sundurma(-4.1, -.35, f, c); emblem(sec, (-4.9, 1.2, 1.35), 1.15); cyl(.55, 1.35, (-4.9, 1.2, 0), mat('#D8CBB6', .8)); 
     for i in range(3): person((-3.4 + i * 1.2, f - .3, 0), '#2A6F97', 0, hat=SIGN, skin=i, ph=i * .3)
-    a = forklift(load='#C99C67'); swing_x(a, 1.4, 1.1, f - 1.0)
-    q = person((0, 0, 0), '#E4572E', hat='#FFFFFF', skin=3, walk=4); patrol(q, (2.7, f - 1.15, 0), (4.6, f - 1.0, 0), .2)
+    a = forklift(load='#C99C67'); swing_x(a, 1.3, .7, f - .62)
+    q = person((0, 0, 0), '#E4572E', hat='#FFFFFF', skin=3, walk=4); patrol(q, (4.05, f - .75, 0), (5.35, f - .75, 0), .2)
     goods(sec, 5.0, .4, 1.1); goods(sec, 5.1, 1.5, 1.1); silo(-6.6, 2.4, 2.6, c, .6); silo(-5.4, 3.0, 2.6, c, .6)
     tree(-6.9, .4, 1.4); tree(6.6, 1.0, 1.4, ph=.4); tree(7.3, 2.8, 1.6, 1); tree(-8.2, 2.2, 1.6, 1); lamp(-5.9, f - .6); lamp(5.9, f - .6); bush(-5.8, -.2, 1.2, flower='#F4A6C6')
     extras(sec, 9.5)
@@ -221,28 +227,28 @@ def extras(sec, X):
 
 def entegre(sec):
     c = COL[sec]; f = fabrika(sec, -1.5)
-    belt(-5.4, -1.8, f - .75, .42, sec, 6)
+    belt(-5.4, -1.8, f - .75, .42, sec, 6); sundurma(-5.6, -1.85, f, c)
     h = tower(5.6, 1.9, 3.0, 2.8, 6, c, 5, body='#E9E2D3'); emblem(sec, (5.6, 1.9, h + .2), 1.35)
     for i in range(3): silo(-7.4, 1.2 + i * 1.35, 3.2, c, .6)
     cyl(.07, 1.4, (-6.8, 1.6, 2.6), mat('#B7C0C2', .3, .6), rot=(0, pi / 2, 0)); cyl(.07, 1.4, (-6.8, 2.6, 2.2), mat('#B7C0C2', .3, .6), rot=(0, pi / 2, 0))
     for i in range(4): person((-5.0 + i * 1.0, f - .3, 0), '#2A6F97', 0, hat=SIGN, skin=i, ph=i * .3)
-    a = forklift(load='#C99C67'); swing_x(a, .2, 1.1, f - 1.0); b = forklift(load='#8FB8C4'); swing_x(b, 8.6, .8, .4)
+    a = forklift(load='#C99C67'); swing_x(a, -.2, .7, f - .62); b = forklift(load='#8FB8C4'); swing_x(b, 8.75, .5, .5)
     for i in range(3): goods(sec, 8.4, 1.4 + i * .95, 1.05)
-    q = person((0, 0, 0), '#F7F3EA', walk=4, pants='#22303C'); patrol(q, (4.6, -.6, 0), (6.6, -.6, 0), .3)
-    containers(2.9, 5.6, 6); tree(3.4, -.2, 1.2); tree(7.6, -.2, 1.2, ph=.5); tree(-9.3, 1.0, 1.6); tree(-9.6, 3.2, 1.8, 1); tree(10.4, .6, 1.5, 1); tree(10.8, 3.6, 1.8, 1); lamp(-6.6, -1.1); lamp(3.0, -1.1); lamp(8.6, -1.1); extras(sec, 13)
+    q = person((0, 0, 0), '#F7F3EA', walk=4, pants='#22303C'); patrol(q, (4.3, -.6, 0), (6.2, -.6, 0), .3)
+    containers(2.9, 5.6, 6); tree(3.4, -.2, 1.2); tree(7.2, -.35, 1.1, ph=.5); tree(-9.3, 1.0, 1.6); tree(-9.6, 3.2, 1.8, 1); tree(10.9, .6, 1.5, 1); tree(10.8, 3.6, 1.8, 1); lamp(-6.6, -1.1); lamp(3.0, -1.1); lamp(8.6, -1.1); extras(sec, 13)
 
 def containers(x, y, n, h=2):
     for i in range(n): box((1.5, .66, .62), (x + (i % 3) * 1.62, y, (i // 3) * .64), mat(['#D0402F', '#2A7F9E', '#F2B632', '#3E8E5A', '#E07B39', '#5C6BC0'][i % 6], .6), .02)
 
 def grup(sec):
     c = COL[sec]; f = fabrika(sec, -5.2)
-    belt(-9.1, -5.6, f - .75, .42, sec, 6)
+    belt(-9.1, -5.6, f - .75, .42, sec, 6); sundurma(-9.3, -5.55, f, c)
     h = tower(2.4, 2.0, 3.2, 3.0, 11, c, 2, body='#234A4C'); emblem(sec, (2.4, 2.0, h + .2), 1.6); tower(5.9, 2.5, 3.2, 3.4, 6, c, 8, body='#EDE6D8'); tower(9.3, 2.1, 2.8, 2.8, 4, c, 4, body='#D8CBB6')
     box((2.4, 1.2, .12), (2.4, .1, 1.0), mat(c, .5), .04); [cyl(.05, 1.0, (2.4 + s, -.35, 0), mat('#C8D0D3', .3, .7), seg=10) for s in (-1, 1)]
     fountain(5.8, -.35)
     for i in range(4): person((-8.6 + i * 1.0, f - .3, 0), '#2A6F97', 0, hat=SIGN, skin=i, ph=i * .3)
-    a = forklift(load='#C99C67'); swing_x(a, -3.4, 1.1, f - 1.0)
-    for i, (x0, x1) in enumerate([(1.2, 3.4), (7.4, 9.6), (3.8, 4.9)]): q = person((0, 0, 0), ['#F7F3EA', '#D65C94', '#2A9D8F'][i], walk=4, pants='#22303C', skin=i); patrol(q, (x0, -.75, 0), (x1, -.75, 0), i * .3)
+    a = forklift(load='#C99C67'); swing_x(a, -3.9, .7, f - .62)
+    for i, (x0, x1) in enumerate([(1.2, 3.4), (7.4, 9.6), (3.8, 4.9)]): q = person((0, 0, 0), ['#F7F3EA', '#D65C94', '#2A9D8F'][i], walk=4, pants='#22303C', skin=i); patrol(q, (x0, -1.2 if i == 1 else -.75, 0), (x1, -1.2 if i == 1 else -.75, 0), i * .3)
     for i in range(3): silo(-11.0, 1.0 + i * 1.35, 3.4, c, .6)
     containers(-9.5, 6.6, 6); containers(-4.5, 6.8, 6)
     for x, y, k in [(-12.8, 1, 0), (-13, 3.4, 1), (11.8, .2, 0), (12.6, 2.4, 1), (12.2, 5, 1), (.2, -.2, 0), (7.7, -.2, 0), (0, 5.6, 1), (4.2, 6, 1), (8, 5.8, 1)]: tree(x, y, 1.45, k, x)
@@ -258,12 +264,12 @@ def fountain(x, y):
         anim(g)
 
 def kuresel(sec):
-    c = COL[sec]; fabrika(sec, -8.6); belt(-12.4, -9.0, -1.25, .42, sec, 6)
+    c = COL[sec]; f = fabrika(sec, -8.6); belt(-12.4, -9.0, -1.25, .42, sec, 6); sundurma(-12.6, -8.95, f, c)
     h = tower(1.6, 2.6, 3.8, 3.4, 18, c, 2, body='#1D4547'); box((2.6, 2.3, .8), (1.6, 2.6, h + .2), mat('#1D4547', .5), .08); emblem(sec, (1.6, 2.6, h + 1.0), 2.1)
     tower(-2.4, 3.2, 3.0, 3.0, 11, c, 6, body='#EDE6D8'); tower(5.6, 3.0, 3.2, 3.2, 13, c, 9, body='#C9D9DA'); tower(9.3, 2.6, 3.2, 3.2, 8, c, 12, body='#EDE6D8'); tower(12.8, 3.2, 2.6, 3.0, 5, c, 1, body='#D8CBB6'); tower(-4.6, 7.6, 3.0, 3.0, 9, c, 21, body='#C9D9DA'); tower(4.0, 8.0, 3.4, 3.0, 12, c, 23, body='#D8CBB6')
-    fountain(1.6, -.4); helipad(9.3, 2.6, 8 * .62 + .2)
-    for i in range(7): x = -4.0 + i * 2.1; q = person((0, 0, 0), ['#F7F3EA', '#D65C94', '#2A9D8F', '#F2B632', '#5C6BC0'][i % 5], walk=4, pants='#22303C', skin=i, hair=i); patrol(q, (x, -.8 + (i % 3) * .25, 0), (x + 1.6, -.8 + (i % 2) * .3, 0), i * .27)
-    for x in (-13, -5.8, -1.4, 4.6, 8, 12): lamp(x, -1.15)
+    fountain(1.6, -.05); helipad(9.3, 2.6, 8 * .62 + .2)
+    for i in range(7): x = -4.0 + i * 2.1; q = person((0, 0, 0), ['#F7F3EA', '#D65C94', '#2A9D8F', '#F2B632', '#5C6BC0'][i % 5], walk=4, pants='#22303C', skin=i, hair=i); patrol(q, (x, -1.42 + (i % 2) * .1, 0), (x + 1.6, -1.42 + (i % 2) * .1, 0), i * .27)
+    for x in (-13, -5.8, -1.4, 4.6, 8, 12): lamp(x, -1.02)
     for x, y, k in [(-14.6, 1, 0), (-15.4, 3.5, 1), (-.8, -.2, 0), (4.0, -.2, 0), (7.4, -.1, 0), (11.2, -.2, 0), (14.8, .4, 0), (15.4, 3, 1), (-4.4, .3, 0)]: tree(x, y, 1.6, k, x)
     containers(-13.2, 6.8, 6); extras(sec, 19)
 

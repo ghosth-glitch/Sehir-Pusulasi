@@ -58,7 +58,7 @@ def oto2():
 def hat(pts, st, tun=(), yak=(), uz=(), rob=(), k=(0, 1, 2), kiv=(), **kw):
     """tun: (u, boy, yükseklik, etiket, tip, baca)"""
     h = Hat(pts, st, **kw)
-    for t in tun: u, L, H, et, tip, ba = (tuple(t) + (None, 'makine', False))[:6] if len(t) > 3 else tuple(t) + (None, 'makine', False); tunel(h, u, L, H, etiket=et, tip=tip, baca=ba)
+    for t in tun: u, L, H, et, tip, ba = (tuple(t) + (None, 'makine', False))[:6] if len(t) > 3 else tuple(t) + (None, 'makine', False); durak(h, u, L, et) if kw.get('tip') == 'masa' else tunel(h, u, L, H, etiket=et, tip=tip, baca=ba)
     n = len(o.lines)
     dolu = {True: [], False: []}
     def kay(u, e, pay):
@@ -337,14 +337,14 @@ def koltuk(x, y, yon=0, c='#5B4BC4'): q = yer(x, y, yon); kb((1.5, .7, .24), (0,
 OF = (5,)
 def yaz0():
     oda('yazilim-u0', ahsap('#D9B382', '#CFA773'), '#EFEDF8', 'UYGULAMA STÜDYOSU', kolon='#5A5478', kol=2.2, bos=((1,), ()))
-    hat([(.6, 2.9), (6.0, 2.9)], [.36, .78], [(.36, .85, .5, 'KOD', 'cam'), (.78, .85, .5, 'TEST', 'cam')], (.12, .56, .95), k=OF, z=.45, c='#5B4BC4'); kanban(0, 3.2, 1.0, 2.0, 1.05); masa(1.1, 5.75); masa(3.2, 5.75); isciler((1.1, 5.05, 2, 5), (3.2, 5.05, 2, 4), (5.35, 4.5, 3, 5)); masa(6.1, 4.5, 'x'); sunucu(5.6, 5.95, 0, 2); koltuk(1.6, 1.0); kc(.3, .3, (3.1, .95, 0), '#F1E4CF'); saksi(4.1, .8, 1.2); saksi(6.1, 1.2, 1.3); saksi(6.15, 3.2, 1.); o.load = (5.7, 2.9); isle_oda()
+    hat([(.6, 2.9), (6.0, 2.9)], [.36, .78], [(.36, .85, .5, 'KOD', 'cam'), (.78, .85, .5, 'TEST', 'cam')], (.12, .56, .95), k=OF, z=.5, tip='masa', c='#5B4BC4'); kanban(0, 3.2, 1.0, 2.0, 1.05); masa(1.1, 5.75); masa(3.2, 5.75); isciler((1.1, 5.05, 2, 5), (3.2, 5.05, 2, 4), (5.35, 4.5, 3, 5)); masa(6.1, 4.5, 'x'); sunucu(5.6, 5.95, 0, 2); koltuk(1.6, 1.0); kc(.3, .3, (3.1, .95, 0), '#F1E4CF'); saksi(4.1, .8, 1.2); saksi(6.1, 1.2, 1.3); saksi(6.15, 3.2, 1.); o.load = (5.7, 2.9); isle_oda()
 def yaz1():
     oda('yazilim-u1', epoksi('#C9C6DC'), '#F1F0F9', 'YAZILIM KATI', kolon='#4C4670', bos=((1,), (1,))); kb((3.2, 2.4, .012), (6.9, 7.2, 0), '#8F86C9', 0) if 0 else None
-    hat([(.7, 5.6), (7.9, 5.6)], [.3, .76], [(.3, 1.1, .52, 'KOD', 'cam'), (.55, 1.0, .52, 'İNCELEME', 'cam'), (.76, 1.0, .52, 'TEST', 'cam')], (.1, .43, .92), k=OF, z=.45); hat([(.7, 2.7), (7.9, 2.7)], [.36, .76], [(.36, 1.1, .52, 'TASARIM', 'cam'), (.76, 1.0, .52, 'YAYIN', 'cam')], (.12, .55, .92), k=(5, 4), z=.45)
+    hat([(.7, 5.6), (7.9, 5.6)], [.3, .76], [(.3, 1.1, .52, 'KOD', 'cam'), (.55, 1.0, .52, 'İNCELEME', 'cam'), (.76, 1.0, .52, 'TEST', 'cam')], (.1, .43, .92), k=OF, z=.5, tip='masa'); hat([(.7, 2.7), (7.9, 2.7)], [.36, .76], [(.36, 1.1, .52, 'TASARIM', 'cam'), (.76, 1.0, .52, 'YAYIN', 'cam')], (.12, .55, .92), k=(5, 4), z=.5, tip='masa')
     kanban(0, 3.5, 1.0, 2.3, 1.25); [masa(1.2 + 1.9 * i, 8.4) for i in range(3)]; isciler((1.2, 7.7, 2, 5), (3.1, 7.7, 2, 4), (5.0, 7.7, 2, 5)); sunucu(7.6, 8.7, 0, 4); ekran('x', 5.7, 1.2, 1.8, 1.05, 'CANLI KULLANICI', ['#7BE0A8', '#A79BFF']); masa(9.0, 7.0, 'x'); masa(9.0, 3.6, 'x'); isciler((8.3, 7.0, 3, 5)); koltuk(1.5, 1.0); koltuk(3.7, 1.0, c='#2F8FA3'); saksi(5.2, .9, 1.3); saksi(8.9, 1.6, 1.5); saksi(8.95, 5.0, 1.2); masa(6.9, 1.0) if 0 else None; o.load = (7.6, 2.7); isle_oda()
 def yaz2():
     oda('yazilim-u2', epoksi('#CFCDE2', .15), '#F4F3FB', 'YAZILIM MERKEZİ', kolon='#403A62', kol=2.5, bos=((1, 3), (1, 2))); 
-    for i, Y in enumerate((2.9, 5.7, 8.5)): hat([(.7, Y), (10.6, Y)], [.24, .74], [(.24, 1.4, .55, ('TASARIM', 'KOD', 'YAPAY ZEKÂ')[i], 'cam'), (.5, 1.2, .55, 'İNCELEME', 'cam'), (.74, 1.2, .55, ('YAYIN', 'TEST', 'TEST')[i], 'cam')], (.09, .38, .62, .9) if i != 1 else (.09, .38, .9), k=(5, 4), z=.45)
+    for i, Y in enumerate((2.9, 5.7, 8.5)): hat([(.7, Y), (10.6, Y)], [.24, .74], [(.24, 1.4, .55, ('TASARIM', 'KOD', 'YAPAY ZEKÂ')[i], 'cam'), (.5, 1.2, .55, 'İNCELEME', 'cam'), (.74, 1.2, .55, ('YAYIN', 'TEST', 'TEST')[i], 'cam')], (.09, .38, .62, .9) if i != 1 else (.09, .38, .9), k=(5, 4), z=.5, tip='masa')
     kanban(0, 3.9, 1.1, 2.4, 1.4); [masa(1.2 + 1.9 * i, 11.3) for i in range(4)]; isciler(*[(1.2 + 1.9 * i, 10.6, 2, 5 - i % 2) for i in range(4)]); ekran(0, 8.8, 1.3, 2.0, 1.2, 'CANLI KULLANICI', ['#7BE0A8', '#A79BFF']); sunucu(10.9, 11.7, 0, 4); sunucu(12.15, 9.4, 'x', 4); kanban('x', 5.6, 1.1, 2.8, 1.4, ('FİKİR', 'GELİŞTİR', 'YAYINLA')); masa(12.0, 3.6, 'x'); masa(12.0, 1.7, 'x'); isciler((11.3, 3.6, 3, 5)); koltuk(1.5, 1.0); koltuk(3.7, 1.0, c='#2F8FA3'); koltuk(5.9, 1.0, c='#D9577A'); saksi(7.4, .9, 1.4); saksi(9.6, .9, 1.4); saksi(12.0, 7.4, 1.4); o.load = (10.3, 2.9); isle_oda()
 
 KISA = dict(otomotiv='oto', lojistik='loj', gida='gida', turizm='tur', restoran='rest', tekstil='teks', mobilya='mob', elektronik='elk', kozmetik='koz', tarim='tar', yapi='yap', yazilim='yaz')

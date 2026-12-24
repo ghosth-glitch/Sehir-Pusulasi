@@ -41,6 +41,10 @@ export interface Sector {
   shop: string;
   /** Üretimin yapıldığı yerin adı (1. aşamadan itibaren vardır) */
   plant: string;
+  /** Satılan her birim için harcanan şeyin bu sektördeki adı */
+  input: string;
+  /** Fiyat ayarının adı; yazılmazsa “Satış fiyatı” */
+  priceName?: string;
   /** Yurt dışı satışın bu sektördeki karşılığı ve ilk adımın haberi */
   abroad: { label: string; first: string };
   /** Bir birim satış için dükkâna giren kişi sayısı */
@@ -58,7 +62,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [1, 1, 1.08, 1.02, 0.98, 0.95, 0.93, 0.95, 1, 1.02, 1.02, 1.05],
     stages: ['Mahalle fırını', 'Unlu mamul imalathanesi', 'Bisküvi fabrikası', 'Entegre gıda tesisi', 'Gıda grubu', 'Küresel gıda devi'],
     risk: 'Düşük', note: 'Krizde bile satılır. Buğday fiyatını takip edin.',
-    service: false, shop: 'Fırın', plant: 'Fırın ve paketleme hattı', visitors: 5, abroad: GOODS_ABROAD,
+    service: false, input: 'Hammadde', shop: 'Fırın', plant: 'Fırın ve paketleme hattı', visitors: 5, abroad: GOODS_ABROAD,
   },
   tekstil: {
     id: 'tekstil', name: 'Tekstil', tagline: 'Terzi dükkânından dünya markasına', icon: 'tshirt-crew', color: '#B23A6B',
@@ -67,7 +71,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.88, 0.9, 1.05, 1.08, 1.05, 0.98, 0.9, 1, 1.1, 1.08, 1.02, 0.98],
     stages: ['Terzi dükkânı', 'Konfeksiyon atölyesi', 'Tekstil fabrikası', 'Entegre dokuma tesisi', 'Moda grubu', 'Küresel moda markası'],
     risk: 'Orta', note: 'Emek yoğun; ihracatta kur yükselince parlar.',
-    service: false, shop: 'Mağaza', plant: 'Dikim katı', visitors: 7, abroad: GOODS_ABROAD,
+    service: false, input: 'Hammadde', shop: 'Mağaza', plant: 'Dikim katı', visitors: 7, abroad: GOODS_ABROAD,
   },
   mobilya: {
     id: 'mobilya', name: 'Mobilya', tagline: 'Marangozhaneden mobilya zincirine', icon: 'sofa', color: '#8A5A34',
@@ -76,7 +80,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.88, 0.9, 0.98, 1.05, 1.12, 1.12, 1.08, 1.05, 1, 0.96, 0.94, 0.92],
     stages: ['Marangozhane', 'Mobilya atölyesi', 'Mobilya fabrikası', 'Entegre panel tesisi', 'Mobilya grubu', 'Küresel ev markası'],
     risk: 'Orta', note: 'Düğün sezonunda coşar, faiz artınca yavaşlar.',
-    service: false, shop: 'Teşhir salonu', plant: 'Mobilya fabrikası', visitors: 10, abroad: GOODS_ABROAD,
+    service: false, input: 'Hammadde', shop: 'Teşhir salonu', plant: 'Mobilya fabrikası', visitors: 10, abroad: GOODS_ABROAD,
   },
   elektronik: {
     id: 'elektronik', name: 'Elektronik', tagline: 'Telefon tamircisinden çip tasarımına', icon: 'cellphone', color: '#2F5FD0',
@@ -85,7 +89,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.92, 0.92, 0.95, 0.96, 0.98, 1, 1, 1.05, 1.08, 1, 1.14, 1],
     stages: ['Telefon tamircisi', 'Aksesuar atölyesi', 'Cihaz fabrikası', 'Elektronik kampüsü', 'Teknoloji grubu', 'Küresel teknoloji devi'],
     risk: 'Yüksek', note: 'İthal parça dolarla gelir. Dolar fırlarsa marj erir.',
-    service: false, shop: 'Teknoloji mağazası', plant: 'Montaj hattı', visitors: 9, abroad: GOODS_ABROAD,
+    service: false, input: 'Parça ve malzeme', shop: 'Teknoloji mağazası', plant: 'Montaj hattı', visitors: 9, abroad: GOODS_ABROAD,
   },
   otomotiv: {
     id: 'otomotiv', name: 'Otomotiv', tagline: 'Oto galeriden otomobil markasına', icon: 'car-side', color: '#C23B2E',
@@ -94,7 +98,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.9, 0.93, 1.03, 1.05, 1.05, 1.03, 1, 0.98, 1.02, 1, 1, 1.01],
     stages: ['Oto galeri', 'Modifiye ve montaj atölyesi', 'Otomobil fabrikası', 'Entegre otomobil tesisi', 'Otomotiv grubu', 'Küresel otomobil markası'],
     risk: 'Yüksek', note: 'Tutarlar araç başına size kalan paydır, aracın etiketi değil. Krizi ilk hisseden sektör budur.',
-    service: false, shop: 'Galeri', plant: 'Otomobil fabrikası', visitors: 12, abroad: { label: 'İhracat', first: 'İlk araçlar gemiye yüklendi.' },
+    service: false, input: 'Parça ve malzeme', priceName: 'Fiyat (araç başına pay)', shop: 'Galeri', plant: 'Otomobil fabrikası', visitors: 12, abroad: { label: 'İhracat', first: 'İlk araçlar gemiye yüklendi.' },
   },
   kozmetik: {
     id: 'kozmetik', name: 'Kozmetik', tagline: 'Sabun tezgâhından güzellik imparatorluğuna', icon: 'bottle-tonic', color: '#8E4FC2',
@@ -103,7 +107,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.95, 1.08, 1.04, 0.98, 1.08, 1, 0.98, 0.96, 0.98, 0.98, 1.06, 1.06],
     stages: ['Sabun tezgâhı', 'Kozmetik atölyesi', 'Kozmetik fabrikası', 'Dermokozmetik tesisi', 'Güzellik grubu', 'Küresel güzellik markası'],
     risk: 'Orta', note: 'Hammaddesi ucuz, her şey marka. Reklamsız olmaz.',
-    service: false, shop: 'Güzellik mağazası', plant: 'Dolum hattı', visitors: 6, abroad: GOODS_ABROAD,
+    service: false, input: 'Hammadde', shop: 'Güzellik mağazası', plant: 'Dolum hattı', visitors: 6, abroad: GOODS_ABROAD,
   },
   tarim: {
     id: 'tarim', name: 'Tarım', tagline: 'Bir dönüm seradan gıda ihracatına', icon: 'sprout', color: '#4B8B2B',
@@ -112,7 +116,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.88, 0.9, 0.96, 1.04, 1.1, 1.12, 1.1, 1.06, 1.02, 0.98, 0.93, 0.91],
     stages: ['Köy serası', 'Paketleme evi', 'Salça ve konserve fabrikası', 'Entegre tarım tesisi', 'Tarım grubu', 'Küresel tarım devi'],
     risk: 'Düşük', note: 'Talep sabittir; mazot ve gübre petrole bağlıdır.',
-    service: false, shop: 'Tezgâh', plant: 'Paketleme tesisi', visitors: 5, abroad: GOODS_ABROAD,
+    service: false, input: 'Hammadde', shop: 'Tezgâh', plant: 'Paketleme tesisi', visitors: 5, abroad: GOODS_ABROAD,
   },
   yapi: {
     id: 'yapi', name: 'Yapı malzemesi', tagline: 'Nalburdan çimento devine', icon: 'wall', color: '#5F6B73',
@@ -121,16 +125,16 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.8, 0.84, 0.98, 1.08, 1.12, 1.14, 1.12, 1.1, 1.08, 1.02, 0.9, 0.82],
     stages: ['Nalbur', 'Parke taşı atölyesi', 'Seramik fabrikası', 'Çimento tesisi', 'Yapı grubu', 'Küresel yapı devi'],
     risk: 'Yüksek', note: 'İnşaat patlarsa uçar, faiz artarsa çakılır.',
-    service: false, shop: 'Satış salonu', plant: 'Pres ve fırın hattı', visitors: 7, abroad: GOODS_ABROAD,
+    service: false, input: 'Hammadde', shop: 'Satış salonu', plant: 'Pres ve fırın hattı', visitors: 7, abroad: GOODS_ABROAD,
   },
   lojistik: {
     id: 'lojistik', name: 'Taşımacılık', tagline: 'Kurye motosikletinden küresel kargo ağına', icon: 'truck-fast', color: '#1F7A8C',
-    unit: 'sefer', price: 750, cap: 20, workers: 3, wage: 1, material: 0.41, energy: 0.02,
+    unit: 'teslimat', price: 750, cap: 20, workers: 3, wage: 1, material: 0.41, energy: 0.02,
     mix: { petrol: 0.65, usd: 0.1 }, elasticity: 2.0, cyclical: 0.85,
     season: [0.9, 0.92, 0.97, 0.98, 1, 1, 0.98, 0.98, 1.03, 1.03, 1.13, 1.08],
     stages: ['Kurye bürosu', 'Kamyon garajı', 'Kamyon filosu', 'Aktarma merkezi', 'Hava kargo grubu', 'Küresel lojistik ağı'],
     risk: 'Orta', note: 'En büyük gideriniz mazot. Petrol haberini herkesten önce okuyun.',
-    service: true, shop: 'Garaj', plant: 'Aktarma merkezi', visitors: 3, abroad: { label: 'Yurt dışı hat', first: 'İlk uluslararası sefer yola çıktı.' },
+    service: true, input: 'Yakıt ve yol', shop: 'Garaj', plant: 'Aktarma merkezi', visitors: 3, abroad: { label: 'Yurt dışı hat', first: 'İlk uluslararası sefer yola çıktı.' },
   },
   turizm: {
     id: 'turizm', name: 'Turizm', tagline: 'Aile pansiyonundan otel zincirine', icon: 'bed', color: '#D9577A',
@@ -139,7 +143,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.68, 0.7, 0.8, 0.95, 1.1, 1.28, 1.42, 1.42, 1.18, 0.95, 0.74, 0.78],
     stages: ['Aile pansiyonu', 'Butik otel', 'Şehir oteli', 'Tatil köyü', 'Otel zinciri', 'Küresel otel markası'],
     risk: 'Orta', note: 'Yazın kazanır, kışın idare eder. Kadro ve fiyatı mevsime göre ayarlayın.',
-    service: true, shop: 'Resepsiyon', plant: 'Oda katı', visitors: 4, abroad: { label: 'Yurt dışı otel', first: 'Kapıda ilk yabancı misafirler karşılandı.' },
+    service: true, input: 'Oda ve kahvaltı', shop: 'Resepsiyon', plant: 'Oda katı', visitors: 4, abroad: { label: 'Yurt dışı otel', first: 'Kapıda ilk yabancı misafirler karşılandı.' },
   },
   restoran: {
     id: 'restoran', name: 'Restoran', tagline: 'Köşe dönercisinden dünya zincirine', icon: 'silverware-fork-knife', color: '#B5541C',
@@ -148,7 +152,7 @@ export const SECTORS: Record<SectorId, Sector> = {
     season: [0.92, 0.95, 0.94, 0.98, 1.04, 1.06, 1.06, 1.06, 1.02, 1, 0.97, 1],
     stages: ['Köşe dönercisi', 'Lokanta', 'Restoran zinciri', 'Merkez mutfaklı zincir', 'Yeme içme grubu', 'Küresel restoran markası'],
     risk: 'Orta', note: 'Boş masa geri gelmez. Lezzet ve güler yüz reklamdan önce gelir.',
-    service: true, shop: 'Salon', plant: 'Merkez mutfak', visitors: 3.2, abroad: { label: 'Yurt dışı şube', first: 'İlk yurt dışı şubesi servise başladı.' },
+    service: true, input: 'Mutfak malzemesi', shop: 'Salon', plant: 'Merkez mutfak', visitors: 3.2, abroad: { label: 'Yurt dışı şube', first: 'İlk yurt dışı şubesi servise başladı.' },
   },
   yazilim: {
     id: 'yazilim', name: 'Yazılım', tagline: 'Garaj girişiminden yazılım devine', icon: 'laptop', color: '#5B4BC4',
@@ -156,8 +160,8 @@ export const SECTORS: Record<SectorId, Sector> = {
     mix: { usd: 0.7 }, elasticity: 2.3, cyclical: 0.7,
     season: [1.05, 1, 1.02, 0.98, 0.97, 0.95, 0.92, 0.93, 1.03, 1.03, 1.05, 1.07],
     stages: ['Garaj girişimi', 'Uygulama stüdyosu', 'Yazılım evi', 'Bulut ve veri merkezi', 'Teknoloji holdingi', 'Küresel yazılım devi'],
-    risk: 'Yüksek', note: 'Sermayeniz ekibinizdir: maaş yüksek, hammadde az. Sunucu faturası dolarla gelir.',
-    service: true, shop: 'Ofis', plant: 'Yazılım katı', visitors: 6, abroad: { label: 'Yurt dışı abonelik', first: 'Yurt dışından ilk abonelikler geldi.' },
+    risk: 'Yüksek', note: 'Sermayeniz ekibinizdir: maaş yüksek, diğer giderler az. Sunucu faturası dolarla gelir.',
+    service: true, input: 'Sunucu kirası', shop: 'Ofis', plant: 'Yazılım katı', visitors: 6, abroad: { label: 'Yurt dışı abonelik', first: 'Yurt dışından ilk abonelikler geldi.' },
   },
 };
 export const SECTOR_IDS = Object.keys(SECTORS) as SectorId[];
@@ -206,10 +210,10 @@ export interface StoreSize {
   cost: number;
 }
 export const STORE_SIZES: StoreSize[] = [
-  { label: 'Küçük', desc: 'Tek vitrin, tanıdık yüzler.', demand: 1, rent: 0, staff: 0, cost: 0 },
-  { label: 'Orta', desc: 'İkinci vitrin ve düzenli teşhir. Şube açmanın ilk şartı.', demand: 1.12, rent: 0.012, staff: 0.06, cost: 0.24 },
+  { label: 'Küçük', desc: 'Küçük ama sıcak, tanıdık yüzler.', demand: 1, rent: 0, staff: 0, cost: 0 },
+  { label: 'Orta', desc: 'Daha ferah ve düzenli. Şube açmanın ilk şartı.', demand: 1.12, rent: 0.012, staff: 0.06, cost: 0.24 },
   { label: 'Büyük', desc: 'Geniş salon, ayrı bölümler, daha çok ziyaretçi.', demand: 1.22, rent: 0.024, staff: 0.12, cost: 0.3 },
-  { label: 'Çok büyük', desc: 'Şehrin konuştuğu amiral mağaza.', demand: 1.3, rent: 0.036, staff: 0.18, cost: 0.36 },
+  { label: 'Çok büyük', desc: 'Şehrin konuştuğu amiral adres.', demand: 1.3, rent: 0.036, staff: 0.18, cost: 0.36 },
 ];
 
 export interface Campaign {
@@ -231,16 +235,16 @@ export interface Campaign {
 }
 export const CAMPAIGNS: Record<CampaignId, Campaign> = {
   indirim: { name: 'İndirim haftası', icon: 'sale', desc: '7 gün %15 indirim. Boş kapasite varsa kasayı doldurur, yoksa kârı böler.', days: 7, cooldown: 60, cost: 0.15, demand: 1.12, price: 0.85, brand: 0, morale: 0 },
-  vitrin: { name: 'Vitrin yenileme', icon: 'storefront', desc: 'Yeni vitrin 30 gün boyunca gelen geçeni içeri çeker.', days: 30, cooldown: 120, cost: 0.8, demand: 1.1, price: 1, brand: 2, morale: 2 },
+  vitrin: { name: 'Ön cephe yenileme', icon: 'storefront', desc: 'Yenilenen giriş 30 gün boyunca gelen geçeni içeri çeker.', days: 30, cooldown: 120, cost: 0.8, demand: 1.1, price: 1, brand: 2, morale: 2 },
   influencer: { name: 'Influencer iş birliği', icon: 'cellphone-play', desc: 'Tanınan bir yüz sizi anlatır: 14 gün yoğun ilgi, kalıcı biraz marka gücü.', days: 14, cooldown: 120, cost: 0.9, demand: 1.18, price: 1, brand: 4, morale: 0 },
-  sadakat: { name: 'Sadakat kartı', icon: 'card-account-details-star', desc: '60 gün düzenli müşteriye %3 avantaj; gelen bir daha gelir.', days: 60, cooldown: 180, cost: 0.8, demand: 1.07, price: 0.97, brand: 3, morale: 0 },
-  uzunmesai: { name: 'Geç saate kadar açık', icon: 'weather-night', desc: '20 gün akşam da hizmet: masrafı az, satışı artırır ama ekibi yorar.', days: 20, cooldown: 75, cost: 0.25, demand: 1.12, price: 1, brand: 0, morale: -9 },
+  sadakat: { name: 'Sadakat programı', icon: 'card-account-details-star', desc: '60 gün düzenli müşteriye %3 avantaj; gelen bir daha gelir.', days: 60, cooldown: 180, cost: 0.8, demand: 1.07, price: 0.97, brand: 3, morale: 0 },
+  uzunmesai: { name: 'Uzun mesai', icon: 'weather-night', desc: '20 gün akşam da hizmet: masrafı az, satışı artırır ama ekibi yorar.', days: 20, cooldown: 75, cost: 0.25, demand: 1.12, price: 1, brand: 0, morale: -9 },
 };
 export const CAMPAIGN_IDS = Object.keys(CAMPAIGNS) as CampaignId[];
 
 export const UPGRADES: Record<UpgradeId, { name: string; icon: string; desc: string; cost: number }> = {
-  makine: { name: 'Makine ve donanım', icon: 'cog', desc: 'Kapasite +%18, biraz daha fazla çalışan ister', cost: 0.18 },
-  arge: { name: 'Ar-Ge ve kalite', icon: 'flask', desc: 'Kalite hedefi +5; yeni aşamaların ve ihracatın anahtarı', cost: 0.11 },
+  makine: { name: 'Donanım ve kapasite', icon: 'cog', desc: 'Kapasite +%18, biraz daha fazla çalışan ister', cost: 0.18 },
+  arge: { name: 'Ar-Ge ve kalite', icon: 'flask', desc: 'Kalite hedefi +5; yeni aşamaların ve yurt dışının anahtarı', cost: 0.11 },
   otomasyon: { name: 'Otomasyon', icon: 'robot-industrial', desc: 'Çalışan ihtiyacı −%6', cost: 0.12 },
   enerji: { name: 'Güneş enerjisi', icon: 'solar-power', desc: 'Enerji gideri −%8', cost: 0.06 },
 };

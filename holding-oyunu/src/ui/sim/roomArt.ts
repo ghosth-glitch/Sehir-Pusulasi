@@ -117,11 +117,8 @@ export const ROOM_ART: Record<string, Src | undefined> = {
   'yazilim-m1': require('../../../assets/ic/yazilim-m1.webp'),
   'yazilim-m2': require('../../../assets/ic/yazilim-m2.webp'),
   'yazilim-m3': require('../../../assets/ic/yazilim-m3.webp'),
-  'yazilim-u0-on': require('../../../assets/ic/yazilim-u0-on.webp'),
   'yazilim-u0': require('../../../assets/ic/yazilim-u0.webp'),
-  'yazilim-u1-on': require('../../../assets/ic/yazilim-u1-on.webp'),
   'yazilim-u1': require('../../../assets/ic/yazilim-u1.webp'),
-  'yazilim-u2-on': require('../../../assets/ic/yazilim-u2-on.webp'),
   'yazilim-u2': require('../../../assets/ic/yazilim-u2.webp'),
 };
 

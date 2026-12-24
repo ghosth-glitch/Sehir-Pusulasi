@@ -164,10 +164,12 @@ def nabiz(o, a=.25, k=1, ph=0.):
 def gez(a, b, i=0, ph=0., **kw):
     q = person((*a, 0), GOMLEK[i % 6], pants=['#2F4858', '#6B4E3D', '#39424E'][i % 3], skin=i, hair=i, walk=4, ph=ph, **kw); patrol(q, (*a, 0), (*b, 0), ph); return q
 
+def lamp(x, y): eski.lamp(x, y + .16)  # direk, yürüyenlerin hattının dışında kalır
+
 def yayalar(y, n, seed=0, x0=None, x1=None):
     rnd = random.Random(seed); w = K['w']; x0 = -w * .4 if x0 is None else x0; x1 = w * .4 if x1 is None else x1
     for i in range(n):
-        x = x0 + (x1 - x0) * (i + rnd.random() * .6) / n; d = 1.1 + rnd.random() * .6; gez((x, y + rnd.uniform(-.2, .2)), (x + d, y + rnd.uniform(-.2, .2)), i + seed, rnd.random())
+        x = x0 + (x1 - x0) * (i + rnd.random() * .6) / n; d = 1.1 + rnd.random() * .6; gez((x, y - .22 + rnd.uniform(-.08, .08)), (x + d, y - .22 + rnd.uniform(-.08, .08)), i + seed, rnd.random())
 
 def oturan(loc, gomlek, rot=0, i=0, yazar=False, scale=1, **kw):
     """Oturan insan; yazar: klavyede, değilse yemek/sohbet"""
@@ -485,13 +487,42 @@ def bant(a, b, n, uret, z=.42, en=.5, renk='#37464A', cap=1., tur=1):
         anim(f)
 def koli_urun(i, o): box((.32, .28, .24), (0, 0, 0), mat('#C99C67', .85), .02, parent=o); box((.07, .285, .245), (0, 0, 0), mat(RENK['lojistik'], .6), .002, parent=o)
 
-def yukle(x, y, w=1.2, h=.7, L=2.2, c='#F2B632', z0=.2):
+def yukle(x, y, w=1.2, h=.7, L=2.2, c='#F2B632', z0=.2, parent=None):
     """Yük asansörü/bantlı yükleyici (eğimli)"""
-    e = empty((x, y, z0), (0, -math.atan2(h, L), 0)); box((L, .5, .1), (L / 2, 0, 0), mat(c, .5), .02, parent=e)
+    e = empty((x, y, z0), (0, -math.atan2(h, L), 0), parent); box((L, .5, .1), (L / 2, 0, 0), mat(c, .5), .02, parent=e)
     for i in range(4):
         o = empty((0, 0, .1), parent=e); koli_urun(i, o)
         def f(t, o=o, i=i): u = (t + i) / 4 % 1; o.location[0] = .1 + (L - .2) * u; q = min(1, u * 9, (1 - u) * 9) + .001; o.scale = (q,) * 3
         anim(f)
+
+def yukle_ucak(u):
+    """Bantlı yükleyici, uçağın kanat arkasındaki açık kargo kapısına uzanır"""
+    box((.62, .06, .5), (-2.1, -.44, .72), mat('#27353A', .6), .02, parent=u); yukle(0, 0, h=.62, L=1.9, parent=empty((-2.1, -2.42, 0), (0, 0, pi / 2), u))
+
+def pist(y, x0, x1, en=4.8, no='27'):
+    """Uçak pisti (x boyunca); sağ ucu görünür: eşik çizgileri, numara, teker koyma işaretleri, ışıklar, sarı oklu emniyet payı"""
+    b = mat('#FFFFFF', .8); sari = mat('#F2B632', .7); L = x1 - x0; box((L + 2.6, en + .9, .05), ((x0 + x1) / 2 + 1.3, y, -.135), mat('#8D979A', .95), 0); box((L, en, .06), ((x0 + x1) / 2, y, -.13), mat('#39444A', .95), 0); t = Toplu(); z = -.068; h = en / 2
+    for s in (-1, 1): t.kutu((L, .16, .01), ((x0 + x1) / 2, y + s * (h - .28), z), b)
+    i = x1 - 5.4
+    while i > x0: t.kutu((2.0, .2, .01), (i - 1.0, y, z), b); i -= 3.4
+    for s in (-1, 1):
+        for j in range(4): t.kutu((1.8, .27, .01), (x1 - 1.35, y + s * (.36 + j * (h - .9) / 3.6), z), b)
+        for j in range(3): t.kutu((1.3, .16, .01), (x1 - 6.4, y + s * (.7 + j * .34), z), b)
+        t.kutu((2.0, .5, .01), (x1 - 10.4, y + s * 1.05, z), b)
+        for j in range(2): t.kutu((1.9, .2, .01), (x1 + .75 + j * 1.0, y + s * .72, -.083), sari, s * .75)
+    t.kutu((.2, en - .4, .01), (x1 - .15, y, z), b)
+    for j in range(int(L / 1.6)):
+        for s in (-1, 1): t.kutu((.15, .15, .13), (x1 - .4 - j * 1.6, y + s * (h + .2), -.12), mat('#FFF3C4', emit=3))
+    for j in range(9): t.kutu((.13, .13, .12), (x1 + .16, y + (j - 4) * (en - .3) / 8, -.12), mat('#4BE08A' if j % 2 else '#FF5A4A', emit=3))
+    for j in range(4): t.kutu((.24, .2, .24), (x1 - 9.6, y + h + .75 + j * .36, -.12), mat('#FFFFFF' if j < 2 else '#FF5A4A', emit=2.5))
+    t.koy(); text(no, 1.75, (x1 - 3.55, y, -.062), b, (0, 0, pi / 2), .004); YASAK.append((x0, x1 + 9, y - h - 2.2, y + h + 1.6))
+
+def taksiyolu(x, y0, y1, en=2.3, ust=True):
+    """Aprondan piste bağlantı: sarı orta çizgi, pist önünde bekleme çizgileri, mavi ışıklar; ust: pist yukarıda"""
+    sari = mat('#F2B632', .7); box((en, y1 - y0 + .3, .05), (x, (y0 + y1) / 2, -.112), mat('#69747A', .95), 0); t = Toplu(); z = -.06; t.kutu((.12, y1 - y0, .01), (x, (y0 + y1) / 2, z), sari); q = y1 - .35 if ust else y0 + .35; k = -1 if ust else 1
+    for j in range(2): t.kutu((en - .1, .07, .01), (x, q + k * j * .16, z), sari); [t.kutu((.24, .07, .01), (x - en / 2 + .22 + i * .37, q + k * (.36 + j * .16), z), sari) for i in range(6)]
+    for s in (-1, 1): [t.kutu((.13, .13, .13), (x + s * (en / 2 + .12), y0 + .2 + i * .8, -.12), mat('#4AA8FF', emit=3)) for i in range(int((y1 - y0) / .8) + 1)]
+    t.koy()
 
 def tonoz(x, y, z, w, d, c, n=10, h=None):
     """Beşik çatı"""
@@ -537,18 +568,18 @@ def lojistik1():
 def lojistik2():
     """Tır filosu: rampaya yanaşmış dorseler, bariyer, güvenlik (sağdan bakış)"""
     kadraj(20, (.2, .3, 1.3), sag=True); cim(); y = -5.0; yol(y); avlu(0, .9, 17.5, 8.4, '#8E979A', None); W = 12.5; X = -.9; Y = 4.0
-    box((W, 3.6, 2.7), (X, Y, 0), mat('#EFEAE0', .7), .05); box((W + .16, 3.76, .5), (X, Y, 2.35), mat(LJ, .5), .04); box((W - .2, 3.4, .08), (X, Y, 2.82), mat('#C9CFCD', .8), .02); box((W, .9, .5), (X, Y - 2.2, 0), mat('#A7ABA6', .9), .03)
-    t = Toplu(); [t.kutu((.06, .92, .02), (X - W / 2 + .3 + i * .5, Y - 2.2, .5), mat(SIGN, .6)) for i in range(int(W * 2))]; t.koy()
+    box((W, 3.6, 2.7), (X, Y, 0), mat('#EFEAE0', .7), .05); box((W + .16, 3.76, .5), (X, Y, 2.35), mat(LJ, .5), .04); box((W - .2, 3.4, .08), (X, Y, 2.82), mat('#C9CFCD', .8), .02); box((W - 2.2, .9, .5), (X - 1.1, Y - 2.2, 0), mat('#A7ABA6', .9), .03)
+    t = Toplu(); [t.kutu((.06, .92, .02), (X - W / 2 + .3 + i * .5, Y - 2.2, .5), mat(SIGN, .6)) for i in range(int(W * 2 - 4.6))]; t.koy()
     for i in range(6):
-        x = X - 5.1 + i * 2.04; kapi(x, Y - 1.8, 1.25, 1.15, '#2C3638', .5); text(str(i + 1), .32, (x, Y - 1.88, 1.95), mat(DARK, .6))
+        x = X - 5.1 + i * 2.04; kapi(x, Y - 1.8, *((1.55, 1.7, SIGN) if i == 5 else (1.25, 1.15, '#2C3638', .5))); text('ÇIKIŞ' if i == 5 else str(i + 1), .32, (x, Y - 1.88, 2.1 if i == 5 else 1.95), mat(DARK, .6))
         if i in (0, 1, 3): o = tir([LJ, '#F2B632', LJ, '#E4572E'][i % 4], ['#FBFBF7', '#0D3F3D', '#FBFBF7', '#F2EDE2'][i % 4]); o.location = (x, -.75, -.04); o.rotation_euler[2] = -pi / 2; bob(o, .012, 4, i * .3)
     for i in range(7): box((.07, 4.4, .01), (X - 6.1 + i * 2.04, -.75, -.04), mat('#FFFFFF', .8), 0)
     for i, x in enumerate((X - 3.06, X + .4)): a = forklift(load=['#C99C67', '#8FB8C4'][i]); a.location = (x, Y - 2.2, .5); a.scale = (.8,) * 3; eski.bob(a, .8, 1, i * .4, 0) if hasattr(eski, 'bob') else bob(a, .8, 1, i * .4, 0)
     kervan(tirla(LJ), 2, ((X + 5.1, 3.9), (X + 5.1, y + .65), (dis(y + .65, -1, pay=3.5), y + .65)), r=1.9, z=-.05, dingil=1.2)
     tabela('TIR FİLOSU', X, Y - 1.95, 2.95, .72); amblem('lojistik', (X + 4.6, Y, 2.9), 1.25); [klima(X - 5 + i * 1.5, Y + .6, 2.85) for i in range(3)]
-    box((1.3, 1.2, 1.5), (8.0, -.9, 0), mat('#FFFFFF', .6), .05); box((1.5, 1.4, .14), (8.0, -.9, 1.5), mat(LJ, .5), .04); box((1.1, .06, .6), (8.0, -1.5, .7), mat('#7FB4C3', .1), .01); box((.06, .9, .6), (8.65, -.9, .7), mat('#7FB4C3', .1), .01); bariyer(5.5, -3.2, 2.4, -1, .25); person((7.0, -1.9, 0), '#2F4858', .3, hat='#2F4858', wave=True)
-    istif(6.3, 2.7, 2, 3, 2, 4); tasiyan((-8.2, -2.4), (-6.4, -2.4), 0, .2, hat=SIGN); tasiyan((-.9, -2.2), (-2.6, -2.4), 1, .6, hat=SIGN); lamp(-8.2, -3.1); lamp(2.4, -3.1)
-    trafik(y, sag=[tirla('#E4572E', '#F2EDE2'), lambda k: oto('#E9EDEE', 'sedan', k=k)], n=2, ph=.7); cevre(5, 16, seed=5, arka=8.2)
+    box((1.3, 1.2, 1.5), (8.0, -.9, 0), mat('#FFFFFF', .6), .05); box((1.5, 1.4, .14), (8.0, -.9, 1.5), mat(LJ, .5), .04); box((1.1, .06, .6), (8.0, -1.5, .7), mat('#7FB4C3', .1), .01); box((.06, .9, .6), (8.65, -.9, .7), mat('#7FB4C3', .1), .01); bariyer(5.5, -3.2, 2.4, -1, .7); person((7.0, -1.9, 0), '#2F4858', .3, hat='#2F4858', wave=True)
+    istif(6.3, 2.7, 2, 3, 2, 4); tasiyan((-8.3, -2.2), (-7.0, -2.2), 0, .2, hat=SIGN); tasiyan((-.9, -2.2), (-2.6, -2.4), 1, .6, hat=SIGN); lamp(-8.2, -3.1); lamp(2.4, -3.1)
+    trafik(y, sag=[lambda k: oto('#E9EDEE', 'sedan', k=k)], sol=[], n=2, ph=.0); cevre(5, 16, seed=5, arka=8.2)
 
 def vinc_kopru(x, y, w, h, ph=0., c='#F2B632', L=3., derin=1.6):
     """Konteyner köprü vinci; araba boyunca gidip gelir, yükü indirip kaldırır"""
@@ -574,6 +605,7 @@ def lojistik3():
     istif(3.0, 2.2, 4, 1, 3, 3); istif(3.0, 4.4, 5, 2, 3, 4); vinc_kopru(5.6, 1.0, 6.4, 3.7, .1); o = truck(LJ, '#D0402F'); o.location = (4.2, -.4, 0); o = tir(LJ, '#2A7F9E'); o.location = (7.2, -.75, -.04); istif(9.6, .2, 1, 4, 2, 9)
     # kontrol kulesi
     cyl(.55, 4.2, (1.55, 4.7, 0), mat('#EDE6D8', .7), r2=.42); cyl(.95, .8, (1.55, 4.7, 4.1), mat('#22343B', .08), r2=1.1, seg=10, bevel=.02); cyl(1.2, .16, (1.55, 4.7, 4.9), mat(LJ, .5), seg=10); radar(1.55, 4.7, 5.05, .8)
+    [box((30, 1.9, .1), (.6 + s * 26.4, -1.95, -.14), mat('#B9BDB8', .9), .01) for s in (-1, 1)]; YASAK.extend(((11, 60, -3.4, -.6), (-60, -10, -3.4, -.6)))
     kervan(kamyon(LJ), 3, ((-13, -1.9), (10.6, -1.9), (10.6, y - .65), (dis(y - .65, 1), y - .65)) if 0 else ((dis(-1.95, -1, pay=2.5), -1.95), (dis(-1.95, 1, pay=2.5), -1.95)), z=-.04)
     a = forklift(load='#C99C67'); eski.swing_x(a, .7, 1.1, -2.85); a = forklift(load='#8FB8C4'); eski.swing_x(a, -7.6, 1.0, -2.75)
     trafik(y, sag=[tirla(LJ), tirla(SIGN, '#0D3F3D')], sol=[lambda k: kamyonet(LJ, k), tirla('#E4572E', '#F2EDE2')], n=2); [lamp(x, -3.0) for x in (-9.6, -2.6, 3.4, 9.0)]; cevre(6, 18, seed=2, arka=8.0)
@@ -587,26 +619,21 @@ def ruzgar_tulumu(x, y):
 
 def lojistik4():
     """Hava kargo: önde pist ve kalkan uçak, apronda yüklenen uçak"""
-    kadraj(30, (.4, .4, 2.3)); cim(); y = -6.2; b = 60; box((b * 2, 4.0, .06), (0, y, -.13), mat('#4A565C', .95), 0); t = Toplu()
-    for i in range(-30, 30): t.kutu((1.1, .14, .01), (i * 2.0, y, -.068), mat('#FFFFFF', .8))
-    for s in (-1, 1): t.kutu((b * 2, .1, .01), (0, y + s * 1.8, -.068), mat('#FFFFFF', .8))
-    for i in range(-24, 25):
-        for s in (-1, 1): t.kutu((.14, .14, .12), (i * 1.6, y + s * 2.15, -.12), mat('#FFE08A' if i % 2 else '#7FD8FF', emit=3))
-    t.koy(); YASAK.append((-60, 60, y - 2.6, y + 2.6)); avlu(.5, 1.6, 27, 10.6, '#B4BABA', '#A2A9A9', 2.6)
+    kadraj(31, (.4, -.3, 2.3)); cim(); y = -8.4; pist(y, -60, 9.6); taksiyolu(4.6, -6.0, -3.7, ust=False); avlu(.5, 1.6, 27, 10.6, '#B4BABA', '#A2A9A9', 2.6)
     # kargo binası
     X = -6.2; box((9.6, 4.2, 3.2), (X, 5.6, 0), mat('#EFEAE0', .7), .05); [tonoz(X - 3.2 + i * 3.2, 5.6, 3.2, 3.2, 4.3, LJ, h=.8) for i in range(3)]; [kapi(X - 3.2 + i * 3.2, 3.5, 2.4, 2.3, SIGN) for i in range(3)]; tabela('HAVA KARGO', X, 3.25, 2.55, .8, w=5.0); YASAK.append((X - 5.5, X + 5.5, 3, 8.4))
     kontrol_kulesi(1.0, 6.4, 5.2, LJ)
     bina(6.4, 6.6, 5.4, 2.6, 5, LJ, '#E9E2D3', cols=8, seed=3); amblem('lojistik', (6.4, 6.6, 3.3), 1.6); tabela('KARGO TERMİNALİ', 6.4, 5.1, 3.35, .5) if 0 else None
-    u = ucak(LJ, 1.15, yolcu_=False); u.location = (-6.8, .0, 0); u.rotation_euler[2] = -.35; yukle(-9.3, -2.5, h=1.0, L=2.4); o = kamyonet(LJ); o.location = (-10.6, -2.55, 0)
+    u = ucak(LJ, 1.15, yolcu_=False); u.location = (-7.3, .1, 0); u.rotation_euler[2] = -.35; yukle_ucak(u); o = kamyonet(LJ); o.location = (-10.6, -2.55, 0)
     u = ucak('#E07B39', 1.0, yolcu_=False); u.location = (8.9, 1.5, 0); u.rotation_euler[2] = -2.5
     kervan(lambda k: ucak(LJ, 1.25, yolcu_=False), 2, ((-30, y, 0), (-1.5, y, 0), (9, y, 2.2), (30, y + 1, 10.5)), r=5, z=-.07, dingil=1.4, egim=True, hiz=lambda q: q ** 1.25)
     def yukarabasi(k):
         e = empty(); box((.8, .5, .4), (1.3, 0, .1), mat(SIGN, .4), .06, parent=e); person((1.2, 0, .3), '#E4572E', pi / 2, scale=.7, hat='#FFFFFF', parent=e); [wheel(x, yy, .12, e, k) for x in (1.05, 1.55) for yy in (-.24, .24)]
         for j in range(3): box((.8, .56, .08), (.3 - j * 1.0, 0, .16), mat('#59676B', .5), .02, parent=e); koli(.3 - j * 1.0, 0, 6, z=.18, s=.85, parent=e, seed=j); [wheel(.3 - j * 1.0, yy, .1, e, k) for yy in (-.24, .24)]
         return e
-    kervan(yukarabasi, 3, ((-3.0, 5.6), (-3.0, -3.1), (4.3, -3.1), (4.3, 7.2)), r=1.1, z=0, dingil=.6)
-    ruzgar_tulumu(10.4, -2.8); ruzgar_tulumu(-12.4, -3.0); istif(9.6, 4.4, 2, 3, 2, 6); [person((x, yy, 0), '#F2872E', r_, hat=LJ, skin=i, wave=i == 0) for i, (x, yy, r_) in enumerate(((-1.6, -2.2, -1.2), (-6.4, -3.1, .5), (6.0, -1.0, 1.0)))]
-    tasiyan((-1.8, -.8), (1.4, .2), 1, 0, hat=LJ); a = forklift(load='#C99C67'); eski.swing_x(a, .8, 1.3, 2.4); koli(2.6, 3.4, 7); koli(-.6, 3.6, 6, seed=2); [lamp(x, -3.4) for x in (-8, -.5, 7.5)]
+    kervan(yukarabasi, 3, ((-3.0, 5.6), (-3.0, -3.1), (2.85, -3.1), (2.85, 9.6), (7.5, 9.6)), r=1.0, z=0, dingil=.6)
+    box((7.0, 3.6, .06), (5.2, 8.6, -.1), mat('#B4BABA', .95), .02); YASAK.append((1.5, 9.5, 6, 11)); ruzgar_tulumu(10.4, -2.8); ruzgar_tulumu(-12.4, -3.0); istif(9.6, 4.4, 2, 3, 2, 6); [person((x, yy, 0), '#F2872E', r_, hat=LJ, skin=i, wave=i == 0) for i, (x, yy, r_) in enumerate(((-1.6, -2.2, -1.2), (-6.4, -3.1, .5), (6.0, -1.0, 1.0)))]
+    tasiyan((-1.8, -.8), (1.4, .2), 1, 0, hat=LJ); a = forklift(load='#C99C67'); eski.swing_x(a, .0, 1.0, 2.0); koli(1.0, 3.4, 7); koli(-.6, 3.6, 6, seed=2); [lamp(x, -3.75) for x in (-8, -.5, 7.5)]
     cevre(6, 26, seed=11, arka=9.6)
 
 def dalgalar(y1, w=None, n=26, seed=4, x0=None, x1=None, derin=9.):
@@ -641,19 +668,23 @@ def kure(x, y, z, r, c, tur=1, kara='#7BC47F', cember=True):
     spin(e, tur); return e
 
 def lojistik5():
-    """Küresel lojistik: liman, konteyner gemisi, rıhtım vinçleri, kule, uçak"""
-    kadraj(38, (0, -.2, 3.3)); cim(-3.4); deniz(-3.3); dalgalar(-3.5, n=34); box((80, 1.0, .75), (0, -3.0, -.66), mat('#C4C0B4', .9), .03); avlu(0, 3.0, 40, 11.4, '#B9BDB8', '#A9ADA8', 2.6); t = Toplu(); [t.kutu((.4, .14, .12), (-19 + i * 1.0, -3.35, .09), mat(SIGN if i % 2 else '#2C3638', .6)) for i in range(39)]; t.koy()
+    """Küresel lojistik: liman, konteyner gemisi, rıhtım vinçleri, kule, apronda kargo uçağı"""
+    kadraj(39, (.8, .3, 3.5)); cim(-3.4); deniz(-3.3); dalgalar(-3.5, n=34); box((80, 1.0, .75), (0, -3.0, -.66), mat('#C4C0B4', .9), .03); avlu(0, 3.0, 40, 11.4, '#B9BDB8', '#A9ADA8', 2.6); t = Toplu(); [t.kutu((.4, .14, .12), (-19 + i * 1.0, -3.35, .09), mat(SIGN if i % 2 else '#2C3638', .6)) for i in range(39)]; t.koy()
     g = yukgemisi('#1D4F63', 15.5, 3.2); g.location = (-1.6, -5.9, 0); g.rotation_euler[2] = pi; bob(g, .05, 1); smoke(4.45, -6.2, 4.7, 1.2, color='#E8ECEC')
     rihtim_vinci(-6.4, -2.6, '#E4572E', .0); rihtim_vinci(-1.0, -2.6, '#E4572E', .35)
     istif(-15.5, 2.0, 5, 3, 3, 3); istif(-15.5, 5.4, 6, 3, 4, 5); istif(-6.4, 2.4, 4, 2, 3, 7); vinc_kopru(-10.8, .9, 6.5, 3.2, .2, '#F2B632')
     h = camkule(3.6, 5.2, 3.8, 3.4, 12, LJ, seed=2); kure(3.6, 5.2, h + 1.9, 1.45, '#2F8FC0'); cyl(.5, .6, (3.6, 5.2, h), mat(DARK, .5)); bina(7.4, 5.8, 3.2, 3.0, 7, LJ, '#EDE6D8', seed=4); kontrol_kulesi(11.2, 5.4, 6.2, LJ); tabela('KÜRESEL', 3.6, 3.36, 5.9, .74, w=3.6); tabela('LOJİSTİK', 3.6, 3.36, 4.8, .74, w=3.6)
     box((6.4, 3.0, 2.0), (-2.2, 6.4, 0), mat('#EFEAE0', .7), .05); [tonoz(-4.35 + i * 2.15, 6.4, 2.0, 2.15, 3.1, LJ, h=.6) for i in range(3)]; [kapi(-4.35 + i * 2.15, 4.9, 1.5, 1.5, SIGN) for i in range(3)]
-    kervan(lambda k: ucak('#E07B39', 1.15, teker=False), 2, ((-24, -14, 4.5), (30, -13.0, 7.0)), z=0, dingil=1.2)
+    [box((30, 3.4, .1), (s * 34.9, .72, -.14), mat('#A9ADA8', .9), .01) for s in (-1, 1)]; [box((30, .1, .02), (s * 34.9, .72, -.05), mat('#FFFFFF', .8)) for s in (-1, 1)]; YASAK.extend(((18, 60, -2, 3), (-60, -18, -2, 3)))
+    # Uçak apronda, kulenin yanında yüklenir; denizin üstünde alçaktan geçince suya inmiş sanılıyordu
+    pist(13.2, -60, 21.5); taksiyolu(18.4, 8.7, 10.8); u = ucak('#E07B39', 1.05, yolcu_=False); u.location = (15.7, 5.3, 0); u.rotation_euler[2] = .95; yukle_ucak(u)
+    serit(yumusat(((15.7, 5.3, 0), (18.4, 9.1, 0), (18.4, 9.6, 0)), .8), .12, '#F2B632', -.034); ruzgar_tulumu(21.0, 8.2)
+    kervan(lambda k: ucak(LJ, 1.15, yolcu_=False), 2, ((46, 13.2, 9.5), (15.5, 13.2, 0), (-34, 13.2, 0)), r=6, z=-.07, dingil=1.4, egim=True)
     kervan(tirla(LJ), 4, ((dis(.1, -1, pay=3), .1), (dis(.1, 1, pay=3), .1)), z=-.04); kervan(kamyon(SIGN, '#0D3F3D', SIGN), 3, ((dis(-1.0, 1, pay=3), 1.35), (dis(-1.0, -1, pay=3) - 3, 1.35)), z=-.04)
     def romorkor(k): e = empty(); govde(2.6, 1.1, .5, '#E4572E', -.2, e, burun=.4); box((.9, .7, .6), (.1, 0, .28), mat('#FFFFFF', .5), .06, parent=e); box((.92, .72, .2), (.1, 0, .55), mat('#22343B', .1), .01, parent=e); cyl(.12, .5, (-.6, 0, .28), mat(LJ, .5), parent=e); [box((.5 - j * .1, .1, .03), (-1.6 - j * .5, 0, -.13), mat('#EAF8FB', .6), .01, parent=e) for j in range(4)]; return e
     kervan(romorkor, 2, ((dis(-11.5, -1), -11.5), (dis(-11.5, 1), -11.5)), z=-.2)
-    [person((x, yy, 0), '#F2872E', .3, hat=SIGN, skin=i, wave=i % 2 == 0) for i, (x, yy) in enumerate(((1.6, -2.4), (6.6, -2.2), (9.6, -2.4)))]; yayalar(3.0, 4, 3, 6.4, 13); a = forklift(load='#C99C67'); eski.swing_x(a, 4.6, 1.4, -1.7); istif(13.4, .2 + 2, 2, 2, 2, 8); [lamp(x, 2.35) for x in (0.4, 6, 9.8)]
-    cevre(7, 22, True, seed=6, arka=11.0)
+    [person((x, yy, 0), '#F2872E', .3, hat=SIGN, skin=i, wave=i % 2 == 0) for i, (x, yy) in enumerate(((1.6, -2.4), (6.6, -2.2), (9.6, -2.4)))]; yayalar(3.0, 3, 3, 5.6, 10); a = forklift(load='#C99C67'); eski.swing_x(a, 4.6, 1.4, -1.7); [lamp(x, 2.0) for x in (0.4, 6, 9.8)]
+    cevre(7, 22, True, seed=6, arka=17.2)
 
 # ================================================================ TURİZM
 TZ = '#E0785A'
@@ -712,7 +743,7 @@ def turizm0():
     t = Toplu(); [t.kutu((.08, 2.0, .08), (2.25 + i * .32, -.5, 1.6), mat('#B98A56', .8)) for i in range(7)]; t.koy(); [ball(.2, (2.3 + (i * .47) % 1.9, -1.2 + (i * .71) % 1.7, 1.76), mat('#5FAE43' if i % 2 else '#4E9B4A', .9), (1.3, 1, .5), sub=2) for i in range(14)]; [ball(.07, (2.4 + i * .5, -1.3, 1.5), mat('#7A4FB0', .4), (1, 1, 1.5), sub=2) for i in range(4)]
     masa(3.2, -.5, '#FFFFFF', 3, 1, 1.05, sem=False); YASAK.append((1.8, 4.6, -2, 1)); camasir((3.0, 2.0), (5.2, 2.2)); YASAK.append((2.6, 5.6, 1.4, 3))
     kervan(taksi, 1, ((dis(y - .65, -1), y - .65), (dis(y - .65, 1), y - .65)), ph=.4); trafik(y, sol=[lambda k: oto('#4FB3C9', 'mini', k=k)], ph=.75)
-    valizli((-2.7, -1.7), (-.9, -1.1), 0, .1); e = empty((-1.5, -1.0, 0)); ball(.14, (0, 0, .16), mat('#E09A4A', .8), (1.5, .8, .9), e); ball(.1, (.22, 0, .3), mat('#E09A4A', .8), parent=e, sub=2); k = empty((-.2, 0, .2), (0, -.6, 0), e); cyl(.03, .3, (0, 0, 0), mat('#E09A4A', .8), parent=k, seg=8); swing(k, .5, 1, 0, 0); [ball(.035, (.22, q, .4), mat('#E09A4A', .8), parent=e, sub=1) for q in (-.06, .06)]
+    valizli((-2.35, -1.8), (-.6, -1.6), 0, .1); e = empty((-1.7, -.75, 0)); ball(.14, (0, 0, .16), mat('#E09A4A', .8), (1.5, .8, .9), e); ball(.1, (.22, 0, .3), mat('#E09A4A', .8), parent=e, sub=2); k = empty((-.2, 0, .2), (0, -.6, 0), e); cyl(.03, .3, (0, 0, 0), mat('#E09A4A', .8), parent=k, seg=8); swing(k, .5, 1, 0, 0); [ball(.035, (.22, q, .4), mat('#E09A4A', .8), parent=e, sub=1) for q in (-.06, .06)]
     saksi(-2.75, -.1, '#E8457A'); lamp(-2.9, -1.6); cevre(4, 10, seed=12, arka=5.0, cam=.25)
 
 def turizm1():
@@ -726,9 +757,9 @@ def turizm1():
     box((5.9, .5, .1), (0, 2.2, 1.42), mat(TZ, .6), .02)
     tabela('BUTİK OTEL', 0, 2.2, 2.55, .56, '#7A3F2E', '#FFF3D6'); fountain(0, .2); torus(1.15, .1, (0, .2, .03), mat('#5FAE55', .9))
     for a, b in (((-2.8, 2.2, 2.3), (2.8, -.4, 1.9)), ((2.8, 2.2, 2.3), (-2.8, -.5, 2.0))): flama(a, b, 10, sark=.3, isik=True)
-    for x in (-1.9, 1.9): masa(x, -.9, TZ, 2, int(x > 0) * 3, .95); saksi(x * 1.4, -2.2, '#E8457A', 1.2)
+    for x in (-1.9, 1.9): masa(x, -.9, TZ, 2, int(x > 0) * 3, .95); saksi(x * 1.4, -2.03, '#E8457A', 1.2)
     [palmiye(x, -1.9, .95, i * .4) for i, x in enumerate((-4.6, 4.8))]; [person((x, -1.6, 0), '#B5402F', r_, hat='#B5402F', skin=i, wave=i == 0, pants='#2F2A3A') for i, (x, r_) in enumerate(((-.7, .2), (.7, -.2)))]
-    valizli((1.4, -2.4), (3.3, -2.3), 2, .3); q = valizli((-3.8, -2.3), (-1.6, -2.4), 4, .6, '#F2B632'); bayrak(-2.75, -1.5, 2.6, TZ); bayrak(2.7, -1.5, 2.6, '#4FB3C9', ph=.3); [lamp(x, -2.6) for x in (-5.0, 5.0)]
+    valizli((1.4, -2.68), (3.3, -2.68), 2, .3); q = valizli((-3.8, -2.68), (-1.6, -2.68), 4, .6, '#F2B632'); bayrak(-2.75, -1.5, 2.6, TZ); bayrak(2.7, -1.5, 2.6, '#4FB3C9', ph=.3); [lamp(x, -2.6) for x in (-5.0, 5.0)]
     kervan(lambda k: oto('#F7F3EA', 'sedan', k=k), 1, ((dis(y - .65, -1), y - .65), (dis(y - .65, 1), y - .65))); trafik(y, sol=[taksi, lambda k: otobus(TZ, k)], ph=.3); amblem('turizm', (3.4, 3.4, h + .8), .01) if 0 else None; cevre(5, 12, seed=4, arka=6.4, cam=.3)
 
 def cati_bari(x, y, w, d, z, c, seed=0):
@@ -887,7 +918,7 @@ def restoran1():
     for i, (x, yy) in enumerate(((1.3, 1.9), (3.9, 2.0), (1.6, -.3), (4.2, -.4), (-1.0, -1.3))): masa(x, yy, RS if i % 2 == 0 else '#3E7F6A', 3 if i % 2 == 0 else 2, i * 2, 1.0)
     for p, q in (((-.2, 3.0, 2.2), (5.2, -1.6, 2.1)), ((5.3, 3.0, 2.2), (-.1, -1.6, 2.1))): flama(p, q, 12, sark=.32, isik=True); [cyl(.04, 2.25, (*v[:2], 0), mat('#6B3A28', .7), seg=8) for v in (p, q)]
     cit(.0, -2.2, 5.3, -2.2, '#FFFFFF'); cit(5.35, -2.2, 5.35, 3.0, '#FFFFFF'); [saksi(x, -2.35, c, 1.1) for x, c in ((.6, '#E8457A'), (2.0, '#F7D070'), (3.4, '#E8457A'), (4.8, '#F7D070'))]
-    garson((-1.0, .0), (2.7, .8), .1); garson((2.8, -1.4), (.4, -1.2), .55); person((X + 1.35, f - .6, 0), '#FFFFFF', .3, skin=0, hat='#FFFFFF', apron=RS, wave=True); box((.55, .1, .8), (-2.4, -1.6, .05), mat('#2F3A36', .8), .02, (-.2, 0, 0)); text('BUGÜN', .15, (-2.4, -1.72, .66), mat('#FFFFFF', emit=.3), (pi / 2 - .2, 0, 0)); text('MANTI', .17, (-2.4, -1.7, .42), mat('#FFD25A', emit=.3), (pi / 2 - .2, 0, 0))
+    garson((.13, -.35), (.13, 1.5), .1); garson((2.9, -1.72), (.4, -1.72), .55); person((X + 1.35, f - .6, 0), '#FFFFFF', .3, skin=0, hat='#FFFFFF', apron=RS, wave=True); box((.55, .1, .8), (-2.4, -1.6, .05), mat('#2F3A36', .8), .02, (-.2, 0, 0)); text('BUGÜN', .15, (-2.4, -1.72, .66), mat('#FFFFFF', emit=.3), (pi / 2 - .2, 0, 0)); text('MANTI', .17, (-2.4, -1.7, .42), mat('#FFD25A', emit=.3), (pi / 2 - .2, 0, 0))
     trafik(y, sag=[lambda k: oto('#F2B632', 'sedan', k=k)], sol=[lambda k: oto('#5C6BC0', 'suv', k=k)], ph=.1); gez((-4.6, -2.0), (-3.0, -1.9), 1, .2); lamp(-5.0, -2.4); amblem('restoran', (0, 0, 0), .01) if 0 else None; cevre(5, 11, seed=17, arka=5.6, cam=.3)
 
 def restoran2():
@@ -899,9 +930,9 @@ def restoran2():
     # üst kat: camlı salon + teras
     box((3.6, 3.4, 1.9), (X + 2.2, Y + .1, 2.6), mat('#F6E3C8', .7), .05); t = Toplu(); pencere(t, X + 2.2, Y - 1.6, 2.75, 3.4, 1.6, 4, 1, False, 1, .8, .8, .85, DARK); pencere(t, X + .4, Y + .1, 2.75, 3.1, 1.6, 3, 1, True, 1, .8, .8, .85, DARK); t.koy(); box((3.9, 3.7, .18), (X + 2.2, Y + .1, 4.5), mat(RS, .5), .05); cati_bari(X - 1.9, Y, 4.2, 3.6, 2.6, RS, 3); amblem('restoran', (X + 2.2, Y + .1, 4.68), 1.5); flama((X - 3.9, f + .2, 4.4), (X + .3, f + .3, 4.6), 9, sark=.3, isik=True); cyl(.04, 1.9, (X - 3.9, f + .2, 2.6), mat(DARK, .5), seg=8)
     tabela('ŞEHİR RESTORANI', X - .6, f - .14, 2.28, .62); box((1.3, 2.0, .03), (X + 3.0, f - 1.0, -.035), mat('#B5402F', .9), 0); person((X + 2.2, f - .6, 0), '#24303A', .2, skin=2, wave=True); [saksi(X - 3.4 + i * 1.7, f - .4, '#E8457A', 1.1) for i in range(3)]
-    masa(-6.0, -.8, RS, 3, 1); masa(4.8, .6, RS, 2, 4); masa(5.0, 2.8, RS, 2, 2); garson((3.2, -.7), (4.0, 1.7), .3); garson((-4.8, -1.0), (-2.6, -1.0), .6)
-    kervan(lambda k: moto(RS, k, 1), 1, ((5.8, 4.8), (5.9, -2.2), (5.9, y + .65), (dis(y + .65, -1), y + .65)), r=1.) ; box((1.0, .7, 1.1), (5.8, 5.2, 0), mat(DARK, .6), .03) if 0 else None
-    trafik(y, sag=[lambda k: oto('#E9EDEE', 'suv', k=k), taksi], n=1); yayalar(-2.95, 4, 6); [lamp(x, -2.7) for x in (-6.4, -1.0, 4.4)]; tree(-6.6, 1.6, 1.3); tree(-6.8, 3.6, 1.4); cevre(8, 7, True, seed=19, arka=6.4)
+    masa(-6.0, -.8, RS, 3, 1); masa(4.8, .6, RS, 2, 4); masa(5.0, 2.8, RS, 2, 2); garson((2.7, -.95), (4.5, -.95), .3); garson((-4.3, -1.1), (-2.4, -1.1), .6)
+    kervan(lambda k: moto(RS, k, 1), 3, ((7.35, 19), (7.35, y + .65), (dis(y + .65, -1), y + .65)), r=1.) ; box((1.0, .7, 1.1), (5.8, 5.2, 0), mat(DARK, .6), .03) if 0 else None
+    trafik(y, sag=[lambda k: oto('#E9EDEE', 'suv', k=k), taksi], n=1); yayalar(-2.95, 4, 6, -7.2, 5); [lamp(x, -2.7) for x in (-6.4, -1.0, 4.4)]; tree(-6.6, 1.6, 1.3); tree(-6.8, 3.6, 1.4); cevre(8, 7, True, seed=19, arka=6.4)
 
 def tencere(x, y, z, c='#C9D2D4', r=.24):
     cyl(r, .3, (x, y, z), mat(c, .25, .7)); cyl(r * .88, .02, (x, y, z + .29), mat('#D9722E', .5), bevel=0)
@@ -938,13 +969,13 @@ def totem(x, y, h, c=RS):
 def restoran4():
     """Restoran zinciri: kavşakta aynı markanın dört şubesi, arabaya servis döngüsü, dönen totem"""
     kadraj(28, (.4, .2, 2.0)); cim(); y = -1.9; yol(y); yol_dik(1.0, y + 1.35, 40); box((2.7, 30, .062), (1.0, y - 1.3 - 15, -.079), mat('#56636A', .95), 0); YASAK.append((-.8, 2.8, -40, y))
-    avlu(-6.4, 3.1, 11.4, 6.0, '#D9D4CA', '#C4BEB2', 1.3); avlu(8.3, 3.1, 11.3, 6.0, '#D9D4CA', '#C4BEB2', 1.3); avlu(-6.4, -6.2, 11.4, 5.0, '#D9D4CA', '#C4BEB2', 1.3); avlu(8.3, -6.3, 11.3, 5.2, '#D9D4CA', '#C4BEB2', 1.3)
+    avlu(-6.4, 3.1, 11.4, 6.0, '#D9D4CA', '#C4BEB2', 1.3); avlu(8.3, 3.8, 11.3, 7.4, '#D9D4CA', '#C4BEB2', 1.3); avlu(-6.4, -6.2, 11.4, 5.0, '#D9D4CA', '#C4BEB2', 1.3); avlu(8.3, -6.3, 11.3, 5.2, '#D9D4CA', '#C4BEB2', 1.3)
     sube(-7.8, 3.6, 1.35, seed=1); sube(7.6, 3.6, 1.7, w=4.2); sube(-5.4, -6.2, 1.15); sube(8.0, -6.6, 1.0, w=4.4); totem(-2.2, 2.2, 4.4); totem(3.9, -5.4, 2.8)
     box((9.4, 1.0, .02), (-7.0, 1.0, -.03), mat('#56636A', .9), 0) if 0 else None
     # arabaya servis
-    yolr = ((3.6, .75), (3.6, 6.6), (12.4, 6.6), (12.4, .75)); [kervan(lambda k, c=c, tp=tp: oto(c, tp, k=k), 1, yolr, kapali=True, r=1.6, ph=p, z=-.02) for c, tp, p in (('#F2B632', 'mini', 0), ('#4B8F8C', 'suv', .27), ('#E9EDEE', 'sedan', .52), ('#5C6BC0', 'mini', .77))] ; tabela('ARABAYA SERVİS', 9.4, .35, 1.0, .34, SIGN, '#24403E'); [cyl(.04, 1.0, (9.4 + q, .38, 0), mat(DARK, .5), seg=8) for q in (-1, 1)]
-    [masa(x, yy, RS, 2 + i % 2, i, 1.0) for i, (x, yy) in enumerate(((-11.0, 1.8), (-4.6, 1.7), (-9.2, -5.6), (-1.6, -5.4)))]; ekran(-3.4, 4.9, 2.4, 3.2, 1.9, RS, 'akis'); [cyl(.08, 2.4, (-3.4 + q, 4.95, 0), mat('#59676B', .5), seg=8) for q in (-1, 1)]; [person((x, yy, 0), GOMLEK[i], pi * (i % 2), skin=i, hair=i, wave=i % 3 == 0) for i, (x, yy) in enumerate(((-8.8, 1.3), (-7.4, 1.4), (-5.6, -4.3 - .1), (6.6, .9 + .1)))]
-    trafik(y, sag=[lambda k: moto(RS, k, 0), kamyon(RS)], sol=[lambda k: oto('#D65C94', 'mini', k=k), lambda k: moto(RS, k, 3)], n=2); kervan(lambda k: oto('#E9EDEE', 'sedan', k=k), 1, ((.35, 22), (.35, -20)), ph=.42) ; yayalar(-.25, 4, 3, -11, -2); yayalar(-3.6, 4, 9, 3, 11); [lamp(x, .2) for x in (-10, -5.4, 5.6, 11.6)]; cevre(8, 22, True, seed=33, arka=7.4)
+    yolr = ((3.35, .72), (3.35, 6.7), (12.3, 6.7), (12.3, .72)); [kervan(lambda k, c=c, tp=tp: oto(c, tp, k=k), 1, yolr, kapali=True, r=.85, ph=p, z=-.02) for c, tp, p in (('#F2B632', 'mini', 0), ('#4B8F8C', 'suv', .27), ('#E9EDEE', 'sedan', .52), ('#5C6BC0', 'mini', .77))] ; tabela('ARABAYA SERVİS', 9.4, .35, 1.0, .34, SIGN, '#24403E'); [cyl(.04, 1.0, (9.4 + q, .38, 0), mat(DARK, .5), seg=8) for q in (-1, 1)]
+    [masa(x, yy, RS, 2 + i % 2, i, 1.0) for i, (x, yy) in enumerate(((-11.0, 1.8), (-4.6, 1.7), (-9.2, -5.6), (-1.6, -5.4)))]; ekran(-3.4, 4.9, 2.4, 3.2, 1.9, RS, 'akis'); [cyl(.08, 2.4, (-3.4 + q, 4.95, 0), mat('#59676B', .5), seg=8) for q in (-1, 1)]; [person((x, yy, 0), GOMLEK[i], pi * (i % 2), skin=i, hair=i, wave=i % 3 == 0) for i, (x, yy) in enumerate(((-8.8, 1.3), (-7.4, 1.4), (-5.6, -4.3 - .1), (13.4, 2.2)))]
+    trafik(y, sag=[lambda k: moto(RS, k, 0), kamyon(RS)], sol=[lambda k: oto('#D65C94', 'mini', k=k), lambda k: moto(RS, k, 3)], n=2); kervan(lambda k: oto('#E9EDEE', 'sedan', k=k), 1, ((.35, 22), (.35, -20)), ph=.42) ; yayalar(-.25, 4, 3, -11, -2); yayalar(-3.6, 4, 9, 3, 11); [lamp(x, .1) for x in (-10, -5.4, 5.6, 13.4)]; cevre(8, 22, True, seed=33, arka=7.4)
 
 def dev_catal(x, y, z, s, c='#DDE4E5'):
     """Çapraz çatal bıçak heykeli"""
@@ -961,7 +992,7 @@ def restoran5():
     # yemek kamyonları
     for i, (x, c, ad) in enumerate(((-9.6, '#F2B632', 'DÖNER'), (-5.6, '#3E8E5A', 'PİDE'), (12.6, '#5C6BC0', 'ÇORBA'))):
         o = empty((x, -1.5, 0)); box((2.6, 1.1, 1.3), (0, 0, .22), mat(c, .4), .1, parent=o); box((1.5, .06, .6), (-.2, -.54, .72), mat('#FFE3A3', .3, emit=1), .01, parent=o); box((1.7, .5, .05), (-.2, -.75, 1.38), mat('#FFFFFF', .6), .01, (.3, 0, 0), o); text(ad, .34, (-.2, -.62, .46), mat('#FFFFFF', emit=.4), parent=o); person((-.2, -.2, .32), '#FFFFFF', 0, hat='#FFFFFF', skin=i, parent=o); [wheel(q, yy, .18, o) for q in (-.85, .85) for yy in (-.5, .5)]; [person((x - .5 + j * .7, -2.75, 0), GOMLEK[(i + j) % 6], pi, skin=i + j, hair=j) for j in range(2)]
-    [kervan(lambda k: drone(RS, s=1.7), 2, p, z=0, ph=q, kapali=True, r=3) for p, q in ((((-9, 0, 4.6), (-2, -2.5, 6.2), (8, .5, 7.6), (3.2, .6, 5.2)), 0), (((-13, 2.4, 9.2), (-3.2, 2.2, 10.4), (-8, 2.6, 9.8)), .95))]
+    [kervan(lambda k: drone(RS, s=1.7), n, p, z=0, ph=q, kapali=True, r=3) for p, q, n in ((((-9, 0, 4.6), (-2, -2.5, 6.2), (8, .5, 7.6), (3.2, .6, 5.2)), 0, 2), (((-13, 2.4, 9.2), (-3.2, 2.2, 10.4), (-8, 2.6, 9.8)), .95, 1))]
     trafik(y, sag=[lambda k: moto(RS, k, 0), kamyon(RS), lambda k: moto(RS, k, 2)], sol=[tirla(RS), taksi], n=2); yayalar(-3.7, 8, 5, -14, 14); [masa(x, -.2, RS, 3, i, 1.05) for i, x in enumerate((-3.6, 3.6))]; [lamp(x, -3.6) for x in (-13, -7.5, -2.5, 4, 10.5)]; [tree(x, yy, 1.5, 0, x) for x, yy in ((-14, .4), (-7.6, 1.8), (-3.6, 1.9), (3.8, 2.0), (14.2, .4))]; cevre(10, 18, True, seed=41, arka=8.6)
 
 # ================================================================ YAZILIM
@@ -1076,8 +1107,8 @@ def yazilim3():
     kadraj(24.5, (.1, .2, 1.5)); cim(); y = -6.4; yol(y); kavis(0, 1.6, 8.6, 5.2, -.12, pi + .12, 22, 3, 2.3, YZ)
     oval = [(-6.0, .4), (-5.4, 3.4), (-2.6, 4.7), (2.6, 4.7), (5.4, 3.4), (6.0, .4), (5.4, -2.2), (2.6, -3.3), (-2.6, -3.3), (-5.4, -2.2)]; S = yumusat(oval, 2.0, True); serit(S, .95, '#E6DAC4', -.06); YASAK.append((-8, 8, -4, 7))
     cyl(1.7, .05, (-1.7, 1.9, -.12), mat('#EDE6D8', .8), seg=40).scale = (1.35, .9, 1); cyl(1.55, .05, (-1.7, 1.9, -.1), mat('#4FB9D6', .08), seg=40).scale = (1.35, .9, 1); fountain(-1.7, 1.9)
-    for i in range(3): R = 1.0 + i * .5; [box((.5 + i * .18, .4, .16 + i * .16), (3.0 + R * math.cos(a), 1.4 + R * math.sin(a), 0), mat('#EDE6D8', .8), .02, (0, 0, a + pi / 2)) for a in (-.3 + j * (pi * .8) / 5 for j in range(6))]
-    ekran(2.5, .3, .15, 2.0, 1.25, YZ, 'grafik', rz=-.0) if 0 else None; person((2.6, .8, 0), YZ, 2.4, skin=2, hair=3, wave=True); [oturan((3.0 + R * math.cos(a), 1.4 + R * math.sin(a) - .1, h_), GOMLEK[i % 6], a - pi / 2, i, True, scale=.9) for i, (R, a, h_) in enumerate(((1.0, .2, .0), (1.0, 1.2, .0), (1.5, .7, .12), (1.5, 1.7, .12), (2.0, .1, .26), (2.0, 1.3, .26)))]
+    for i in range(3): R = 1.0 + i * .5; [box((.5 + i * .18, .4, .16 + i * .16), (2.4 + R * math.cos(a), 1.1 + R * math.sin(a), 0), mat('#EDE6D8', .8), .02, (0, 0, a + pi / 2)) for a in (-.3 + j * (pi * .8) / 5 for j in range(6))]
+    ekran(2.5, .3, .15, 2.0, 1.25, YZ, 'grafik', rz=-.0) if 0 else None; person((2.0, .5, 0), YZ, 2.4, skin=2, hair=3, wave=True); [oturan((2.4 + R * math.cos(a), 1.1 + R * math.sin(a) - .1, h_), GOMLEK[i % 6], a - pi / 2, i, True, scale=.9) for i, (R, a, h_) in enumerate(((1.0, .2, .0), (1.0, 1.2, .0), (1.5, .7, .12), (1.5, 1.7, .12), (2.0, .1, .26), (2.0, 1.3, .26)))]
     for i, (x, yy) in enumerate(((-3.6, -1.0), (-1.6, -1.6), (.8, -1.2), (3.8, -1.6))): box((.95, .8, .03), (x, yy, -.11), mat([TZ, '#F2B632', '#5C6BC0', '#E8457A'][i], .9), 0); oturan((x, yy, -.2), GOMLEK[(i + 1) % 6], [.3, -.4, .2, -.2][i], i, True); box((.3, .02, .2), (x + [.1, -.13, .07, -.07][i], yy - .42, .16), mat('#1B2140', .4), 0, (-.3, 0, 0))
     def bis(c, i): 
         def yap(k): e = empty(); [torus(.24, .035, (q, 0, .27), mat('#22282B', .8), (pi / 2, 0, 0), e) for q in (-.36, .36)]; box((.6, .05, .05), (0, 0, .46), mat(c, .4), .01, parent=e); box((.05, .34, .04), (.34, 0, .66), mat('#22282B', .8), .01, parent=e); oturan((-.18, 0, .26), GOMLEK[i], pi / 2, i, hat='#FFFFFF', parent=e, scale=.9); return e
@@ -1085,7 +1116,7 @@ def yazilim3():
     kervan(bis('#F2B632', 1), 5, oval, kapali=True, r=2.0, z=-.02)
     def servis(k): e = empty(); box((1.7, .8, .95), (0, 0, .14), mat('#FFFFFF', .3), .2, parent=e); box((1.72, .82, .42), (0, 0, .5), mat('#22343B', .08), .1, parent=e); box((1.74, .5, .1), (0, 0, .2), mat(YZ, .4), .02, parent=e); far(e, .82, .25, .3, -.82); [wheel(a, b, .15, e, k) for a in (-.5, .5) for b in (-.36, .36)]; return e
     tabela('YAZILIM KAMPÜSÜ', 0, -4.05, .0, .7, DARK); amblem('yazilim', (-9.6, -2.2, .4), 1.5); cyl(1.1, .5, (-9.6, -2.2, -.05), mat('#EDE6D8', .8)); YASAK.append((-11, -8, -4, -1)); [bayrak(-5.6 + i * .8, -4.0, 2.8, c, ph=i * .2, s=1.2) for i, c in enumerate((YZ, '#5AD1C8', '#F2B632'))]
-    trafik(y, sag=[servis, lambda k: oto('#5AD1C8', 'mini', k=k)], sol=[lambda k: otobus(YZ, k)], n=2, ph=.1); u = drone(YZ, True, 1.6); yolcu(u, [(-4, 0, 3.0), (0, -1.6, 3.4), (4, .3, 3.0), (0, 2.6, 3.6)], r=2.5, kapali=True, z=0); yayalar(-4.75, 2, 3, -10, -5.5); yayalar(-4.75, 2, 4, 4, 9); gunes(9.2, -3.2, 3, 2) if 0 else None; [tree(x, yy, 1.3, 0, x) for x, yy in ((-4.4, .8), (.9, 3.0), (5.0, -.4 + .1), (-6.9, -3.2), (7.2, -3.2), (4.2, 3.4 - .3))]; cevre(6, 20, seed=51, arka=9.6, cam=.3)
+    trafik(y, sag=[servis, lambda k: oto('#5AD1C8', 'mini', k=k)], sol=[lambda k: otobus(YZ, k)], n=2, ph=.1); u = drone(YZ, True, 1.6); yolcu(u, [(-4, 0, 3.0), (0, -1.6, 3.4), (4, .3, 3.0), (0, 2.6, 3.6)], r=2.5, kapali=True, z=0); yayalar(-4.75, 2, 3, -10, -5.5); yayalar(-4.75, 2, 4, 4, 9); gunes(9.2, -3.2, 3, 2) if 0 else None; [tree(x, yy, 1.3, 0, x) for x, yy in ((-4.4, .8), (.9, 3.0), (3.4, -.45), (-6.9, -3.2), (7.2, -3.2))]; cevre(6, 20, seed=51, arka=9.6, cam=.3)
 
 def yazilim4():
     """Veri merkezli grup: kesitten görünen sunucu salonu, soğutma fanları, rüzgâr türbinleri (sağdan bakış)"""
@@ -1138,10 +1169,10 @@ def otomotiv0():
     """Oto galeri: camlı salonda döner platform, bayraklar, kurdeleli satılan araç"""
     kadraj(13.4, (.2, -.55, 1.15)); cim(); y = -4.2; yol(y); avlu(.2, .2, 9.4, 5.8, '#D9D6D0', '#C4C0B8', 1.2); X, Y, w, d = -1.4, 1.9, 5.8, 3.0; f = Y - 1.5
     kesit(X, Y, w, d, 2.1, OT, '#EFEDE8', '#F7F3EA', cati=.5, alin=.5); tabela('OTO GALERİ', X, f - .06, 2.02, .62, DARK); t = Toplu(); [t.kutu((.05, .08, 2.0), (X - w / 2 + .1 + i * 1.4, f + .06, 0), mat('#F7F8F6', .4)) for i in range(5)]; t.koy()
-    doner_platform(X - 1.3, Y - .1, OT, 'spor', r=.95); o = oto('#F2B632', 'suv'); o.location = (X + 1.0, Y + .2, .02); o.rotation_euler[2] = -2.2; box((1.0, .4, .5), (X + 2.2, Y + .9, 0), mat('#A87848', .7), .03); person((X + 2.2, Y + 1.2, 0), '#FFFFFF', 0, skin=2, hair=3); box((2.0, .04, .7), (X - .6, Y + 1.36, 1.0), mat('#F2D3CC', .6), .01); text('SIFIR FAİZ' if 0 else 'YENİ MODELLER', .26, (X - .6, Y + 1.32, 1.36), mat(OT, .5))
+    doner_platform(X - 1.3, Y - .1, OT, 'spor', r=.95); o = oto('#F2B632', 'suv'); o.location = (X + 1.0, Y + .2, .02); o.rotation_euler[2] = -2.2; box((1.0, .4, .5), (X - .1, Y + .95, 0), mat('#A87848', .7), .03); person((X - .1, Y + 1.25, 0), '#FFFFFF', 0, skin=2, hair=3); box((2.0, .04, .7), (X - .6, Y + 1.36, 1.0), mat('#F2D3CC', .6), .01); text('SIFIR FAİZ' if 0 else 'YENİ MODELLER', .26, (X - .6, Y + 1.32, 1.36), mat(OT, .5))
     # açık alan araçları
     for i, (cc, tp) in enumerate((('#3568DC', 'sedan'), ('#E9EDEE', 'suv'), ('#2A9D8F', 'mini'))): o = oto(cc, tp); o.location = (2.6 + i * .95, 1.7 - i * .1, 0); o.rotation_euler[2] = -pi / 2 - .45; box((.34, .02, .2), (.42, 0, .5), mat(SIGN, .4, emit=.5), 0, (0, 0, pi / 2), o)
-    flama((-4.4, -.6, 2.7), (1.7, -.4, 2.7), 13, sark=.22); flama((1.7, -.4, 2.7), (4.7, 1.6, 2.6), 8, sark=.2); [cyl(.04, 2.75, (a, b, 0), mat('#C9D2D4', .3, .6), seg=8) for a, b in ((-4.4, -.6), (1.7, -.4), (4.7, 1.6))]; balonlar(1.35, .1, 6)
+    flama((-4.4, -.6, 2.7), (1.7, -.4, 2.7), 13, sark=.22); flama((1.7, -.4, 2.7), (4.7, 1.6, 2.6), 8, sark=.2); [cyl(.04, 2.75, (a, b, 0), mat('#C9D2D4', .3, .6), seg=8) for a, b in ((-4.4, -.6), (1.7, -.4), (4.7, 1.6))]; balonlar(1.75, -.25, 6)
     def satildi(k): e = oto(OT, 'sedan', k=k); kurdele(e, .6); return e
     kervan(satildi, 2, ((.75, 2.6), (.75, y - .65), (dis(y - .65, 1), y - .65)), r=1.1, z=-.04)
     person((-.9, -.95, 0), '#24303A', .5, skin=0, hair=1, wave=True); [person((x, yy, 0), g, r_, skin=i + 1, hair=i, scale=s) for i, (x, yy, g, r_, s) in enumerate(((-2.5, -.9, '#D65C94', pi - .3, 1), (-1.95, -1.05, '#2A9D8F', pi + .3, 1), (-2.2, -1.35, '#F2B632', pi, .72)))]
@@ -1221,12 +1252,12 @@ def otomotiv4():
         for i, (c, tp) in enumerate(((OT, 'sedan'), ('#3568DC', 'suv'), ('#F2B632', 'mini'))): [setattr(oto(c, tp, e), 'location', ((i - 1) * 1.42, 0, z)) for z in ((.48, 1.26) if i != 1 else (.48, 1.26))]
         return e
     kervan(vagon, 11, ((-26, y), (-26 + 11 * 4.75, y)), z=0)
-    h = camkule(-1.0, 4.0, 4.2, 3.8, 13, OT, '#6E2A2A' if 0 else '#24505E', seed=6); amblem('otomotiv', (-1.0, 4.0, h), 2.1); tabela('OTOMOTİV GRUBU', -1.0, 1.85, 1.75, .74, DARK); box((5.4, 1.2, 1.7), (-1.0, 2.6, 0), mat('#F1ECE2', .7), .05); box((4.8, .08, 1.1), (-1.0, 2.0, .3), mat('#FFE3A3', .3, emit=.8), .02); oto_kule(5.4, 3.4, 7, OT); bina(-5.6, 4.6, 3.6, 3.2, 7, OT, '#EDE6D8', seed=12)
+    h = camkule(-1.0, 4.0, 4.2, 3.8, 13, OT, '#6E2A2A' if 0 else '#24505E', seed=6); amblem('otomotiv', (-1.0, 4.0, h), 2.1); tabela('OTOMOTİV GRUBU', -1.0, 1.85, 1.75, .74, DARK); box((5.4, 1.2, 1.7), (-1.0, 2.6, 0), mat('#F1ECE2', .7), .05); box((4.8, .08, 1.1), (-1.0, 2.0, .3), mat('#FFE3A3', .3, emit=.8), .02); oto_kule(5.4, 3.4, 7, OT); box((.9, 1.5, 1.15), (3.75, 3.4, 0), mat(OT, .5), .05); box((.9, 1.2, .95), (3.72, 3.4, 0), mat('#1B2224', 1.), 0); bina(-5.6, 4.6, 3.6, 3.2, 7, OT, '#EDE6D8', seed=12)
     box((6.2, 4.0, 2.2), (-10.6, 4.4, 0), mat(WALL, .8), .05); box((6.3, 4.1, .22), (-10.6, 4.4, 2.1), mat(OT, .5), .03); saw(-10.6, 4.4, 2.3, 5, 1.24, 3.8, OT, .8); [kapi(-12.2 + i * 1.8, 2.4, 1.3, 1.4, SIGN) for i in range(3)]; [chimney(-12.6 + i * 1.1, 6.9, 0, 4.6 - i * .5, OT, 1.2) for i in range(2)]; YASAK.append((-14, -7, 2, 8))
     for j in range(2):
         for i in range(8): o = oto([OT, '#E9EDEE', '#3568DC', '#F2B632', '#2A9D8F'][(i * 2 + j) % 5], ('sedan', 'suv', 'mini')[(i + j) % 3]); o.location = (4.6 + i * 1.05, -2.6 + j * 1.75, 0); o.rotation_euler[2] = -pi / 2
     t = Toplu(); [t.kutu((.05, 3.6, .01), (4.08 + i * 1.05, -1.7, -.04), mat('#FFFFFF', .8)) for i in range(9)]; t.koy(); kesit(10.6, 3.8, 4.0, 3.0, 1.9, OT, '#EFEDE8', cati=.5, alin=.4); doner_platform(10.9, 3.6, '#F2B632', 'spor', r=1.0); tabela('GALERİ', 10.6, 2.2, 1.9, .5, DARK)
-    kervan(lambda k: oto(OT, 'sedan', k=k), 4, ((-10.4, 4.0), (-10.4, -2.2), (3.0, -2.2), (3.0, 7.0), (14, 7.6)) if 0 else ((-10.4, 4.0), (-10.4, -2.4), (2.9, -2.4), (2.9, 3.4), (5.4, 3.4)), r=1.4, z=-.03); fountain(-4.4, -.6); yayalar(-3.55, 6, 3, -12, 3); [person((x, yy, 0), GOMLEK[i], r_, skin=i, hair=i, wave=i == 0) for i, (x, yy, r_) in enumerate(((-.6, .9, 0), (.4, .8, -.5), (8.4, .6, .4), (11.6, 1.2, 0)))]; tasiyan((-8.8, .8), (-6.6, .8), 1, .3, hat=SIGN); [lamp(x, -3.5) for x in (-12, -5, 2.4)]; [bayrak(1.9 + i * .0, .4 + i * 0, 2.8, OT) for i in range(1)]; [tree(x, yy, 1.4, 0, x) for x, yy in ((-13.2, -.6), (-7.2, 1.6), (1.6, 1.6))]; cevre(7, 20, seed=79, arka=9.4)
+    kervan(lambda k: oto(OT, 'sedan', k=k), 4, ((-10.4, 4.0), (-10.4, -2.2), (3.0, -2.2), (3.0, 7.0), (14, 7.6)) if 0 else ((-10.4, 4.0), (-10.4, -2.4), (2.9, -2.4), (2.9, 3.4), (5.4, 3.4)), r=1.4, z=-.03); fountain(-4.4, -.6); yayalar(-3.55, 6, 3, -12, 3); [person((x, yy, 0), GOMLEK[i], r_, skin=i, hair=i, wave=i == 0) for i, (x, yy, r_) in enumerate(((-.6, .9, 0), (.4, .8, -.5), (8.4, .6, .4), (11.6, 1.2, 0)))]; tasiyan((-8.9, .1), (-6.7, .1), 1, .3, hat=SIGN); [lamp(x, -3.5) for x in (-12, -5, 2.4)]; [bayrak(1.9 + i * .0, .4 + i * 0, 2.8, OT) for i in range(1)]; [tree(x, yy, 1.4, 0, x) for x, yy in ((-13.2, -.6), (-7.2, 1.6), (1.6, 1.6))]; cevre(7, 20, seed=79, arka=9.4)
 
 def otomotiv5():
     """Küresel otomobil markası: sarmal rampalı kule, kubbeli showroom, kaide üzerinde dev otomobil"""

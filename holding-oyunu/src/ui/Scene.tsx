@@ -44,7 +44,7 @@ export const Scene = memo(function Scene({ sector, stage, name, running, exporti
   const { icon, stages, service } = SECTORS[sector];
   const [live, frozen] = SCENES[sector][stage];
   return (
-    <View style={st.box} accessible accessibilityRole="image" accessibilityLabel={`${name}: ${stages[stage]}${running ? '' : ', üretim durdu'}`}>
+    <View style={st.box} accessible accessibilityRole="image" accessibilityLabel={`${name}: ${stages[stage]}${running ? '' : service ? ', hizmet durdu' : ', üretim durdu'}`}>
       <Image source={running && !still ? live : frozen} placeholder={frozen} placeholderContentFit="cover" contentFit="cover" transition={250} style={StyleSheet.absoluteFill} />
       {gloomy ? <LinearGradient pointerEvents="none" colors={['rgba(38, 56, 72, 0.62)', 'rgba(38, 56, 72, 0.28)']} style={StyleSheet.absoluteFill} /> : null}
       {gloomy && !still ? <Rain /> : null}

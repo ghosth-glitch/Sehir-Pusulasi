@@ -2,7 +2,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
 import * as Haptics from 'expo-haptics';
 import { AppState, Platform } from 'react-native';
 
-import { useSettings } from './settings';
+import { LEVEL_MAX, useSettings } from './settings';
 
 /** Bütün sesler bu oyun için sentezlendi; dış örnek içermez. */
 const SOURCES = {
@@ -19,7 +19,10 @@ const SOURCES = {
   can: require('../assets/ses/can.mp3'),
 } as const;
 const MUSIC = require('../assets/ses/muzik.mp3');
-const MUSIC_VOLUME = 0.32;
+/** Ayar sonuna kadar açıkken müziğin sesi; varsayılan ayar bunun yarısıdır */
+const MUSIC_VOLUME = 0.64;
+const musicVolume = () => (useSettings.getState().musicLevel / LEVEL_MAX) * MUSIC_VOLUME;
+const sfxVolume = (name: SoundName) => Math.min(1, (useSettings.getState().sfxLevel / LEVEL_MAX) * (name === 'dokunus' ? 1 : 1.6));
 
 export type SoundName = keyof typeof SOURCES;
 
@@ -39,15 +42,15 @@ const safely = (fn: () => void) => {
 };
 
 export function play(name: SoundName) {
-  if (!unlocked || !active || !useSettings.getState().sfx) return;
+  if (!unlocked || !active || !useSettings.getState().sfx || useSettings.getState().sfxLevel === 0) return;
   const now = Date.now();
   if (now - (lastAt.get(name) ?? 0) < 70) return;
   lastAt.set(name, now);
   safely(() => {
     const ready = players.get(name);
     const p = ready ?? createAudioPlayer(SOURCES[name]);
+    p.volume = sfxVolume(name);
     if (!ready) {
-      p.volume = name === 'dokunus' ? 0.5 : 0.8;
       players.set(name, p);
       p.play();
       return;
@@ -68,7 +71,7 @@ export function buzz(kind: Buzz = 'secim') {
 }
 
 function syncMusic() {
-  const on = unlocked && active && useSettings.getState().music;
+  const on = unlocked && active && useSettings.getState().music && useSettings.getState().musicLevel > 0;
   safely(() => {
     if (!on) {
       music?.pause();
@@ -77,8 +80,8 @@ function syncMusic() {
     if (!music) {
       music = createAudioPlayer(MUSIC);
       music.loop = true;
-      music.volume = MUSIC_VOLUME;
     }
+    music.volume = musicVolume();
     music.play();
   });
 }
@@ -93,7 +96,7 @@ export function startAudio(): () => void {
   if (Platform.OS === 'web' && !unlocked) document.addEventListener('pointerup', unlock, { once: true });
   syncMusic();
   const offSettings = useSettings.subscribe((s, p) => {
-    if (s.music !== p.music) syncMusic();
+    if (s.music !== p.music || s.musicLevel !== p.musicLevel) syncMusic();
   });
   const sub = AppState.addEventListener('change', (state) => {
     active = state === 'active';

@@ -1,4 +1,4 @@
-import { ASSETS, ASSET_IDS, SECTORS, STAGES, STORE_SIZES, UPGRADE_IDS } from '@/game/data';
+import { ASSETS, ASSET_IDS, SECTORS, STORE_SIZES, UPGRADE_IDS } from '@/game/data';
 import { GOALS } from '@/game/goals';
 import type { GameState } from '@/game/types';
 import { buzz, play, type SoundName } from '@/sound';
@@ -38,7 +38,7 @@ function react(s: GameState, p: GameState) {
     if (old && f.branches > old.branches) play('insaat');
     if (!old || f.stage <= old.stage) continue;
     big = true;
-    fx.celebrate({ kind: 'asama', title: SECTORS[f.sector].stages[f.stage], body: `${f.name} yeni aşamasına geçti: ${STAGES[f.stage].label.toLocaleLowerCase('tr-TR')}.`, art: `sahne:${f.sector}:${f.stage}`, icon: SECTORS[f.sector].icon });
+    fx.celebrate({ kind: 'asama', title: SECTORS[f.sector].stages[f.stage], body: `${f.name} ${f.stage + 1}. aşamaya geçti.`, art: `sahne:${f.sector}:${f.stage}`, icon: SECTORS[f.sector].icon });
   }
   for (const [key, label] of [['tr', 'Türkiye 100'], ['world', 'Dünya 100']] as const) {
     if (p.bestRank[key] !== null || s.bestRank[key] === null) continue;

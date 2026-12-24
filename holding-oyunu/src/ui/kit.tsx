@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
+import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { num, tl } from '@/game/format';
@@ -246,3 +246,60 @@ export function Toggle({ label, hint, value, onChange, icon }: { label: string; 
     </Pressable>
   );
 }
+
+/** Kaydırmalı seviye ayarı: çubukta sürüklenir ya da dokunulur, uçtaki simgeler bir adım oynatır */
+export function Slider({ label, value, max, onChange, onDone }: { label: string; value: number; max: number; onChange: (v: number) => void; onDone?: () => void }) {
+  const track = useRef<ComponentRef<typeof View>>(null);
+  const box = useRef({ x: 0, w: 1 });
+  const at = (e: GestureResponderEvent) => {
+    const v = Math.round(Math.min(1, Math.max(0, (e.nativeEvent.pageX - box.current.x) / box.current.w)) * max);
+    if (v !== value) onChange(v);
+  };
+  const step = (d: number) => {
+    const v = Math.min(max, Math.max(0, value + d));
+    if (v !== value) onChange(v);
+    onDone?.();
+  };
+  const part = `${(value / max) * 100}%` as const;
+  return (
+    <Row style={{ gap: 4, paddingLeft: 26 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: kıs`} onPress={() => step(-1)} style={slide.end}><Sym name={value === 0 ? 'volume-off' : 'volume-low'} size={20} color={C.muted} /></Pressable>
+      <View
+        ref={track}
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        accessibilityValue={{ min: 0, max, now: value }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(e) => {
+          // Olay geri kullanılabildiği için konum ölçümden önce alınır
+          const { pageX } = e.nativeEvent;
+          track.current?.measureInWindow((x, _y, w) => {
+            box.current = { x, w: Math.max(1, w) };
+            const v = Math.round(Math.min(1, Math.max(0, (pageX - x) / Math.max(1, w))) * max);
+            if (v !== value) onChange(v);
+          });
+        }}
+        onResponderMove={at}
+        onResponderRelease={() => onDone?.()}
+        style={slide.hit}
+      >
+        <View pointerEvents="none" style={slide.track}><View style={[slide.fill, { width: part }]} /></View>
+        <View pointerEvents="none" style={[slide.knob, { left: part }]} />
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${label}: aç`} onPress={() => step(1)} style={slide.end}><Sym name="volume-high" size={20} color={C.muted} /></Pressable>
+      <T v="num" style={{ width: 44, textAlign: 'right', fontSize: 16 }}>%{Math.round((value / max) * 100)}</T>
+    </Row>
+  );
+}
+const slide = StyleSheet.create({
+  end: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  hit: { flex: 1, height: 44, justifyContent: 'center' },
+  track: { height: 6, borderRadius: 3, backgroundColor: C.line, overflow: 'hidden' },
+  fill: { height: 6, backgroundColor: C.petrol },
+  knob: { position: 'absolute', top: 12, width: 20, height: 20, marginLeft: -10, borderRadius: 10, backgroundColor: C.sign, boxShadow: '0px 1px 3px rgba(0, 0, 0, 0.3)' },
+});

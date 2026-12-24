@@ -30,7 +30,7 @@ export default function Stats() {
   const total = parts.reduce((n, [, v]) => n + v, 0);
   const totals: [string, string, string?][] = [
     ['Toplam ciro', tl(x.revenue)],
-    ['Toplam ihracat', tl(x.exportRevenue)],
+    ['Yurt dışı geliri', tl(x.exportRevenue)],
     ['Vergi öncesi kâr', signedTl(x.profit), tone(x.profit)],
     ['Ödenen vergi', tl(x.tax)],
     ['Ödenen faiz', tl(x.interest)],

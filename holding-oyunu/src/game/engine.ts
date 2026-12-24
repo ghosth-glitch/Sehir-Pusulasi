@@ -435,7 +435,7 @@ export const relabel = (prev: GameState, id: string): Result =>
     if (!isStale(f)) return fail('Fiyat ve maaşlar güncel.');
     f.price = Math.max(f.price, f.priceGoal);
     f.wage = Math.max(f.wage, f.wageGoal);
-    return 'Etiketler ve maaşlar güncellendi.';
+    return 'Fiyatlar ve maaşlar güncellendi.';
   });
 
 export const maintainFirm = (prev: GameState, id: string): Result =>
@@ -450,12 +450,12 @@ export const maintainFirm = (prev: GameState, id: string): Result =>
 
 export const renewProducts = (prev: GameState, id: string): Result =>
   withFirm(prev, id, (s, f) => {
-    if (f.fresh > 95) return fail('Ürünler zaten yeni.');
+    if (f.fresh > 95) return fail(SECTORS[f.sector].service ? 'Hizmet zaten yeni.' : 'Ürünler zaten yeni.');
     const price = renewCost(f, s.macro.cpi);
     if (s.cash < price) return fail(NO_CASH);
     s.cash -= price;
     f.fresh = 100;
-    return 'Yeni ürünler rafta. Müşterinin merakı tazelendi.';
+    return SECTORS[f.sector].service ? 'Hizmet yenilendi. Müşterinin merakı tazelendi.' : 'Yeni ürünler rafta. Müşterinin merakı tazelendi.';
   });
 
 const NO_CANDIDATE = 'Bu aday artık başvuru listesinde değil.';
@@ -526,7 +526,7 @@ export const growFirm = (prev: GameState, id: string): Result =>
     f.fresh = 100;
     for (const c of Object.keys(f.exports) as CountryId[]) f.exports[c] = (f.exports[c] ?? 0) * 0.6;
     const label = SECTORS[f.sector].stages[f.stage];
-    addNews(s, { title: `${f.name} artık ${label.toLocaleLowerCase('tr-TR')}`, body: `${tl(price)} yatırımla ${next.label.toLocaleLowerCase('tr-TR')} ölçeğine geçildi.`, tone: 'iyi', kind: 'sirket' });
+    addNews(s, { title: `${f.name} artık ${label.toLocaleLowerCase('tr-TR')}`, body: `${tl(price)} yatırımla kapasite yaklaşık ${Math.round(next.mult / STAGES[f.stage - 1].mult)} katına çıktı.`, tone: 'iyi', kind: 'sirket' });
     return `${f.name} büyüdü: ${label}.`;
   });
 
@@ -553,14 +553,14 @@ export const growStore = (prev: GameState, id: string): Result =>
     s.cash -= price;
     f.store += 1;
     f.brand = Math.min(100, f.brand + 2);
-    addNews(s, { title: `${f.name} mağazasını büyüttü`, body: `${shop} artık ${next.label.toLocaleLowerCase('tr-TR')} boyda. Yatırım: ${tl(price)}.`, tone: 'iyi', kind: 'sirket' });
+    addNews(s, { title: `${f.name} yerini büyüttü`, body: `${shop} artık ${next.label.toLocaleLowerCase('tr-TR')} boyda. Yatırım: ${tl(price)}.`, tone: 'iyi', kind: 'sirket' });
     return `${shop} büyüdü: ${next.label}.`;
   });
 
 export const openBranch = (prev: GameState, id: string): Result =>
   withFirm(prev, id, (s, f) => {
     if (f.store < 1) return fail('Şube açmak için önce merkezi “Orta” boya büyütün.');
-    if (f.branches >= maxBranches(f)) return fail('Bu ölçekte şube sınırına ulaştınız. Mağazayı ya da şirketi büyütün.');
+    if (f.branches >= maxBranches(f)) return fail('Bu ölçekte şube sınırına ulaştınız. Satış yerini ya da şirketi büyütün.');
     const price = branchCost(f, s.macro.cpi);
     if (s.cash < price) return fail(NO_CASH);
     s.cash -= price;
@@ -797,7 +797,7 @@ export function raiseRoof(prev: GameState): Result {
   const s = draftOf(prev);
   s.cash -= price;
   s.roof = s.day;
-  addNews(s, { title: `${s.holdingName} çatı holding oldu`, body: 'Bütün işler tek merkezden yönetiliyor; ortak satın alma hammaddeyi ucuzlattı.', tone: 'iyi', kind: 'zirve' });
+  addNews(s, { title: `${s.holdingName} çatı holding oldu`, body: 'Bütün işler tek merkezden yönetiliyor; ortak satın alma girdileri ucuzlattı.', tone: 'iyi', kind: 'zirve' });
   return { ok: true, state: s, message: 'Artık çatı holdingsin. Yönetim merkezi ana sayfada.' };
 }
 /** Bir hamleyi uygun olan bütün işletmelere uygular */

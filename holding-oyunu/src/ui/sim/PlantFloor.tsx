@@ -3,6 +3,7 @@ import { useEffect, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from 'react-native-reanimated';
 
+import { SECTORS } from '@/game/data';
 import type { Firm } from '@/game/types';
 import { useReduced } from '@/settings';
 
@@ -123,6 +124,7 @@ function Forklift({ pts, frame, scale, on }: { pts: PlantRoom['loop'] & object; 
 /** Üretim yeri: bant hızı gerçek kapasite kullanımını izler */
 export function PlantFloor({ firm: f, width, live }: { firm: Firm; width: number; live: boolean }) {
   const reduced = useReduced();
+  const S = SECTORS[f.sector];
   const tier = plantTier(f.stage);
   const name = `${f.sector}-u${tier}`;
   const room = plantRoom(f.sector, tier);
@@ -135,7 +137,7 @@ export function PlantFloor({ firm: f, width, live }: { firm: Firm; width: number
   const speed = on ? (use > 0.8 ? 1.5 : use > 0.45 ? 1.1 : 0.7) : 0;
   const spacing = f.sector === 'otomotiv' ? 2.5 : 1.25;
   return (
-    <RoomView name={name} frame={frame} label={`${f.name} üretim hattı, ${on ? 'çalışıyor' : 'durdu'}`} overlay={f.closedDays > 0 ? <Tag text={`Üretim durdu, ${f.closedDays} gün`} tone={C.down} /> : !live ? <Tag text="Zaman durdu, bantlar bekliyor" tone="#24504D" /> : null}>
+    <RoomView name={name} frame={frame} label={`${f.name}, ${S.plant.toLocaleLowerCase('tr-TR')}: ${on ? 'çalışıyor' : 'durdu'}`} overlay={f.closedDays > 0 ? <Tag text={`${S.service ? 'Hizmet' : 'Üretim'} durdu, ${f.closedDays} gün`} tone={C.down} /> : !live ? <Tag text="Zaman durdu, işler bekliyor" tone="#24504D" /> : null}>
       <Image source={ROOM_ART[name]} contentFit="cover" transition={500} style={StyleSheet.absoluteFill} />
       {room.workers.map((x, i) => {
         const { side, flip } = facing(x.dir);

@@ -4,9 +4,10 @@ import { View } from 'react-native';
 
 import { SPEED_MS } from '@/clock';
 import { num } from '@/game/format';
-import { PACES, useReduced, useSettings, type Pace } from '@/settings';
+import { LEVEL_MAX, PACES, useReduced, useSettings, type Pace } from '@/settings';
+import { play } from '@/sound';
 import { useGame, useGameState } from '@/store';
-import { Btn, Card, ConfirmBtn, Screen, Section, T, Toggle } from '@/ui/kit';
+import { Btn, Card, ConfirmBtn, Screen, Section, Slider, T, Toggle } from '@/ui/kit';
 import { Chips } from '@/ui/News';
 import { TopBar } from '@/ui/TopBar';
 
@@ -14,7 +15,7 @@ const PACE: { id: Pace; label: string }[] = [{ id: 'sakin', label: 'Sakin' }, { 
 
 export default function SettingsScreen() {
   const s = useGameState();
-  const { pace, music, sfx, haptics, change } = useSettings();
+  const { pace, music, musicLevel, sfx, sfxLevel, haptics, change } = useSettings();
   const reduced = useReduced();
   const reset = useGame((x) => x.reset);
   const startTutorial = useGame((x) => x.startTutorial);
@@ -45,7 +46,9 @@ export default function SettingsScreen() {
         <Section title="Ses ve titreşim">
           <Card style={{ gap: 4 }}>
             <Toggle icon="music" label="Müzik" hint="Telefon sessizdeyken çalmaz" value={music} onChange={(v) => change({ music: v })} />
+            {music ? <Slider label="Müzik sesi" value={musicLevel} max={LEVEL_MAX} onChange={(v) => change({ musicLevel: v })} /> : null}
             <Toggle icon="volume-high" label="Ses efektleri" value={sfx} onChange={(v) => change({ sfx: v })} />
+            {sfx ? <Slider label="Efekt sesi" value={sfxLevel} max={LEVEL_MAX} onChange={(v) => change({ sfxLevel: v })} onDone={() => play('para')} /> : null}
             <Toggle icon="vibrate" label="Titreşim" value={haptics} onChange={(v) => change({ haptics: v })} />
           </Card>
         </Section>

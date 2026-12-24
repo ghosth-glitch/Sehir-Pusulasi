@@ -35,8 +35,8 @@ export default function Hub() {
   const only = (ids: string[], move: typeof maintainFirm): typeof maintainFirm => (g, id) => (ids.includes(id) ? move(g, id) : { ok: false, message: '' });
   const bulk = [
     { icon: 'wrench', title: 'Bakım', need: worn, cost: sum(worn, (f) => maintainCost(f, cpi)), move: maintainFirm, done: 'bakım yapıldı.', idle: 'Hepsi bakımlı' },
-    { icon: 'creation', title: 'Ürün yenileme', need: old, cost: sum(old, (f) => renewCost(f, cpi)), move: renewProducts, done: 'ürünler yenilendi.', idle: 'Ürünler taze' },
-    { icon: 'tag-edit', title: 'Etiket ve maaş', need: stale, cost: 0, move: relabel, done: 'etiketler güncellendi.', idle: 'Hepsi güncel' },
+    { icon: 'creation', title: 'Ürün ve hizmet yenileme', need: old, cost: sum(old, (f) => renewCost(f, cpi)), move: renewProducts, done: 'yenilendi.', idle: 'Hepsi taze' },
+    { icon: 'tag-edit', title: 'Fiyat ve maaş', need: stale, cost: 0, move: relabel, done: 'fiyat ve maaşlar güncellendi.', idle: 'Hepsi güncel' },
     { icon: 'gift', title: 'İkramiye', need: gift, cost: sum(gift, (f) => bonusCost(s, f)), move: giveBonus, done: 'ikramiye dağıtıldı.', idle: 'Moral yerinde' },
   ];
   return (
@@ -50,10 +50,10 @@ export default function Hub() {
           </Row>
           {s.roof === null ? (
             <>
-              <T>{count >= ROOF_AT ? 'Hepsini tek çatı altında toplayabilirsin: toplu işlemler açılır, ortak satın alma hammaddeyi %2 ucuzlatır.' : `${ROOF_AT} farklı işin olunca çatı holdinge geçersin; toplu yönetim o zaman açılır.`}</T>
+              <T>{count >= ROOF_AT ? 'Hepsini tek çatı altında toplayabilirsin: toplu işlemler açılır, ortak satın alma girdileri %2 ucuzlatır.' : `${ROOF_AT} farklı işin olunca çatı holdinge geçersin; toplu yönetim o zaman açılır.`}</T>
               {count >= ROOF_AT ? <Btn label={`Çatı holdinge geç · ${tl(roofCost(s))}`} icon="home-roof" disabled={s.cash < roofCost(s)} onPress={() => act(raiseRoof)} /> : <Row><Meter label={`Çatı holdinge doğru: ${count} / ${ROOF_AT}`} value={(count / ROOF_AT) * 100} color={C.petrol} /></Row>}
             </>
-          ) : <T v="small">Çatı holding: ortak satın alma hammaddeyi %2 ucuzlatıyor.</T>}
+          ) : <T v="small">Çatı holding: ortak satın alma girdileri %2 ucuzlatıyor.</T>}
         </Card>
 
         {s.roof !== null && s.firms.length ? (

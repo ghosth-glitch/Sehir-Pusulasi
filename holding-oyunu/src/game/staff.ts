@@ -10,7 +10,7 @@ import type { Employee, Firm, GameState, StaffRole, StaffTrait } from './types';
 export const ROLES: Record<StaffRole, { name: string; icon: string; rate: number; effect: (n: number) => string }> = {
   usta: { name: 'Ustabaşı', icon: 'account-hard-hat', rate: 0.03, effect: (n) => `Kapasite +%${Math.round(n * 100)}` },
   satis: { name: 'Satış sorumlusu', icon: 'handshake', rate: 0.03, effect: (n) => `İç talep +%${Math.round(n * 100)}` },
-  alim: { name: 'Satın almacı', icon: 'cart-arrow-down', rate: 0.018, effect: (n) => `Hammadde gideri −%${Math.round(n * 100)}` },
+  alim: { name: 'Satın almacı', icon: 'cart-arrow-down', rate: 0.018, effect: (n) => `Girdi maliyeti −%${Math.round(n * 100)}` },
   ik: { name: 'İnsan kaynakları', icon: 'account-heart', rate: 0.12, effect: (n) => `İşten ayrılma −%${Math.round(n * 100)}, alım hızı +%${Math.round(n * 100)}` },
 };
 export const ROLE_IDS = Object.keys(ROLES) as StaffRole[];

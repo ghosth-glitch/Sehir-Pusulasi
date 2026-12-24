@@ -60,14 +60,14 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
   if (!managed && isStale(f)) {
     const gain = Math.max(floor * 1.2, forecastMonth(s, { ...f, price: f.priceGoal, wage: f.wageGoal }).profit - now);
     add({
-      id: 'etiket', tone: 'uyari', title: 'Etiketler eski kaldı', gain,
+      id: 'etiket', tone: 'uyari', title: 'Fiyatlar eski kaldı', gain,
       body: `Her şey pahalandı, sen aynı fiyattan satıyorsun. Fiyatın piyasanın ${pct(f.price, 0)}, maaşların ${pct(f.wage, 0)} düzeyine indi.`,
       action: { label: 'Fiyat ve maaşı güncelle', run: (x) => relabel(x, f.id) },
     });
   }
   for (const [id, score, ok, title, body, label, cost, run] of [
-    ['bakim', f.cond, 65, 'Bakım zamanı geldi', 'Bakımsız tesis yavaşlar, sonunda durur. Arızanın onarımı daha pahalıdır.', 'Bakım yaptır', maintainCost(f, cpi), maintainFirm],
-    ['yenilik', f.fresh, 65, 'Raflar tanıdık geliyor', 'Aynı ürünü gören müşteri uğramaz olur.', 'Ürün yenile', renewCost(f, cpi), renewProducts],
+    ['bakim', f.cond, 65, 'Bakım zamanı geldi', 'Bakımsız işletme yavaşlar, sonunda durur. Arızanın onarımı daha pahalıdır.', 'Bakım yaptır', maintainCost(f, cpi), maintainFirm],
+    ['yenilik', f.fresh, 65, S.service ? 'Hizmet eskidi' : 'Raflar tanıdık geliyor', S.service ? 'Hep aynı hizmeti gören müşteri uğramaz olur.' : 'Aynı ürünü gören müşteri uğramaz olur.', S.service ? 'Hizmeti yenile' : 'Ürün yenile', renewCost(f, cpi), renewProducts],
   ] as const) {
     if (score >= ok) continue;
     const gain = Math.max(floor, forecastMonth(s, { ...f, cond: id === 'bakim' ? 100 : f.cond, fresh: id === 'yenilik' ? 100 : f.fresh }).profit - now);
@@ -182,7 +182,7 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
     const idle = 1 - day.sold / day.capacity;
     add({
       id: 'bos', tone: 'uyari', title: `Kapasitenin ${pct(idle, 0)} kadarı boş`,
-      body: S.service ? `Boş ${S.unit} depoya konmaz. Kampanya ve reklamla dolduramıyorsanız kadroyu kısın.` : 'Kampanya, reklam ya da daha uygun fiyatla talebi büyütün.',
+      body: S.service ? 'Boş geçen gün geri gelmez. Kampanya ve reklamla dolduramıyorsanız kadroyu kısın.' : 'Kampanya, reklam ya da daha uygun fiyatla talebi büyütün.',
     }, floor);
   }
 
@@ -274,7 +274,7 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
     const worst = keys.sort((a, b) => heat(b) - heat(a))[0];
     const extra = forecastMonth(s, f).material * (1 - 1 / mat);
     add({
-      id: 'hammadde', tone: mat > 1.25 ? 'kotu' : 'uyari', title: `Girdi maliyeti normalin ${pct(mat - 1, 0)} üstünde`,
+      id: 'hammadde', tone: mat > 1.25 ? 'kotu' : 'uyari', title: `${S.input}: normalin ${pct(mat - 1, 0)} üstünde`,
       body: `Başlıca neden: ${worst === 'usd' ? 'dolar' : ASSETS[worst].name.toLocaleLowerCase('tr-TR')}. Size ayda yaklaşık ${tl(extra)} ek yük. Fiyatı gözden geçirin, büyük yatırımı bekletin.`,
     }, extra * 0.5);
   }
@@ -282,7 +282,7 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
   if (attack) {
     add({
       id: 'rakip', tone: 'uyari', title: `${attack.name} ${attack.move?.kind === 'fiyat' ? 'fiyat kırıyor' : 'reklam atağında'}`,
-      body: 'Geçici bir dalga. Panik indirimi yerine sadakat kartı ya da vitrin yenileme daha ucuza tutar.',
+      body: 'Geçici bir dalga. Panik indirimi yerine sadakat programı ya da ön cephe yenileme daha ucuza tutar.',
     }, floor * 0.8);
   }
 

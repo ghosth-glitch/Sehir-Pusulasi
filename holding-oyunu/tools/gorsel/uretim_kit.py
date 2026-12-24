@@ -170,6 +170,7 @@ class Hat:
         s.pts = [Vector((p[0], p[1])) for p in pts]; s.st = st; s.z = z; s.en = en; s.L = [(b - a).length for a, b in zip(s.pts, s.pts[1:])]; s.T = sum(s.L); o.lines.append(s); c = c or o.c
         kenar = mat('#DDE4E6', .35, .3); renk = mat(c, .4); ust = mat('#2A3437', .75)
         if tip == 'yok': return
+        if tip == 'masa': s.masa(); return
         for i, (a, b) in enumerate(zip(s.pts, s.pts[1:])):
             m = (a + b) / 2; L = s.L[i]; h = abs((b - a).x) > .01; q = yer(m.x, m.y, 0 if h else 'x'); ek = en if i < len(s.pts) - 2 else 0; bas = en if i > 0 else 0
             if tip == 'araba':   # zemine gömülü paletli araç konveyörü
@@ -193,6 +194,12 @@ class Hat:
         if tip != 'araba':
             for p in s.pts[1:-1]:
                 kb((en, en, .17), (p.x, p.y, z - .15), kenar, .012); kc(en / 2 - .05, .02, (p.x, p.y, z - .02), ust, seg=32); kc(.05, .024, (p.x, p.y, z - .02), kenar); [kb((.06, .06, z - .14), (p.x + a * (en / 2 - .06), p.y + b * (en / 2 - .06), 0), '#7E8B90', .008) for a in (-1, 1) for b in (-1, 1)]
+    def masa(s):
+        """Dokunmatik iş panosu masası: iş kartları ekranın üstünde kayar (yazılım; bant değil)"""
+        for a, b, L in zip(s.pts, s.pts[1:], s.L):
+            m = (a + b) / 2; h = abs((b - a).x) > .01; q = yer(m.x, m.y, 0 if h else 'x'); en, z = s.en, s.z; kb((L, en + .1, .07), (0, 0, z - .08), '#F4F1EA', .03, parent=q); kb((L - .1, en, .012), (0, 0, z - .012), mat('#27264F', .25, emit=.35), 0, parent=q)
+            n = max(2, round(L / 1.2)); [kb((.02, en - .1, .003), (-L / 2 + L * k / n, 0, z), mat('#6E6AD0', .4, emit=.8), 0, parent=q) for k in range(1, n)]
+            for sg in (-1, 1): kb((L - .2, .02, .003), (0, sg * (en / 2 - .04), z), mat('#7CC4F5', .4, emit=1.), 0, parent=q); [kb((.07, .07, z - .08), (x, sg * (en / 2 - .06), 0), '#C9935A', .012, parent=q) for x in [-L / 2 + .16 + k * (L - .32) / max(1, round(L / 2.4)) for k in range(max(1, round(L / 2.4)) + 1)]]
     def at(s, u):
         d = u * s.T
         for a, b, l in zip(s.pts, s.pts[1:], s.L):
@@ -234,6 +241,11 @@ def tunel(h, u, L=1.1, H=.75, en=None, c=None, etiket=None, tip='makine', baca=F
     if baca:
         b = kc(.13, .5, (-L * .28, .05, Hh + .1), mat('#B9C4C8', .35, .5), parent=q, on=True); kc(.17, .06, (-L * .28, .05, Hh + .58), '#59666B', parent=q, on=True); efekt('duman', *(q.matrix_basis @ Vector((-L * .28, .05, Hh + .66))))
     return q
+def durak(h, u, L, etiket):
+    """Masanın uzak yanında duran geniş ekran: önünden geçen iş kartı bir sonraki aşamaya geçer"""
+    q = h.cer(u); y = h.en / 2 + .16; z = h.z + .22; w = min(L, 1.15); [kb((.05, .05, z + .05), (s * w * .3, y + .03, 0), '#59666B', .008, parent=q) for s in (-1, 1)]; kb((.5, .3, .03), (0, y + .03, 0), '#59666B', .01, parent=q)
+    kb((w, .06, .56), (0, y, z), '#20292C', .02, parent=q); kb((w - .07, .02, .49), (0, y - .03, z + .035), mat('#241F4A', .3, emit=.5), 0, parent=q); by = min(.17, (w - .16) / len(etiket) / .5); text(etiket, by, (0, y - .046, z + .42), mat('#FFFFFF', .5, emit=.8), ext=.002, parent=q)
+    for j in range(4): e = (w - .3) * (.5 + .16 * ((j * 2 + len(etiket)) % 4)); kb((e, .01, .032), (-(w - .3 - e) / 2, y - .043, z + .08 + j * .064), mat(['#7BE0A8', '#7CC4F5', '#FFD666', '#FF8FA3'][(j + len(etiket)) % 4], .4, emit=1.2), 0, parent=q)
 def _kc2(c, k): return _koyu(c, k) if isinstance(c, str) else c
 def kemer(h, u, H=1.5, en=None, c=SARI, yuk=None, etiket=None):
     """Hat üstünden geçen vinç kemeri (ön katman)"""
