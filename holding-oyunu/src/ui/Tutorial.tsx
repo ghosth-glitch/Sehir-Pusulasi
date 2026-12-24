@@ -5,7 +5,7 @@ import Animated, { cancelAnimation, FadeInDown, useAnimatedStyle, useSharedValue
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 
-import { TUTORIAL } from '@/game/tutorial';
+import { settled, TUTORIAL } from '@/game/tutorial';
 import { useReduced } from '@/settings';
 import { useGame } from '@/store';
 
@@ -132,6 +132,8 @@ export function Tutorial() {
   useEffect(() => {
     if (!goal || goal === usePathNow.getState().path) return;
     const t = setTimeout(() => {
+      const { game: now } = useGame.getState();
+      if (now && now.tutorial !== null && settled(TUTORIAL[now.tutorial], now, usePathNow.getState().path)) return;
       if (TAB_PATHS.includes(goal)) router.dismissTo(goal as Href);
       else router.navigate(goal as Href);
     }, 650);

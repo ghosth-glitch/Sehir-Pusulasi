@@ -25,7 +25,7 @@ export const TUTORIAL: TutorialStep[] = [
   { id: 'merhaba', title: 'Ben Nermin Usta', text: 'Kırk yıl esnaflık yaptım. İlk ayında yanındayım: birlikte bir dükkân açıp ilk kârını göreceğiz.', readOn: '', button: 'Başlayalım', target: () => null },
   { id: 'dukkan', title: 'İlk dükkânını aç', text: 'Bir sektör seç. Gıda ve tarım sakindir, başlangıç için iyidir.', done: (s) => s.firms.length > 0, go: () => '/yeni', target: (p) => (p === '/yeni' ? 'sektor-listesi' : p === '/' ? 'ilk-isletme' : 'sekme-sirketler') },
   { id: 'zaman', title: 'Zamanı başlat', text: 'Üstteki oynat düğmesine bas. Her saniye bir gün geçer; istediğin an duraklatabilirsin.', done: (s) => s.day >= 4, target: () => 'hiz' },
-  { id: 'sirket', title: 'Dükkâna gir', text: 'Şirket kartına dokun. Bütün kararlarını orada vereceksin.', done: (_s, p) => onFirm(p), go: () => '/', target: (p) => (p === '/' ? 'sirket-karti' : 'sekme-sirketler') },
+  { id: 'sirket', title: 'Dükkâna gir', text: 'Şirket kartına dokun. Bütün kararlarını orada vereceksin.', done: (_s, p) => onFirm(p) || p.startsWith('/icerisi/'), go: () => '/', target: (p) => (p === '/' ? 'sirket-karti' : 'sekme-sirketler') },
   { id: 'icerisi', title: 'İçeriyi seyret', text: '“İçeri gir”e dokun, müşterilerini izle.', arrived: 'Müşteri bakar, beğenirse kasaya gider. Almadan çıkan nedenini söyler; ona göre fiyatını, kaliteni ve kadronu ayarla.', readOn: '/icerisi', go: toFirm, target: (p) => (p.startsWith('/icerisi/') ? null : viaFirm('iceri-gir')(p)) },
   { id: 'reklam', title: 'Kendini duyur', text: 'Reklamı “Ulusal”a çıkar. Marka gücü ağır yükselir ama talebi kalıcı olarak artırır.', done: (s) => s.firms.some((f) => f.marketing >= 2), go: toFirm, target: viaFirm('karar-reklam') },
   { id: 'fiyat', title: 'Fiyatını dene', text: 'Fiyatı bir adım artır ya da azalt, “Aylık tahmin”deki kârın nasıl değiştiğine bak.', done: (s) => s.firms.some((f) => f.price !== 1), go: toFirm, target: viaFirm('karar-fiyat') },
@@ -37,3 +37,6 @@ export const TUTORIAL: TutorialStep[] = [
   { id: 'haber', title: 'Haberleri izle', text: 'Haberler sekmesine geç.', arrived: 'Petrol, kur, faiz ve rakipler buradan takip edilir. Söylentilerin hepsi doğru çıkmaz.', readOn: '/haberler', go: () => '/haberler', target: (p) => (p === '/haberler' ? null : 'sekme-haberler') },
   { id: 'zirve', title: 'Hedefin zirve', text: 'Son olarak Zirve sekmesine geç.', arrived: 'Kalite 45 ve yeterli nakitle imalathaneye, sonra fabrikaya geç. Fabrika ihracatı açar. Gerisi sende, patron!', readOn: '/zirve', button: 'Öğreticiyi bitir', go: () => '/zirve', target: (p) => (p === '/zirve' ? null : 'sekme-zirve') },
 ];
+
+/** Oyuncu adımın istediğini yapmış ya da istenen ekrana kendisi gelmişse yeri değiştirilmez */
+export const settled = (step: TutorialStep, s: GameState, path: string) => (step.readOn ? path.startsWith(step.readOn) : !!step.done?.(s, path));
