@@ -1,8 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ASSETS, ASSET_IDS } from '@/game/data';
+import { COMMISSION } from '@/game/engine';
 import { pct, price, signedPct, signedTl, tl } from '@/game/format';
+import { FIELDS, STOCK_IDS, STOCKS } from '@/game/stocks';
 import type { AssetId } from '@/game/types';
 import { investmentsValue, positionValue } from '@/game/wealth';
 import { useGameState } from '@/store';
@@ -10,39 +13,72 @@ import { Art } from '@/ui/art';
 import { LineChart } from '@/ui/Chart';
 import { change, quoteHist, quoteNow, quoteSign } from '@/ui/change';
 import { Card, Row, Section, T } from '@/ui/kit';
-import { C, tone } from '@/ui/theme';
+import { Breaking, Chips } from '@/ui/News';
+import { C, LIFT, tone } from '@/ui/theme';
 import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 
-const GROUPS = ['Emtia', 'Döviz ve kripto', 'Borsa'] as const;
+type Tab = 'Borsa' | 'Fon ve tahvil' | 'Döviz ve kripto' | 'Emtia';
+const TABS: { id: Tab; label: string }[] = [{ id: 'Borsa', label: 'Hisseler' }, { id: 'Fon ve tahvil', label: 'Fon ve tahvil' }, { id: 'Döviz ve kripto', label: 'Döviz ve kripto' }, { id: 'Emtia', label: 'Emtia' }];
+const HUE: Record<Tab, string> = { Borsa: C.sign, 'Fon ve tahvil': '#5EC5B4', 'Döviz ve kripto': '#6E93D6', Emtia: '#C98A4A' };
 
 export default function Market() {
   const s = useGameState();
+  // Öğretici altını gösterir; onun dışında borsa açılır
+  const [tab, setTab] = useState<Tab>(s.tutorial === null ? 'Borsa' : 'Emtia');
   const held = ASSET_IDS.filter((id) => s.positions[id]);
   const total = investmentsValue(s);
   const cost = held.reduce((n, id) => n + (s.positions[id]?.cost ?? 0), 0);
+  const today = held.reduce((n, id) => n + positionValue(s, id) * (1 - 1 / (1 + change(quoteHist(s, id), 1))), 0);
+  const parts = TABS.map(({ id: g }) => [g, held.filter((id) => ASSETS[id].group === g).reduce((n, id) => n + positionValue(s, id), 0)] as const).filter(([, v]) => v > 0);
+  const last = s.news.find((n) => n.moves?.length);
+  const week = STOCK_IDS.filter((id) => s.assets[id].delistedUntil === null).map((id) => ({ id, ch: change(quoteHist(s, id), 7) })).sort((a, b) => b.ch - a.ch);
+  const movers = [...week.slice(0, 3), ...week.slice(-3).reverse()];
   return (
     <GuideScreen>
+      {last ? <Breaking n={last} /> : null}
       <Section title="Portföyün">
         <Card>
-          {held.length === 0 ? <T>Yatırımın yok. Krizde altın, büyümede hisse öne çıkar; ama kimse yarını bilemez.</T> : (
-            <Row style={{ justifyContent: 'space-between' }}>
-              <T v="big">{tl(total)}</T>
-              <View style={{ alignItems: 'flex-end' }}>
-                <T v="num" c={tone(total - cost)}>{signedTl(total - cost)}</T>
-                <T v="small">{signedPct(cost ? total / cost - 1 : 0)}</T>
-              </View>
-            </Row>
+          {held.length === 0 ? <T>Yatırımın yok. Haberleri izle: bilanço, ihale ve faiz kararları fiyatları oynatır. Hepsini tek yere koyma.</T> : (
+            <>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <View><T v="big">{tl(total)}</T><T v="small">Bugün <T v="small" c={tone(today)}>{signedTl(today)}</T></T></View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <T v="num" c={tone(total - cost)}>{signedTl(total - cost)}</T>
+                  <T v="small">{signedPct(cost ? total / cost - 1 : 0)}</T>
+                </View>
+              </Row>
+              <Row style={{ height: 10, borderRadius: 5, overflow: 'hidden', gap: 2 }}>{parts.map(([g, v]) => <View key={g} style={{ flex: v, height: 10, backgroundColor: HUE[g] }} />)}</Row>
+              <Row style={{ flexWrap: 'wrap', columnGap: 14, rowGap: 2 }}>
+                {parts.map(([g, v]) => <Row key={g} style={{ gap: 5 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: HUE[g] }} /><T v="small">{g} {pct(v / total, 0)}</T></Row>)}
+              </Row>
+              <View style={{ marginHorizontal: -14, marginBottom: -14 }}>{held.map((id) => <AssetRow key={id} id={id} first={false} />)}</View>
+            </>
           )}
         </Card>
       </Section>
-      {GROUPS.map((g) => (
-        <Section key={g} title={g} aside="Son 30 gün">
-          <Card style={{ padding: 0, gap: 0 }}>
-            {ASSET_IDS.filter((id) => ASSETS[id].group === g).map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}
+      <Section title="Haftanın hareketlileri">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingBottom: 8 }}>
+          {movers.map(({ id, ch }) => (
+            <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/varlik/${id}`)} style={({ pressed }) => [st.mover, { borderBottomColor: tone(ch) }, pressed && { backgroundColor: C.soft }]}>
+              <Art name={`varlik-${id}`} fallback={ASSETS[id].icon} size={52} />
+              <T v="small" c={C.ink} numberOfLines={1}>{ASSETS[id].name}</T>
+              <T v="num" c={tone(ch)}>{signedPct(ch)}</T>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </Section>
+      <Section title="Yatırım yap" aside="Son 30 gün">
+        <Chips items={TABS} value={tab} onChange={setTab} />
+        {tab === 'Borsa' ? FIELDS.map((f) => (
+          <Card key={f} style={{ padding: 0, gap: 0 }}>
+            <T v="label" c={C.petrol} style={{ paddingHorizontal: 12, paddingTop: 10, paddingBottom: 2 }}>{f}</T>
+            {STOCK_IDS.filter((id) => STOCKS[id].field === f).map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}
           </Card>
-        </Section>
-      ))}
-      <T v="small">Alım satım komisyonu {pct(0.004)}. Fiyatlar oyuna özel bir ekonomi modelinden gelir, gerçek piyasa verisi değildir; şirketler hayalîdir.</T>
+        )) : (
+          <Card style={{ padding: 0, gap: 0 }}>{ASSET_IDS.filter((id) => ASSETS[id].group === tab).map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}</Card>
+        )}
+      </Section>
+      <T v="small">Alım satım komisyonu {pct(COMMISSION)}. Fiyatlar oyuna özel bir ekonomi modelinden gelir, gerçek piyasa verisi değildir; şirketler hayalîdir.</T>
     </GuideScreen>
   );
 }
@@ -59,11 +95,11 @@ function AssetRow({ id, first }: { id: AssetId; first: boolean }) {
       <Pressable accessibilityRole="button" onPress={() => router.push(`/varlik/${id}`)} style={({ pressed }) => [st.row, !first && st.line, pressed && { backgroundColor: C.soft }]}>
         <Art name={`varlik-${id}`} fallback={a.icon} size={46} />
         <View style={{ flex: 1 }}>
-          <T v="label" numberOfLines={1}>{a.name}</T>
+          <T v="label" numberOfLines={3} style={{ lineHeight: 18 }}>{a.name}</T>
           <T v="small" numberOfLines={1}>{own > 0 ? `Elinde ${tl(own)}` : a.quoteUnit}</T>
         </View>
-        <View style={{ width: 62 }}>{dead ? null : <LineChart data={hist} height={30} color={tone(ch)} label={`${a.name} son 30 gün`} />}</View>
-        <View style={{ width: 92, alignItems: 'flex-end' }}>
+        <View style={{ width: 56 }}>{dead ? null : <LineChart data={hist} height={30} color={tone(ch)} label={`${a.name} son 30 gün`} />}</View>
+        <View style={{ width: 88, alignItems: 'flex-end' }}>
           <T v="num">{dead ? '—' : `${quoteSign(id)}${price(quoteNow(s, id))}`}</T>
           <T v="small" c={dead ? C.down : tone(ch)}>{dead ? 'Battı' : signedPct(ch)}</T>
         </View>
@@ -75,4 +111,5 @@ function AssetRow({ id, first }: { id: AssetId; first: boolean }) {
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 7, minHeight: 62 },
   line: { borderTopWidth: 1, borderTopColor: C.line },
+  mover: { width: 122, padding: 10, gap: 2, borderRadius: 12, backgroundColor: C.card, alignItems: 'center', borderBottomWidth: 4, boxShadow: LIFT },
 });

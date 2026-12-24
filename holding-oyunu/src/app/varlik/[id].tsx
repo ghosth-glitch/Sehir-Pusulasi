@@ -6,13 +6,16 @@ import { ASSETS } from '@/game/data';
 import { priceTry } from '@/game/economy';
 import { buyAsset, sellAsset } from '@/game/engine';
 import { num, price, signedPct, signedTl, tl } from '@/game/format';
+import { isStock } from '@/game/stocks';
 import type { AssetId } from '@/game/types';
 import { positionValue } from '@/game/wealth';
 import { useGame, useGameState } from '@/store';
 import { Art } from '@/ui/art';
 import { LineChart } from '@/ui/Chart';
+import { CompanyCard } from '@/ui/CompanyCard';
 import { change, quoteHist, quoteNow, quoteSign } from '@/ui/change';
 import { AmountPicker, Btn, Card, Row, Section, T } from '@/ui/kit';
+import { NewsRow } from '@/ui/News';
 import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
 import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
@@ -32,6 +35,7 @@ export default function AssetScreen() {
   const ch = change(hist, days);
   const pos = s.positions[id];
   const value = positionValue(s, id);
+  const news = s.news.filter((n) => n.moves?.some((m) => m.id === id)).slice(0, 6);
   return (
     <View style={{ flex: 1 }}>
       <TopBar back={a.name} />
@@ -81,6 +85,12 @@ export default function AssetScreen() {
             <TutorialTarget id="satin-al"><Card><AmountPicker max={s.cash} actions={[{ label: 'Al', onPress: (x) => act((g) => buyAsset(g, id, x)) }]} /></Card></TutorialTarget>
           </Section>
         )}
+        {isStock(id) && !dead ? <CompanyCard id={id} /> : null}
+        {news.length ? (
+          <Section title={`${a.name} haberleri`}>
+            <Card style={{ gap: 0, paddingVertical: 2 }}>{news.map((n, i) => <NewsRow key={n.id} n={n} first={i === 0} />)}</Card>
+          </Section>
+        ) : null}
       </GuideScreen>
     </View>
   );

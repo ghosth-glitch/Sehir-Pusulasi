@@ -19,6 +19,7 @@ const TOPICS: [RegExp, string][] = [
   [/grev|sendika|asgari/i, 'olay-grev'],
   [/reklam|marka/i, 'olay-influencer'],
 ];
-const FALLBACK: Record<NewsItem['kind'], string> = { ekonomi: 'varlik-endeks', piyasa: 'olay-basin', soylenti: 'olay-basin', sirket: 'olay-anlasma', zirve: 'kupa', rakip: 'olay-mudur' };
+const FALLBACK: Record<NewsItem['kind'], string> = { ekonomi: 'varlik-endeks', piyasa: 'olay-basin', borsa: 'olay-basin', soylenti: 'olay-basin', sirket: 'olay-anlasma', zirve: 'kupa', rakip: 'olay-mudur' };
 
-export const newsArt = (n: NewsItem): string => TOPICS.find(([re]) => re.test(`${n.title} ${n.body}`))?.[1] ?? FALLBACK[n.kind];
+/** Borsa haberinde şirketin kendi simgesi, dünya haberinde konu görseli */
+export const newsArt = (n: NewsItem): string => (n.kind === 'borsa' && n.moves?.[0] ? `varlik-${n.moves[0].id}` : null) ?? TOPICS.find(([re]) => re.test(`${n.title} ${n.body}`))?.[1] ?? (n.moves?.[0] ? `varlik-${n.moves[0].id}` : FALLBACK[n.kind]);

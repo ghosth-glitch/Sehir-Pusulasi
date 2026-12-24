@@ -93,11 +93,16 @@ test('rakibin hamlesi talebi düşürür, batması artırır', () => {
 test('genel müdür tutulur, yönetir, ayrılır; kötü kararları toparlar', () => {
   let s = base();
   const id = s.firms[0].id;
-  s = { ...s, firms: [{ ...s.firms[0], price: 1.4, staffing: 0.4 }] };
   expect(managerCandidates(s, s.firms[0])).toEqual(managerCandidates(s, s.firms[0]));
-  const lazy = run(s, 360);
-  const managed = run(ok(hireManager(s, id, 'satis')), 360);
-  expect(forecastMonth(managed, managed.firms[0]).profit).toBeGreaterThan(forecastMonth(lazy, lazy.firms[0]).profit);
+  // Tek dünyanın şansına kalmasın: sekiz ayrı dünyada, gerçekten kötü yönetilen dükkânla
+  for (let seed = 1; seed <= 8; seed++) {
+    const start = ok(openFirm({ ...createGame('Test', 'Test Holding', seed), tutorial: null, cash: 5e6 }, 'gida', 'Fırın'));
+    const bad = { ...start, firms: [{ ...start.firms[0], price: 0.75, marketing: 4, staffing: 1 }] };
+    const lazy = run(bad, 240);
+    const fixed = run(ok(hireManager(bad, bad.firms[0].id, 'satis')), 240);
+    expect(forecastMonth(fixed, fixed.firms[0]).profit).toBeGreaterThan(forecastMonth(lazy, lazy.firms[0]).profit);
+  }
+  const managed = run(ok(hireManager(s, id, 'satis')), 60);
   expect(ok(setManagerAuto(managed, id, false)).firms[0].manager?.auto).toBe(false);
   expect(ok(fireManager(managed, id)).firms[0].manager).toBeNull();
 });

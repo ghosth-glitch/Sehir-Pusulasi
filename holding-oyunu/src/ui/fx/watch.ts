@@ -9,7 +9,7 @@ import { useFx } from './bus';
 /** Oyuncunun hamlesinde (gün ilerlemeden) kasadaki değişime uygun ses */
 function moveSound(s: GameState, p: GameState): SoundName | null {
   for (const id of ASSET_IDS) {
-    if (s.positions[id]?.qty !== p.positions[id]?.qty) return ASSETS[id].group === 'Borsa' ? 'can' : s.cash > p.cash ? 'para' : 'satinal';
+    if (s.positions[id]?.qty !== p.positions[id]?.qty) return ASSETS[id].currency === 'TRY' ? 'can' : s.cash > p.cash ? 'para' : 'satinal';
   }
   if (s.firms.length > p.firms.length) return 'insaat';
   for (const f of s.firms) {

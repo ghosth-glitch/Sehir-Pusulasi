@@ -1,6 +1,6 @@
 import { BASE_WAGE, MARKETING, SECTORS, SECTOR_IDS } from './data';
 import { addNews } from './economy';
-import { baseRevenue, forecastMonth, workersNeeded } from './firm';
+import { baseRevenue, brandTarget, forecastMonth, workersNeeded } from './firm';
 import { chance, clamp, normal, pick, rand, type HasRng } from './rng';
 import type { Firm, GameState, LuxuryId, Manager, ManagerSkill, Rival, SectorId } from './types';
 
@@ -120,7 +120,7 @@ export function managerWork(s: GameState, f: Firm) {
   let best = -Infinity;
   let goal = { price: f.price, staffing: f.staffing };
   const crew = workersNeeded(f);
-  for (const price of [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.3]) {
+  for (const price of [0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2, 1.3, 1.4]) {
     for (const staffing of [0.4, 0.55, 0.7, 0.85, 1]) {
       const p = forecastMonth(s, { ...calm, price, staffing, workers: Math.max(1, Math.round(crew * staffing)) }).profit;
       if (p > best) {
@@ -132,7 +132,11 @@ export function managerWork(s: GameState, f: Firm) {
   const toward = (from: number, to: number) => Math.round((from + clamp(to - from, -0.05, 0.05)) * 100) / 100;
   f.price = toward(f.price, goal.price);
   f.staffing = toward(f.staffing, goal.staffing);
-  const ads = s.cash < 0 ? 1 : f.manager.skill === 'satis' ? 3 : 2;
+  // Reklamın karşılığı marka yerleşince gelir: her kademe, varacağı marka gücüyle tartılır
+  const worth = (marketing: number) => forecastMonth(s, { ...calm, ...goal, marketing, workers: Math.max(1, Math.round(crew * goal.staffing)), brand: brandTarget({ ...calm, marketing }, prestige(s)) }).profit;
+  const top = s.cash < 0 ? 1 : f.manager.skill === 'satis' ? 4 : 3;
+  let ads = 0;
+  for (let k = 1; k <= top; k++) if (worth(k) > worth(ads)) ads = k;
   f.marketing = clamp(f.marketing + Math.sign(ads - f.marketing), 0, MARKETING.length - 1);
   if (f.morale < 48 && f.wage < 1.1) f.wage = Math.round((f.wage + 0.05) * 100) / 100;
 }

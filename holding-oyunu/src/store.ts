@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
 import { advanceDay, createGame, migrate, setTutorial, withGoals, type Result } from '@/game/engine';
+import { ASSETS } from '@/game/data';
+import { signedPct } from '@/game/format';
 import type { GameState } from '@/game/types';
 import { netWorthUsd } from '@/game/wealth';
 
@@ -43,7 +45,7 @@ function readSlot(raw: string | null): { game: GameState; meta: SlotMeta } | nul
 
 export type Speed = 0 | 1 | 2 | 3;
 /** Bir oyun gününün gerçek süresi (ms) */
-export const SPEED_MS: Record<Speed, number> = { 0: 0, 1: 1000, 2: 330, 3: 100 };
+export const SPEED_MS: Record<Speed, number> = { 0: 0, 1: 2500, 2: 1000, 3: 350 };
 
 interface Store {
   ready: boolean;
@@ -118,6 +120,11 @@ export const useGame = create<Store>((set, get) => ({
     const game = advanceDay(prev);
     if (game === prev) return;
     set({ game });
+    // Elindeki yatırımı sert oynatan haber gözden kaçmasın
+    if (game.tutorial === null) {
+      const hot = game.news.filter((n) => n.id > prev.newsSeq).flatMap((n) => (n.moves ?? []).filter((m) => prev.positions[m.id] && Math.abs(m.r) >= 0.05).map((m) => ({ n, m }))).sort((a, b) => Math.abs(b.m.r) - Math.abs(a.m.r))[0];
+      if (hot) set({ toast: { text: `${signedPct(hot.m.r)} ${ASSETS[hot.m.id].name}: ${hot.n.title}`, bad: hot.m.r < 0, id: ++toastId } });
+    }
     if (game.day % 15 === 0 || game.bankrupt || game.pending || game.yearReport) get().save();
   },
   act: (move) => {

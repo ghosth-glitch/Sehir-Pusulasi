@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Sıfırdan Holding",
+    "name": "Siftah",
     "slug": "sifirdan-holding",
     "scheme": "sifirdanholding",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

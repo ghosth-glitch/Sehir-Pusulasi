@@ -1,24 +1,35 @@
 import { ASSETS, ASSET_IDS, DAYS_PER_YEAR, REGIMES, SECTOR_IDS, START_FX } from './data';
 import { pct } from './format';
 import { chance, clamp, normal, rand } from './rng';
-import { WORLD_EVENTS, type WorldEvent } from './newsEvents';
+import { RIPPLES, WORLD_EVENTS, type WorldEvent } from './newsEvents';
 import type { AssetId, GameState, NewsItem, Regime } from './types';
 
 const HISTORY = 180;
-const push = (h: number[], x: number) => (h.length >= HISTORY ? [...h.slice(1 - HISTORY), x] : [...h, x]);
+/** Geçmiş fiyatlar yalnız grafik içindir; altı haneye yuvarlanınca kayıt yarı yarıya küçülür */
+const push = (h: number[], x: number) => {
+  const v = Number(x.toPrecision(6));
+  return h.length >= HISTORY ? [...h.slice(1 - HISTORY), v] : [...h, v];
+};
+/** Finans haberleri sık gelir; oyuncunun kendi haberlerini listeden itmesin */
+const KEEP = 80;
 
 export function addNews(s: GameState, item: Omit<NewsItem, 'id' | 'day'>) {
   s.newsSeq += 1;
-  s.news = [{ ...item, id: s.newsSeq, day: s.day }, ...s.news].slice(0, 80);
+  const market = item.kind === 'borsa';
+  let room = KEEP;
+  s.news = [{ ...item, id: s.newsSeq, day: s.day }, ...s.news].filter((n) => (n.kind === 'borsa') !== market || room-- > 0);
 }
+
+export const moveOf = (s: GameState, id: AssetId, r: number) => ({ id, r: Math.round(r * 1e4) / 1e4, p: Number(s.assets[id].price.toPrecision(6)) });
 
 /** Varlığın bir satış biriminin ₺ fiyatı */
 export const priceTry = (s: GameState, id: AssetId) =>
   (s.assets[id].price * (ASSETS[id].currency === 'USD' ? s.macro.fx : 1)) / ASSETS[id].div;
 
-const trend = (s: GameState, id: AssetId) =>
+/** Uzun vadeli denge fiyatı: enflasyon, büyüme ve şirketin kendi gelişimi */
+export const trend = (s: GameState, id: AssetId) =>
   ASSETS[id].base * (ASSETS[id].currency === 'USD' ? s.macro.usCpi : s.macro.cpi) *
-  Math.exp((ASSETS[id].drift * s.day) / DAYS_PER_YEAR);
+  Math.exp((ASSETS[id].drift * s.day) / DAYS_PER_YEAR + (s.companies[id]?.f ?? 0));
 
 function stepRegime(s: GameState) {
   const next = REGIMES[s.macro.regime].next;
@@ -49,8 +60,9 @@ function centralBank(s: GameState) {
   m.rate = clamp(m.rate + step, 0.04, 0.7);
   const up = step > 0;
   s.assets = { ...s.assets };
-  for (const [id, k] of [['banka', -1.2], ['gyo', -1.4], ['endeks', -0.7], ['tekno', -0.8]] as [AssetId, number][]) {
-    s.assets[id] = { ...s.assets[id], price: s.assets[id].price * Math.exp(k * step) };
+  for (const id of ASSET_IDS) {
+    const k = ASSETS[id].rate;
+    if (k) s.assets[id] = { ...s.assets[id], price: s.assets[id].price * Math.exp(k * step) };
   }
   addNews(s, {
     title: up ? `Merkez Bankası faizi ${pct(m.rate, 1)} yaptı` : `Merkez Bankası faizi ${pct(m.rate, 1)} seviyesine indirdi`,
@@ -61,13 +73,19 @@ function centralBank(s: GameState) {
 
 export function applyWorldEvent(s: GameState, e: WorldEvent) {
   s.assets = { ...s.assets };
-  for (const id of Object.keys(e.jump ?? {}) as AssetId[]) {
-    s.assets[id] = { ...s.assets[id], price: s.assets[id].price * Math.exp((e.jump?.[id] ?? 0) * (0.7 + rand(s) * 0.6)) };
+  const jumps = { ...e.jump, ...RIPPLES[e.id] };
+  const moves: NonNullable<NewsItem['moves']> = [];
+  for (const id of Object.keys(jumps) as AssetId[]) {
+    if (s.assets[id].delistedUntil !== null) continue;
+    const r = (jumps[id] ?? 0) * (0.7 + rand(s) * 0.6);
+    s.assets[id] = { ...s.assets[id], price: s.assets[id].price * Math.exp(r) };
+    moves.push(moveOf(s, id, Math.exp(r) - 1));
   }
+  moves.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
   if (e.fx) s.macro.fx *= 1 + e.fx * (0.7 + rand(s) * 0.6);
   if (e.inflation) s.macro.inflation += e.inflation;
   if (e.impact) s.impacts = [...s.impacts, { ...e.impact }];
-  addNews(s, { title: e.title, body: e.body, tone: e.tone, kind: 'piyasa' });
+  addNews(s, { title: e.title, body: e.body, tone: e.tone, kind: 'piyasa', ...(moves.length ? { moves: moves.slice(0, 5) } : {}) });
 }
 
 function stepWorldNews(s: GameState) {
@@ -131,13 +149,14 @@ export function stepEconomy(s: GameState) {
     const own = Math.sqrt(Math.max(0, 1 - a.risk ** 2 - a.oil ** 2));
     let r =
       (a.vol * (m.regime === 'kriz' ? 1.5 : 1) / Math.sqrt(DAYS_PER_YEAR)) * (a.risk * riskShock + a.oil * oilShock + own * normal(s)) +
-      (a.drift + a.regime[m.regime] + (a.currency === 'TRY' ? m.inflation : 0.025)) / DAYS_PER_YEAR +
+      (a.drift + a.regime[m.regime] + (id === 'tahvil' ? m.rate * 0.9 : a.currency === 'TRY' ? m.inflation : 0.025)) / DAYS_PER_YEAR +
       (Math.log(trend(s, id) / cur.price) * a.revert) / DAYS_PER_YEAR;
     for (const e of s.impacts) r += e.assets?.[id] ?? 0;
     const price = cur.price * Math.exp(clamp(r, -0.35, 0.35));
     assets[id] = { ...cur, price, hist: push(cur.hist, price) };
 
-    const weak = price < trend(s, id) * 0.35;
+    // Kendi hatalarıyla değer kaybeden şirket de zayıf sayılır; bu yüzden gelişim payı hariç tutulur
+    const weak = price < trend(s, id) * Math.exp(-(s.companies[id]?.f ?? 0)) * 0.35;
     const failP = m.regime === 'kriz' ? (weak ? 0.004 : 0.0003) : weak ? 0.0006 : 0.00002;
     if (a.canFail && chance(s, failP)) {
       assets[id] = { price: 0, hist: [...cur.hist, 0], delistedUntil: s.day + 360 };

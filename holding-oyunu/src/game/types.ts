@@ -3,7 +3,10 @@ export type SectorId = 'gida' | 'tekstil' | 'mobilya' | 'elektronik' | 'otomotiv
 export type AssetId =
   | 'altin' | 'gumus' | 'petrol' | 'bakir' | 'bugday'
   | 'usd' | 'btc'
-  | 'endeks' | 'enerji' | 'havayolu' | 'banka' | 'tekno' | 'gyo';
+  | 'endeks' | 'enerji' | 'havayolu' | 'banka' | 'tekno' | 'gyo'
+  | 'dogalgaz' | 'kahve' | 'pamuk' | 'eur' | 'eth' | 'tahvil' | 'dunya'
+  | 'ruzgar' | 'denizci' | 'sigorta' | 'cip' | 'oyun' | 'telekom' | 'medya' | 'cimento' | 'celik' | 'maden' | 'oto'
+  | 'savunma' | 'ilac' | 'market' | 'besin' | 'dokuma' | 'otel';
 export type CountryId = 'irak' | 'balkan' | 'kazakistan' | 'korfez' | 'almanya' | 'ingiltere' | 'abd' | 'japonya';
 export type Regime = 'genisleme' | 'normal' | 'durgunluk' | 'kriz';
 export type CampaignId = 'indirim' | 'vitrin' | 'influencer' | 'sadakat' | 'uzunmesai';
@@ -163,8 +166,39 @@ export interface NewsItem {
   day: number;
   title: string;
   body: string;
-  kind: 'ekonomi' | 'piyasa' | 'soylenti' | 'sirket' | 'zirve' | 'rakip';
+  kind: 'ekonomi' | 'piyasa' | 'borsa' | 'soylenti' | 'sirket' | 'zirve' | 'rakip';
   tone: 'iyi' | 'kotu' | 'notr';
+  /** Haberin oynattığı varlıklar: `r` o anki değişim, `p` haberden hemen sonraki fiyat. İlki haberin öznesidir. */
+  moves?: { id: AssetId; r: number; p: number }[];
+}
+
+/** Bir çeyreğin bilançosu (milyar ₺) */
+export interface Quarter {
+  day: number;
+  revenue: number;
+  profit: number;
+  expected: number;
+}
+
+/** Borsadaki bir şirketin oyun içindeki gelişimi */
+export interface Company {
+  /** Gelişmelerin kalıcı değer etkisi (log); 0 = kuruluş düzeyi */
+  f: number;
+  /** Son sekiz çeyrek; en yeni sonda */
+  q: Quarter[];
+  /** Son analist raporu */
+  view: { day: number; target: number } | null;
+}
+
+export type StoryKind = 'yatirim' | 'ihale' | 'urun' | 'inceleme' | 'birlesme' | 'grev';
+/** Sonucu bekleyen şirket gelişmesi */
+export interface Story {
+  id: number;
+  kind: StoryKind;
+  asset: AssetId;
+  other: AssetId | null;
+  from: number;
+  due: number;
 }
 
 export interface Pending {
@@ -209,6 +243,8 @@ export interface GameState {
   ventures: { day: number; name: string; amount: number; mult: number }[];
   news: NewsItem[];
   newsSeq: number;
+  companies: Partial<Record<AssetId, Company>>;
+  stories: Story[];
   pending: Pending | null;
   nextChoiceDay: number;
   rich: { tr: Rich[]; world: Rich[] };

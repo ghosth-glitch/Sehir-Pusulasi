@@ -11,7 +11,7 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useReduced, useSettings } from '@/settings';
+import { PACES, useReduced, useSettings } from '@/settings';
 import { startAudio } from '@/sound';
 import { SPEED_MS, useGame } from '@/store';
 import { Celebration } from '@/ui/fx/Celebration';
@@ -24,11 +24,12 @@ import { Tutorial } from '@/ui/Tutorial';
 /** Oyun saati: hız seçildikçe gün ilerler, uygulama arka plana geçince durur ve kaydeder. */
 function useClock() {
   const speed = useGame((s) => s.speed);
+  const pace = useSettings((s) => s.pace);
   useEffect(() => {
     if (speed === 0) return;
-    const t = setInterval(() => useGame.getState().tick(), SPEED_MS[speed]);
+    const t = setInterval(() => useGame.getState().tick(), SPEED_MS[speed] * PACES[pace]);
     return () => clearInterval(t);
-  }, [speed]);
+  }, [speed, pace]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') return;

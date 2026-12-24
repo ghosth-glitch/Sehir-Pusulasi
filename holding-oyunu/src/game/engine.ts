@@ -2,7 +2,8 @@ import {
   ASSETS, ASSET_IDS, CAMPAIGNS, COUNTRIES, DAYS_PER_YEAR, EXPORT_STAGE, IPO_STAGE, SECTORS, SECTOR_IDS, STAGES, START_CASH, START_FX, STORE_SIZES, UPGRADES,
 } from './data';
 import { CHOICES } from './choices';
-import { addNews, priceTry, stepEconomy } from './economy';
+import { makeCompanies, stepCompanies } from './companies';
+import { addNews, priceTry, stepEconomy, trend } from './economy';
 import {
   branchCost, branchRefund, brandTarget, campaignCost, campaignWait, exportEntryCost, firmDay, firmValue, maxBranches, maxLevel, monthlyWage, moraleTarget,
   newFirm, qualityTarget, setupCost, stageUpCost, storeUpCost, upgradeCost, workersNeeded,
@@ -17,7 +18,7 @@ import { clamp, normal, pick, rand } from './rng';
 import { creditLimit, depositRate, loanRate, netWorth, netWorthUsd, positionValue } from './wealth';
 import type { AssetId, AssetState, CampaignId, CountryId, Firm, GameState, LuxuryId, ManagerSkill, SectorId, UpgradeId } from './types';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const COMMISSION = 0.004;
 const CORPORATE_TAX = 0.25;
 const OVERDRAFT_RATE_EXTRA = 0.25;
@@ -40,7 +41,7 @@ export function createGame(playerName: string, holdingName: string, seed: number
       ASSET_IDS.map((id): [AssetId, AssetState] => [id, { price: ASSETS[id].base, hist: [ASSETS[id].base], delistedUntil: null }]),
     ),
     sectorIdx: Object.fromEntries(SECTOR_IDS.map((id) => [id, 1])),
-    impacts: [], rumors: [], ventures: [], news: [], newsSeq: 0, pending: null, nextChoiceDay: 45,
+    impacts: [], rumors: [], ventures: [], news: [], newsSeq: 0, companies: {}, stories: [], pending: null, nextChoiceDay: 45,
     rich: { tr: [], world: [] }, bestRank: { tr: null, world: null },
     month: { revenue: 0, exportRevenue: 0, profit: 0, interest: 0 }, today: emptyToday(), dayHist: [],
     taxLoss: 0, ledger: [], goals: [], distressDays: 0, bankrupt: false,
@@ -62,6 +63,7 @@ export function createGame(playerName: string, holdingName: string, seed: number
   s.impacts = [];
   s.rumors = [];
   s.news = [];
+  s.companies = makeCompanies(s);
   s.yearStart = yearSnapshot(s);
   addNews(s, {
     title: `${playerName} iş dünyasına adım attı`, kind: 'sirket', tone: 'iyi',
@@ -126,6 +128,11 @@ function closeMonth(s: GameState) {
     taxable += f.monthProfit;
     if (f.ownership < 1 && f.monthProfit > 0) s.cash -= f.monthProfit * (1 - f.ownership) * (1 - CORPORATE_TAX);
     f.profitEma += (f.monthProfit - f.profitEma) * 0.13;
+    // Uzun süredir görülmeyen bir ay, gazeteye de konu olur
+    const top = Math.max(...f.profitHist);
+    if (f.profitHist.length >= 6 && f.stage >= 1 && f.monthProfit > top * 1.2 && !s.news.some((n) => n.title === `${f.name} rekor kırdı` && s.day - n.day < 240)) {
+      addNews(s, { title: `${f.name} rekor kırdı`, body: `Bu ay ${tl(f.monthProfit)} kâr etti. ${SECTORS[f.sector].name} sektöründe herkes nasıl yaptığını soruyor.`, tone: 'iyi', kind: 'sirket' });
+    }
     f.profitHist = [...f.profitHist, f.monthProfit].slice(-24);
     s.month.profit += f.monthProfit;
     f.monthProfit = 0;
@@ -257,6 +264,7 @@ export function advanceDay(prev: GameState): GameState {
   s.today = emptyToday();
   s.day += 1;
   stepEconomy(s);
+  stepCompanies(s);
   for (const f of s.firms) {
     if (s.day % 15 === 0) managerWork(s, f);
     stepFirm(s, f);
@@ -610,22 +618,38 @@ function fromV2(old: GameState): GameState {
   };
 }
 
+/** Piyasa genişledi: yeni yatırım araçları bugünkü fiyat düzeyinden, uydurma bir geçmişle eklenir */
+function fromV3(old: GameState): GameState {
+  const s: GameState = { ...old, companies: {}, stories: [], assets: { ...old.assets } };
+  const r = { rng: old.rng ^ 0x51f7 };
+  for (const id of ASSET_IDS) {
+    if (s.assets[id]) continue;
+    const now = trend(s, id);
+    const hist = [now];
+    for (let i = 0; i < 120; i++) hist.unshift(hist[0] * Math.exp((normal(r) * ASSETS[id].vol) / Math.sqrt(DAYS_PER_YEAR)));
+    s.assets[id] = { price: now, hist: hist.map((x) => Number(x.toPrecision(6))), delistedUntil: null };
+  }
+  s.companies = makeCompanies({ ...s, rng: r.rng });
+  return s;
+}
+
 /** Eski sürüm kayıtlarını bugünkü yapıya taşır; tanınmayan ya da bozuk kayıtta null döner */
 export function migrate(raw: unknown): GameState | null {
   const old = raw as GameState | null;
   if (!old || typeof old !== 'object' || !Array.isArray(old.firms) || !old.macro) return null;
-  if (![1, 2, SAVE_VERSION].includes(old.version)) return null;
+  if (![1, 2, 3, SAVE_VERSION].includes(old.version)) return null;
   try {
     let s = old;
     if (old.version < 2) s = fromV1(s);
-    if (old.version < 3) s = { ...fromV2(s), version: SAVE_VERSION };
+    if (old.version < 3) s = fromV2(s);
+    if (old.version < 4) s = { ...fromV3(s), version: SAVE_VERSION };
     if (old.version < 2) {
       s.stats.peakUsd = Math.max(netWorthUsd(s), ...s.worthHist);
       s.yearStart = yearSnapshot(s);
     }
     // Eksik ya da bozuk alan burada ortaya çıkar: kayıt bir gün ilerletilebiliyorsa sağlamdır
     const probe = advanceDay({ ...s, bankrupt: false, pending: null, yearReport: null });
-    const lists = [s.news, s.ledger, s.goals, s.worthHist, s.rich.tr, s.rich.world];
+    const lists = [s.news, s.stories, s.ledger, s.goals, s.worthHist, s.rich.tr, s.rich.world];
     return Number.isFinite(netWorth(probe)) && lists.every(Array.isArray) ? s : null;
   } catch {
     return null;

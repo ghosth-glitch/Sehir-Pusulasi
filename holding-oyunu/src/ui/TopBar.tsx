@@ -1,14 +1,17 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DAYS_PER_MONTH, REGIMES } from '@/game/data';
 import { DISTRESS_LIMIT } from '@/game/engine';
 import { date, tl, usd } from '@/game/format';
 import { netWorth, netWorthUsd } from '@/game/wealth';
+import { PACES, useReduced, useSettings } from '@/settings';
 import { buzz, play } from '@/sound';
-import { useGame, useGameState, type Speed } from '@/store';
+import { SPEED_MS, useGame, useGameState, type Speed } from '@/store';
 
 import { FlyingCash } from './fx/FlyingCash';
 import { AnimatedNumber, Bounce, Pulse } from './fx/motion';
@@ -26,6 +29,21 @@ const SPEEDS: { v: Speed; icon: string; label: string }[] = [
 const CALM = ['#14504C', C.petrol, C.petrolDeep] as const;
 const DEBT = ['#7E241D', '#5A1A17', '#32100F'] as const;
 const CRISIS = ['#5A4310', '#2F3A25', C.petrolDeep] as const;
+
+/** Ay şeridi gün boyunca kesintisiz ilerler: zamanın aktığı gözle görülür */
+function MonthFill({ day, speed, color }: { day: number; speed: Speed; color: string }) {
+  const pace = useSettings((x) => x.pace);
+  const reduced = useReduced();
+  const from = (day % DAYS_PER_MONTH) / DAYS_PER_MONTH;
+  const t = useSharedValue(from);
+  useEffect(() => {
+    t.set(from);
+    if (speed && !reduced) t.set(withTiming(from + 1 / DAYS_PER_MONTH, { duration: SPEED_MS[speed] * PACES[pace], easing: Easing.linear }));
+    return () => cancelAnimation(t);
+  }, [from, speed, pace, reduced, t]);
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: `${(t.get() - 1) * 100}%` }] }));
+  return <Animated.View style={[st.monthFill, { backgroundColor: color }, style]} />;
+}
 
 export function TopBar({ back, settings = true }: { back?: string; settings?: boolean }) {
   const s = useGameState();
@@ -112,7 +130,7 @@ export function TopBar({ back, settings = true }: { back?: string; settings?: bo
       </View>
       {/* Ayın ilerleyişi: şerit dolunca ay kapanır, vergi ve bilanço işlenir */}
       <View style={st.month} accessible={false}>
-        <View style={[st.monthFill, { width: `${((s.day % DAYS_PER_MONTH) / (DAYS_PER_MONTH - 1)) * 100}%`, backgroundColor: debt ? C.downOnDark : C.sign }]} />
+        <MonthFill day={s.day} speed={speed} color={debt ? C.downOnDark : C.sign} />
       </View>
     </LinearGradient>
   );
@@ -131,6 +149,6 @@ const st = StyleSheet.create({
   speeds: { backgroundColor: 'rgba(0, 0, 0, 0.28)', borderRadius: 10, padding: 2 },
   speed: { width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   speedOn: { backgroundColor: C.sign, borderBottomWidth: 3, borderBottomColor: C.signEdge },
-  month: { height: 3, marginHorizontal: -14, backgroundColor: 'rgba(255, 255, 255, 0.10)' },
-  monthFill: { height: 3 },
+  month: { height: 3, overflow: 'hidden', marginHorizontal: -14, backgroundColor: 'rgba(255, 255, 255, 0.10)' },
+  monthFill: { height: 3, width: '100%' },
 });

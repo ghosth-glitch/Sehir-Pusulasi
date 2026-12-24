@@ -33,8 +33,8 @@ function HangingSign() {
       <View style={[st.rope, { left: '22%' }]} />
       <View style={[st.rope, { right: '22%' }]} />
       <View style={st.sign}>
-        <T style={st.signSmall}>SIFIRDAN</T>
-        <T style={st.signBig} accessibilityRole="header" accessibilityLabel="Sıfırdan Holding">HOLDİNG</T>
+        <T style={st.signSmall}>Dükkândan holdinge</T>
+        <T style={st.signBig} accessibilityRole="header" accessibilityLabel="Siftah">SİFTAH</T>
       </View>
     </Animated.View>
   );

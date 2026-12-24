@@ -2,14 +2,18 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-import { useReduced, useSettings } from '@/settings';
-import { useGame, useGameState } from '@/store';
+import { num } from '@/game/format';
+import { PACES, useReduced, useSettings, type Pace } from '@/settings';
+import { SPEED_MS, useGame, useGameState } from '@/store';
 import { Btn, Card, ConfirmBtn, Screen, Section, T, Toggle } from '@/ui/kit';
+import { Chips } from '@/ui/News';
 import { TopBar } from '@/ui/TopBar';
+
+const PACE: { id: Pace; label: string }[] = [{ id: 'sakin', label: 'Sakin' }, { id: 'dengeli', label: 'Dengeli' }, { id: 'hizli', label: 'Hızlı' }];
 
 export default function SettingsScreen() {
   const s = useGameState();
-  const { music, sfx, haptics, change } = useSettings();
+  const { pace, music, sfx, haptics, change } = useSettings();
   const reduced = useReduced();
   const reset = useGame((x) => x.reset);
   const startTutorial = useGame((x) => x.startTutorial);
@@ -29,6 +33,12 @@ export default function SettingsScreen() {
           <Card>
             <T>Oyununu üç ayrı yuvaya kaydedip istediğin ana dönebilirsin.</T>
             <Btn label="Kaydet ya da yükle" icon="content-save" onPress={() => router.push('/kayit')} />
+          </Card>
+        </Section>
+        <Section title="Oyun temposu">
+          <Card>
+            <Chips items={PACE} value={pace} onChange={(p) => change({ pace: p })} />
+            <T v="small">Normal hızda bir gün {num((SPEED_MS[1] * PACES[pace]) / 1000, 1)} saniye, bir ay yaklaşık {num((SPEED_MS[1] * PACES[pace] * 30) / 1000)} saniye sürer.</T>
           </Card>
         </Section>
         <Section title="Ses ve titreşim">
