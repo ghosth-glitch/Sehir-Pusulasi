@@ -1,7 +1,8 @@
+import { SECTOR_IDS } from '@/game/data';
 import type { SectorId } from '@/game/types';
 import { netWorthUsd } from '@/game/wealth';
 
-import { playBot } from './bot';
+import { casualBot, playBot } from './bot';
 
 /** Denge güvencesi: makul oynayan biri ilerler, ama oyun birkaç yılda bitmez. */
 test.each<[SectorId, number]>([
@@ -17,3 +18,15 @@ test.each<[SectorId, number]>([
     expect(netWorthUsd(s)).toBeLessThan(1e9);
   },
 );
+
+/** Ayar çekmeyen oyuncu da ilerlemeli: yerinde saymak oyunu sıkıcı yapıyordu. */
+test.each(SECTOR_IDS)('%s: sıradan oyuncu ilk on ayda ikinci aşamaya geçer, kârı katlanır', (sector) => {
+  for (const seed of [1, 2, 3]) {
+    const { ups, state } = casualBot(seed, sector, 420);
+    expect(state.bankrupt).toBe(false);
+    expect(ups[0]).toBeLessThanOrEqual(300);
+    expect(ups[0]).toBeGreaterThan(60);
+    const { profitHist } = state.firms[0];
+    expect(Math.max(...profitHist.slice(-4))).toBeGreaterThan(3 * profitHist[1]);
+  }
+});

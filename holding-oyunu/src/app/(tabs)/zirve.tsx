@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { usd } from '@/game/format';
-import { GOALS } from '@/game/goals';
+import { tl, usd } from '@/game/format';
+import { goalReward, GOALS } from '@/game/goals';
 import { shareOf } from '@/game/group';
 import { rankIn } from '@/game/rich';
 import type { Rich } from '@/game/types';
@@ -75,7 +75,7 @@ export default function Summit() {
         <Card style={{ gap: 8 }}>
           {GOALS.map((g) => {
             const ok = s.goals.includes(g.id);
-            return <Row key={g.id} style={{ gap: 10 }}><Sym name={ok ? 'check-circle' : 'circle-outline'} color={ok ? C.up : C.muted} /><T c={ok ? C.muted : C.ink}>{g.title}</T></Row>;
+            return <Row key={g.id} style={{ gap: 10 }}><Sym name={ok ? 'check-circle' : 'circle-outline'} color={ok ? C.up : C.muted} /><T c={ok ? C.muted : C.ink} style={{ flex: 1 }}>{g.title}</T>{g.reward ? <T v="small">{ok ? 'alındı' : tl(goalReward(g, s.macro.cpi))}</T> : null}</Row>;
           })}
         </Card>
       </Section>

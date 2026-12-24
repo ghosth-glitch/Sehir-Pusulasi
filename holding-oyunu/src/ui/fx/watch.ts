@@ -1,5 +1,6 @@
 import { ASSETS, ASSET_IDS, SECTORS, STORE_SIZES, UPGRADE_IDS } from '@/game/data';
-import { GOALS } from '@/game/goals';
+import { tl } from '@/game/format';
+import { goalReward, GOALS } from '@/game/goals';
 import type { GameState } from '@/game/types';
 import { buzz, play, type SoundName } from '@/sound';
 import { useGame } from '@/store';
@@ -49,7 +50,7 @@ function react(s: GameState, p: GameState) {
   for (const id of reached) {
     const g = GOALS.find((x) => x.id === id);
     // Aşama ve liste zaten büyük kutlanıyor; aynı şeyi iki kez söyleme
-    if (g && !big && s.tutorial === null) fx.celebrate({ kind: 'hedef', title: g.title, body: 'Hedef tamamlandı', art: 'hedef', icon: 'flag-checkered' });
+    if (g && !big && s.tutorial === null) fx.celebrate({ kind: 'hedef', title: g.title, body: g.reward ? `Hedef tamamlandı. ${tl(goalReward(g, s.macro.cpi))} girişimci desteği kasanda.` : 'Hedef tamamlandı', art: 'hedef', icon: 'flag-checkered' });
   }
 
   if (big) {

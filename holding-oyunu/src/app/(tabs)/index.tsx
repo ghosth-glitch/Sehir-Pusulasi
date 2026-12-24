@@ -5,9 +5,10 @@ import { advice } from '@/game/advice';
 import { SECTORS, SECTOR_IDS } from '@/game/data';
 import { forecastMonth } from '@/game/firm';
 import { signedTl, tl } from '@/game/format';
-import { GOALS } from '@/game/goals';
+import { goalReward, GOALS } from '@/game/goals';
 import { ProfitBars } from '@/ui/Chart';
 import { Btn, Card, Row, Section, Sym, T } from '@/ui/kit';
+import { GrowthBar } from '@/ui/Growth';
 import { Scene } from '@/ui/Scene';
 import { MonthStrip } from '@/ui/Report';
 import { C, tone } from '@/ui/theme';
@@ -27,6 +28,7 @@ export default function Companies() {
           <View style={{ flex: 1 }}>
             <T v="label">{goal.title}</T>
             <T v="small">{goal.hint}</T>
+            {goal.reward ? <T v="small" c={C.up}>Ödülü {tl(goalReward(goal, s.macro.cpi))}</T> : null}
           </View>
           <T v="num" c={C.petrol}>{s.goals.length}/{GOALS.length}</T>
         </Row>
@@ -64,6 +66,7 @@ export default function Companies() {
                     <Sym name={tip.bad ? 'alert-circle' : 'lightbulb-on-outline'} size={17} color={tip.bad ? C.down : C.petrol} />
                     <T v="small" c={tip.bad ? C.down : C.ink} style={{ flex: 1 }}>{tip.text}</T>
                   </Row>
+                  <GrowthBar s={s} f={f} profit={month.profit} />
                 </View>
               </Pressable>
               <Row style={{ gap: 8, paddingTop: 8 }}>

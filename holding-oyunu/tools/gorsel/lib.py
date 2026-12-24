@@ -117,6 +117,7 @@ def smoke(x, y, z, s=1, n=6, color='#FFFFFF'):
             r = .2 * s * (0.45 + 1.7 * u) * min(1, (1 - u) * 3.2) + .0001; o.scale = (r, r, r * .92)
         anim(f)
 
+ADIM = {}  # yürüyenin döngü başına adımı; patrol yolu ölçüp ayarlar
 SKIN = ['#E9B48C', '#C98A5E', '#F2C9A5', '#8D5A3B']
 HAIR = ['#2C1F1A', '#5A3520', '#171717', '#A8672F']
 def person(loc, shirt, rot=0, pants='#2F4858', skin=0, hat=None, hair=0, scale=1, parent=None, apron=None, walk=0, ph=0, wave=False):
@@ -124,19 +125,25 @@ def person(loc, shirt, rot=0, pants='#2F4858', skin=0, hat=None, hair=0, scale=1
     e = empty(loc, (0, 0, rot), parent, scale); sk = mat(SKIN[skin % 4], .6); p = mat(pants, .8); sh = mat(shirt, .7)
     legs, arms = [], []
     for sx in (-1, 1):
-        hip = empty((sx * .075, 0, .3), parent=e); cyl(.06, .3, (0, 0, -.3), p, seg=12, parent=hip); box((.11, .17, .06), (0, -.03, -.3), mat('#2A211C'), .02, parent=hip); legs.append(hip)
+        hip = empty((sx * .075, 0, .3), parent=e); cyl(.06, .3, (0, 0, -.3), p, seg=12, parent=hip); box((.11, .2, .065), (0, -.05, -.3), mat('#2A211C'), .025, parent=hip); legs.append(hip)
         a = empty((sx * .19, 0, .62), (0, sx * -.12, 0), parent=e); cyl(.045, .28, (0, 0, -.28), sh, seg=12, parent=a); ball(.052, (0, 0, -.3), sk, parent=a, sub=2); arms.append(a)
     cyl(.165, .4, (0, 0, .28), sh, r2=.13, seg=18, bevel=.05, parent=e)
     if apron: box((.24, .04, .3), (0, -.145, .3), mat(apron, .8), .02, parent=e)
     ball(.17, (0, 0, .86), sk, parent=e)
     if hat: 
         ball(.178, (0, 0, .9), mat(hat, .4), (1, 1, .85), parent=e); cyl(.21, .03, (0, -.04, .9), mat(hat, .4), seg=20, parent=e)
-    else: ball(.18, (0, .03, .905), mat(HAIR[hair % 4], .7), (1, .95, .85), parent=e)
-    for sx in (-1, 1): ball(.02, (sx * .06, -.163, .86), mat('#1B1512'), parent=e, sub=1)
+    else:  # saç arkada ve tepede kalır; yüz yandan da görünsün
+        hr = mat(HAIR[hair % 4], .7); ball(.176, (0, .05, .915), hr, (1.02, .84, .88), parent=e); ball(.12, (0, -.045, .985), hr, (1.15, .9, .5), parent=e)
+    ball(.032, (0, -.172, .835), sk, (.85, 1.15, .9), parent=e, sub=2)
+    for sx in (-1, 1): ball(.022, (sx * .07, -.155, .87), mat('#1B1512'), parent=e, sub=1); ball(.032, (sx * .168, .0, .85), sk, (.6, 1, 1.1), parent=e, sub=2)
     if walk:
-        for i, h in enumerate(legs): swing(h, .55, walk, ph + i * .5, 0)
-        for i, h in enumerate(arms): swing(h, .45, walk, ph + .5 + i * .5, 0)
-        bob(e, .02, walk * 2, ph)
+        adim = ADIM[e.name] = [walk]; z0 = e.location[2]
+        def f(t):
+            for i, (b, a) in enumerate(zip(legs, arms)):
+                q = TAU * (adim[0] * t + ph + i * .5); b.rotation_euler[0] = .55 * math.sin(q); a.rotation_euler[0] = -.45 * math.sin(q)
+                b.location[2] = .3 + .055 * max(0, -math.cos(q))  # öne giden ayak yerden kalkar
+            e.location[2] = z0 + .012 + .012 * math.cos(2 * TAU * (adim[0] * t + ph))
+        anim(f)
     elif wave:
         arms[1].rotation_euler = (0, -2.5, 0); swing(arms[1], .3, 2, ph, 1); bob(e, .01, 1, ph)
     else:
@@ -154,10 +161,13 @@ def path_x(o, x0, x1, y, k=1, ph=0, face=True):
 
 def patrol(o, a, b, ph=0):
     """İki nokta arasında gidip gelen yürüyüş"""
-    a, b = Vector(a), Vector(b); d = b - a; h = math.atan2(d.y, d.x) + math.pi / 2
+    a, b = Vector(a), Vector(b); d = b - a; h = math.atan2(d.y, d.x) + math.pi / 2; D = .045  # uçta dönüş süresi
+    if o.name in ADIM: ADIM[o.name][0] = max(2, min(7, round(2 * d.length / (.62 * o.scale[0]))))
     def f(t):
-        u = (t + ph) % 1; back = u >= .5; v = (u * 2) % 1; e = v if not back else 1 - v
-        p = a + d * e; o.location[0], o.location[1] = p.x, p.y; o.rotation_euler[2] = h + (math.pi if back else 0)
+        u = (t + ph) % 1; back = u >= .5; v = (u * 2) % 1; v = min(1, max(0, (v - D) / (1 - 2 * D))); e = 1 - v if back else v
+        p = a + d * e; o.location[0], o.location[1] = p.x, p.y
+        w = ((u + D) % .5) / (2 * D)  # 0..1: uçta kendi çevresinde döner
+        son = u + D >= .5 and u + D < 1; o.rotation_euler[2] = h + (math.pi if son else 0) - (math.pi * (1 - w) if w < 1 else 0)
     anim(f)
 
 def tree(x, y, s=1, kind=0, ph=0):

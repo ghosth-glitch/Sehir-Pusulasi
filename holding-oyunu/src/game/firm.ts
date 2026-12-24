@@ -94,8 +94,18 @@ export function sectorDemand(s: GameState, sector: SectorId): number {
   return d;
 }
 
-export const qualityTarget = (f: Firm) =>
-  clamp(40 + f.up.arge * 5 + (f.wage - 1) * 25 + (f.morale - 55) * 0.12, 5, 100);
+/** İşletmenin yaşı (ay) */
+const age = (f: Firm, day: number) => Math.max(0, day - f.foundedDay) / 30;
+/** Dükkânı ayakta tutan alışkanlıklar, dev tesiste daha az fark yaratır */
+const LOCAL = [1, 1, 0.75, 0.45, 0.25, 0.1];
+/** Müdavimler: kapıda geçen her ay iç talebi büyütür, en çok %24 */
+export const loyalty = (f: Firm, day: number) => 0.24 * LOCAL[f.stage] * (1 - Math.exp(-age(f, day) / 9));
+/** İşi öğrenmenin kaliteye kattığı puan, en çok 8 */
+const craft = (f: Firm, day: number) => 8 * (1 - Math.exp(-age(f, day) / 5));
+/** Ekip ustalaştıkça aynı kadro daha çok iş çıkarır, en çok %22 */
+export const learned = (f: Firm, day: number) => 0.22 * LOCAL[f.stage] * (1 - Math.exp(-age(f, day) / 7));
+export const qualityTarget = (f: Firm, day: number) =>
+  clamp(40 + craft(f, day) + f.up.arge * 5 + (f.wage - 1) * 25 + (f.morale - 55) * 0.12, 5, 100);
 /** `prestige`: patronun yaşam tarzından gelen küçük tanınırlık katkısı */
 export const brandTarget = (f: Firm, prestige = 0) => clamp(MARKETING[f.marketing].brand + (f.quality - 50) * 0.4 + prestige, 0, 100);
 export const moraleTarget = (f: Firm) => clamp(55 + (f.wage - 1) * 100 - (f.team.some((x) => x.trait === 'huysuz') ? 5 : 0) + (f.cheer > 0 ? 12 : 0) - (f.slump > 0 ? 18 : 0), 5, 100);
@@ -125,7 +135,7 @@ export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flo
   const { cpi } = s.macro;
   const base = baseRevenue(f.sector, f.stage, cpi);
   const units = S.cap * st.mult;
-  const capacity = units * (1 + 0.18 * f.up.makine) * condFactor(f) * (1 + staffEffect(f, 'usta'));
+  const capacity = units * (1 + 0.18 * f.up.makine) * condFactor(f) * (1 + staffEffect(f, 'usta')) * (1 + learned(f, s.day));
   const staffed = Math.min(1, (steady ? f.workers : skilledCrew(f)) / workersNeeded(f));
   const boss = (skill: ManagerSkill) => (f.manager?.skill === skill ? 0.02 + 0.02 * f.manager.level : 0);
   const output = f.closedDays > 0 ? 0 : capacity * staffed * (0.7 + 0.0055 * f.morale) * (1 + boss('uretim')) * (f.slump > 0 ? 0.88 : 1);
@@ -134,7 +144,7 @@ export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flo
   const price = f.price * (c?.price ?? 1);
   const home =
     units * st.reach * (0.65 + (0.7 * f.brand) / 100) * (0.7 + (0.6 * f.quality) / 100) *
-    Math.pow(price, -S.elasticity) * sectorDemand(s, f.sector) * rivalFactor(s, f.sector) * (1 + boss('satis')) * (1 + staffEffect(f, 'satis')) * freshFactor(f) * synergy(s, f.sector) * (f.boost?.mult ?? 1) * storeReach(f) * (c?.demand ?? 1) * noise;
+    Math.pow(price, -S.elasticity) * sectorDemand(s, f.sector) * rivalFactor(s, f.sector) * (1 + boss('satis')) * (1 + staffEffect(f, 'satis')) * freshFactor(f) * synergy(s, f.sector) * (f.boost?.mult ?? 1) * storeReach(f) * (1 + loyalty(f, s.day)) * (c?.demand ?? 1) * noise;
   const abroad = COUNTRY_IDS.filter((c) => (f.exports[c] ?? 0) > 0).map((id) => ({ c: id, d: exportDemand(s, f, id) }));
   const demand = home + abroad.reduce((n, x) => n + x.d, 0);
 

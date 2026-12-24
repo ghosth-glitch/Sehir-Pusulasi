@@ -16,6 +16,7 @@ import type { Firm } from '@/game/types';
 import { useGame, useGameState } from '@/store';
 import { ProfitBars } from '@/ui/Chart';
 import { Btn, Card, ConfirmBtn, Meter, Row, Section, Stepper, Sym, T, Toggle } from '@/ui/kit';
+import { GrowthBar, Habit } from '@/ui/Growth';
 import { Scene } from '@/ui/Scene';
 import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
@@ -59,6 +60,7 @@ export default function FirmScreen() {
               <Sym name={tip.bad ? 'alert-circle' : 'lightbulb-on-outline'} size={18} color={tip.bad ? C.down : C.petrol} />
               <T v="label" c={tip.bad ? C.down : C.ink} style={{ flex: 1 }}>{tip.text}</T>
             </Row>
+            <GrowthBar s={s} f={f} profit={m.profit} />
           </View>
         </View>
 
@@ -95,7 +97,7 @@ export default function FirmScreen() {
             <Btn small kind="plain" icon="gift" label={bonusesLeft(s, f) > 0 ? `İkramiye ver · ${tl(bonusCost(s, f))} · yılda ${bonusesLeft(s, f)} hak` : 'Bu yılın iki ikramiyesi verildi'} disabled={bonusesLeft(s, f) <= 0 || s.cash < bonusCost(s, f)} onPress={() => act((g) => giveBonus(g, f.id))} />
             {f.slump > 0 ? <T v="small" c={C.down}>Motivasyon düştü: işler %12 yavaş, kendiliğinden {f.slump} günde geçer.</T> : f.cheer > 0 ? <T v="small" c={C.up}>İkramiyenin neşesi {f.cheer} gün daha sürer.</T> : null}
             <Row style={{ gap: 12, alignItems: 'flex-start', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
-              <Meter label="Kalite" value={f.quality} color={C.petrol} mark={next?.minQuality} note={trendNote(f.quality, qualityTarget(f))} />
+              <Meter label="Kalite" value={f.quality} color={C.petrol} mark={next?.minQuality} note={trendNote(f.quality, qualityTarget(f, s.day))} />
               <Meter label="Marka" value={f.brand} color={S.color} note={trendNote(f.brand, brandTarget(f, prestige(s)))} />
               <Meter label="Moral" value={f.morale} color={f.morale < 40 ? C.down : C.up} note={trendNote(f.morale, moraleTarget(f))} />
             </Row>
@@ -104,6 +106,7 @@ export default function FirmScreen() {
 
         <Section title="İşletmenin hâli">
           <Card>
+            <Habit s={s} f={f} />
             <Row style={{ gap: 12, alignItems: 'flex-start' }}>
               <Meter label="Bakım" value={f.cond} color={f.cond < 50 ? C.down : C.petrol} note={f.cond < 40 ? 'Arıza kapıda' : f.cond < 70 ? 'İşler yavaşladı' : 'Sorunsuz çalışıyor'} />
               <Meter label={S.service ? 'Hizmet yeniliği' : 'Ürün yeniliği'} value={f.fresh} color={f.fresh < 50 ? C.down : S.color} note={f.fresh < 70 ? 'Müşteri sıkılıyor' : 'İlgi canlı'} />

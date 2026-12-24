@@ -1,5 +1,5 @@
 import { CAMPAIGN_IDS, COUNTRY_IDS, SECTOR_IDS, STAGES, UPGRADE_IDS } from '@/game/data';
-import { advanceDay, answerChoice, borrow, createGame, enterCountry, giveBonus, growFirm, maintainFirm, openFirm, renewProducts, repay, startCampaign, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
+import { advanceDay, answerChoice, borrow, createGame, enterCountry, giveBonus, growFirm, maintainFirm, openFirm, relabel, renewProducts, repay, startCampaign, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
 import { branchCost, campaignCost, forecastMonth, setupCost, stageUpCost, storeUpCost, upgradeCost } from '@/game/firm';
 import { salesTips } from '@/game/sales';
 import type { Firm, GameState, SectorId } from '@/game/types';
@@ -75,4 +75,29 @@ export function playBot(seed: number, sector: SectorId, years: number, onYear?: 
     }
   }
   return s;
+}
+
+/** Ayar çekmeyen sıradan oyuncu: uyarı çıkınca günceller, bakım yapar, parası yetince büyür. Aşama atladığı günleri döndürür */
+export function casualBot(seed: number, sector: SectorId, days: number): { ups: number[]; state: GameState } {
+  let s: GameState = { ...createGame('Bot', 'Bot Holding', seed), tutorial: null };
+  const take = (r: Result) => {
+    if (r.ok) s = r.state;
+    return r.ok;
+  };
+  take(openFirm(s, sector, 'İlk'));
+  const ups: number[] = [];
+  for (let d = 1; d <= days && !s.bankrupt; d++) {
+    if (s.yearReport) s = { ...s, yearReport: null };
+    s = advanceDay(s);
+    if (s.pending) take(answerChoice(s, s.cash > s.pending.amount * 2 ? 0 : 1));
+    if (d % 30 !== 5) continue;
+    const { id } = s.firms[0];
+    if (d === 5) take(tuneFirm(s, id, { marketing: 2 }));
+    take(relabel(s, id));
+    if (s.firms[0].slump > 0) take(giveBonus(s, id));
+    if (s.firms[0].cond < 70) take(maintainFirm(s, id));
+    if (s.firms[0].fresh < 70) take(renewProducts(s, id));
+    if (s.cash > stageUpCost(s.firms[0], s.macro.cpi) * 1.06 && take(growFirm(s, id))) ups.push(d);
+  }
+  return { ups, state: s };
 }

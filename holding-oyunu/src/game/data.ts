@@ -180,10 +180,10 @@ export interface Stage {
   multiple: number;
 }
 export const STAGES: Stage[] = [
-  { label: 'Dükkân', mult: 1, workerMult: 1, costDays: 26, reach: 1.16, rent: 0.07, minQuality: 0, multiple: 1 },
-  { label: 'İmalathane', mult: 5, workerMult: 4.2, costDays: 15, reach: 1.2, rent: 0.06, minQuality: 45, multiple: 2.5 },
-  { label: 'Fabrika', mult: 28, workerMult: 20, costDays: 30, reach: 1.1, rent: 0.05, minQuality: 52, multiple: 4.5 },
-  { label: 'Entegre tesis', mult: 150, workerMult: 95, costDays: 60, reach: 1.02, rent: 0.045, minQuality: 60, multiple: 7 },
+  { label: 'Dükkân', mult: 1, workerMult: 1, costDays: 26, reach: 1.34, rent: 0.06, minQuality: 0, multiple: 1 },
+  { label: 'İmalathane', mult: 5, workerMult: 4.2, costDays: 8, reach: 1.26, rent: 0.055, minQuality: 43, multiple: 2.5 },
+  { label: 'Fabrika', mult: 28, workerMult: 20, costDays: 16, reach: 1.14, rent: 0.05, minQuality: 50, multiple: 4.5 },
+  { label: 'Entegre tesis', mult: 150, workerMult: 95, costDays: 50, reach: 1.03, rent: 0.045, minQuality: 58, multiple: 7 },
   { label: 'Sanayi grubu', mult: 750, workerMult: 420, costDays: 130, reach: 0.95, rent: 0.04, minQuality: 70, multiple: 9 },
   { label: 'Küresel marka', mult: 3500, workerMult: 1700, costDays: 400, reach: 0.9, rent: 0.035, minQuality: 82, multiple: 11 },
 ];

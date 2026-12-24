@@ -88,29 +88,29 @@ function Forklift({ pts, frame, scale, on }: { pts: PlantRoom['loop'] & object; 
   }, [on, path, scale, t]);
   const { x, y, at } = path;
   const { w, h } = frame;
-  const spot = () => {
+  const spot = (now: number) => {
     'worklet';
-    const u = t.get() % 1;
+    const u = now % 1;
     let i = 0;
     while (i < at.length - 2 && u >= at[i + 1]) i++;
     return { i, k: (u - at[i]) / Math.max(0.0001, at[i + 1] - at[i]) };
   };
   const place = useAnimatedStyle(() => {
-    const { i, k } = spot();
+    const { i, k } = spot(t.get());
     const py = y[i] + (y[i + 1] - y[i]) * k;
     return { zIndex: Math.round(py * 1000), transform: [{ translateX: (x[i] + (x[i + 1] - x[i]) * k) * w }, { translateY: py * h }] };
   });
-  const is = (d: number) => {
+  const is = (now: number, d: number) => {
     'worklet';
-    const { i } = spot();
+    const { i } = spot(now);
     const right = x[i + 1] >= x[i];
     const down = y[i + 1] >= y[i];
     return (right ? (down ? 0 : 3) : down ? 1 : 2) === d ? 1 : 0;
   };
-  const d0 = useAnimatedStyle(() => ({ opacity: is(0) }));
-  const d1 = useAnimatedStyle(() => ({ opacity: is(1) }));
-  const d2 = useAnimatedStyle(() => ({ opacity: is(2) }));
-  const d3 = useAnimatedStyle(() => ({ opacity: is(3) }));
+  const d0 = useAnimatedStyle(() => ({ opacity: is(t.get(), 0) }));
+  const d1 = useAnimatedStyle(() => ({ opacity: is(t.get(), 1) }));
+  const d2 = useAnimatedStyle(() => ({ opacity: is(t.get(), 2) }));
+  const d3 = useAnimatedStyle(() => ({ opacity: is(t.get(), 3) }));
   return (
     <Animated.View pointerEvents="none" style={[st.at, place]}>
       <Animated.View style={[st.at, d0]}><Strip name="forklift-a" frame={frame} /></Animated.View>

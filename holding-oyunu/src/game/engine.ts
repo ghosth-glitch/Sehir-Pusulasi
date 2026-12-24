@@ -10,7 +10,7 @@ import {
   newFirm, qualityTarget, setupCost, stageUpCost, storeUpCost, upgradeCost, workersNeeded,
 } from './firm';
 import { pct, tl } from './format';
-import { GOALS } from './goals';
+import { goalReward, GOALS } from './goals';
 import { bankRoom, stepCredits, stepScore, stepTerms } from './bank';
 import { START_SCORE } from './banks';
 import { financeValue, stepFinance } from './finance';
@@ -30,6 +30,8 @@ import type { AssetId, AssetState, CampaignId, CountryId, Firm, GameState, Luxur
 export const SAVE_VERSION = 5;
 export { COMMISSION };
 const CORPORATE_TAX = 0.25;
+/** Genç girişimci istisnası: ilk yıl ayda bu kadar kazanç vergisizdir */
+export const START_TAX_FREE = 250_000;
 const OVERDRAFT_RATE_EXTRA = 0.25;
 export const DISTRESS_LIMIT = 90;
 
@@ -118,7 +120,7 @@ function stepFirm(s: GameState, f: Firm) {
   s.today.sold += flow.sold;
   s.today.customers += customers;
   f.morale += (moraleTarget(f) - f.morale) * 0.03;
-  f.quality += (qualityTarget(f) - f.quality) * 0.02;
+  f.quality += (qualityTarget(f, s.day) - f.quality) * 0.02;
   f.brand += (brandTarget(f, prestige(s)) - f.brand) * 0.008;
   for (const c of Object.keys(f.exports) as CountryId[]) {
     const goal = f.quality >= COUNTRIES[c].minQuality ? clamp(55 + (f.quality - COUNTRIES[c].minQuality) * 2, 0, 100) : 12;
@@ -170,7 +172,9 @@ function closeMonth(s: GameState) {
   }
   // Geçmiş zarar, vergiye tabi kârdan düşülür
   const afterLoss = taxable - s.taxLoss;
-  const tax = Math.max(0, afterLoss) * CORPORATE_TAX;
+  // Genç girişimci istisnası: ilk yıl küçük kazançtan vergi alınmaz
+  const free = s.day <= DAYS_PER_YEAR ? START_TAX_FREE * s.macro.cpi : 0;
+  const tax = Math.max(0, afterLoss - free) * CORPORATE_TAX;
   s.taxLoss = Math.max(0, -afterLoss);
   s.cash -= tax;
   s.cash -= luxuryUpkeep(s) + livingCost(s);
@@ -384,10 +388,18 @@ export function advanceDay(prev: GameState): GameState {
   return withGoals(s);
 }
 
-/** Yeni ulaşılan hedefleri işaretler */
+/** Yeni ulaşılan hedefleri işaretler, desteğini kasaya koyar */
 export function withGoals(s: GameState): GameState {
   const reached = GOALS.filter((g) => !s.goals.includes(g.id) && g.done(s));
-  return reached.length ? { ...s, goals: [...s.goals, ...reached.map((g) => g.id)] } : s;
+  if (!reached.length) return s;
+  const next = { ...s, goals: [...s.goals, ...reached.map((g) => g.id)], news: [...s.news] };
+  for (const g of reached) {
+    const gift = goalReward(g, s.macro.cpi);
+    if (gift <= 0) continue;
+    next.cash += gift;
+    addNews(next, { title: `Girişimci desteği: ${tl(gift)}`, body: `“${g.title}” hedefi tamamlandı. Destek ödemesi kasaya geçti.`, tone: 'iyi', kind: 'sirket' });
+  }
+  return next;
 }
 
 /* ---------------------------------------------------------------- Hamleler */

@@ -27,21 +27,21 @@ export const Walker = memo(function Walker({ look, visit, frame, tick, say }: { 
       transform: [{ translateX: (x[i] + (x[i + 1] - x[i]) * k) * w }, { translateY: py * h }],
     };
   });
-  const showing = (d: number, moving: boolean) => {
+  // Saat, stilin kendi içinde okunmalı: yardımcı işlevin içinde okunursa stil bir daha yenilenmez, karakter ilk yönünde kalır
+  const showing = (now: number, d: number, moving: boolean) => {
     'worklet';
-    const now = clock.get();
     let i = 0;
     while (i < t.length - 2 && now >= t[i + 1]) i++;
     return dir[i] === d && walk[i] === moving ? 1 : 0;
   };
-  const w0 = useAnimatedStyle(() => ({ opacity: showing(0, true) }));
-  const w1 = useAnimatedStyle(() => ({ opacity: showing(1, true) }));
-  const w2 = useAnimatedStyle(() => ({ opacity: showing(2, true) }));
-  const w3 = useAnimatedStyle(() => ({ opacity: showing(3, true) }));
-  const s0 = useAnimatedStyle(() => ({ opacity: showing(0, false) }));
-  const s1 = useAnimatedStyle(() => ({ opacity: showing(1, false) }));
-  const s2 = useAnimatedStyle(() => ({ opacity: showing(2, false) }));
-  const s3 = useAnimatedStyle(() => ({ opacity: showing(3, false) }));
+  const w0 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 0, true) }));
+  const w1 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 1, true) }));
+  const w2 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 2, true) }));
+  const w3 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 3, true) }));
+  const s0 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 0, false) }));
+  const s1 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 1, false) }));
+  const s2 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 2, false) }));
+  const s3 = useAnimatedStyle(() => ({ opacity: showing(clock.get(), 3, false) }));
   const bubble = useAnimatedStyle(() => {
     const d = quitAt === null ? -1 : clock.get() - quitAt;
     return { opacity: d > 0 && d < 2600 ? 1 : 0 };
@@ -77,29 +77,29 @@ export const Drive = memo(function Drive({ name, line, frame }: { name: string; 
   const ms = (length / frame.scale / 2.4) * 1000;
   useEffect(() => { t.set(withTiming(1, { duration: ms, easing: Easing.in(Easing.quad) })); }, [t, ms]);
   const { w, h } = frame;
-  const index = () => {
+  const index = (now: number) => {
     'worklet';
     let i = 0;
-    while (i < at.length - 2 && t.get() >= at[i + 1]) i++;
+    while (i < at.length - 2 && now >= at[i + 1]) i++;
     return i;
   };
   const place = useAnimatedStyle(() => {
-    const i = index();
+    const i = index(t.get());
     const k = (t.get() - at[i]) / Math.max(0.0001, at[i + 1] - at[i]);
     const py = y[i] + (y[i + 1] - y[i]) * k;
     return { opacity: Math.min(1, t.get() * 8), zIndex: Math.round(py * 1000), transform: [{ translateX: (x[i] + (x[i + 1] - x[i]) * k) * w }, { translateY: py * h }] };
   });
-  const dirIs = (d: number) => {
+  const dirIs = (now: number, d: number) => {
     'worklet';
-    const i = index();
+    const i = index(now);
     const right = x[i + 1] >= x[i];
     const down = y[i + 1] >= y[i];
     return (right ? (down ? 0 : 3) : down ? 1 : 2) === d ? 1 : 0;
   };
-  const d0 = useAnimatedStyle(() => ({ opacity: dirIs(0) }));
-  const d1 = useAnimatedStyle(() => ({ opacity: dirIs(1) }));
-  const d2 = useAnimatedStyle(() => ({ opacity: dirIs(2) }));
-  const d3 = useAnimatedStyle(() => ({ opacity: dirIs(3) }));
+  const d0 = useAnimatedStyle(() => ({ opacity: dirIs(t.get(), 0) }));
+  const d1 = useAnimatedStyle(() => ({ opacity: dirIs(t.get(), 1) }));
+  const d2 = useAnimatedStyle(() => ({ opacity: dirIs(t.get(), 2) }));
+  const d3 = useAnimatedStyle(() => ({ opacity: dirIs(t.get(), 3) }));
   return (
     <Animated.View pointerEvents="none" style={[st.at, place]}>
       <Animated.View style={[st.at, d0]}><Strip name={`${name}-a`} frame={frame} /></Animated.View>

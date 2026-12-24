@@ -131,7 +131,7 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
   const even = 1 / S.season[monthOf(s.day)];
   const settle = (x: Firm): Firm => {
     const morale = moraleTarget(x);
-    const quality = qualityTarget({ ...x, morale });
+    const quality = qualityTarget({ ...x, morale }, s.day);
     return crew({ ...x, morale, quality, brand: brandTarget({ ...x, quality }, prestige(s)), closedDays: 0, boost: null, campaign: null });
   };
   /** Oturmuş aylık kâr; oyuncu fiyatı yeni duruma göre yeniden ayarlar varsayılır */

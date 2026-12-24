@@ -176,12 +176,15 @@ def oturan(loc, gomlek, rot=0, i=0, yazar=False, scale=1, **kw):
     n = len(ANIM); e = person(loc, gomlek, rot, skin=i, hair=i, scale=scale, **kw); del ANIM[n:]; kol = set(e['arms'])
     for c in e.children:
         if c.type != 'EMPTY': continue
-        if c.name in kol: c.rotation_euler[0] = 1.0 if yazar else .75; swing(c, .12 if yazar else .25, 4 if yazar else 1, i * .3 + (.5 if c.location[0] > 0 else 0), 0)
-        else: c.rotation_euler[0] = 1.35; c.scale = (1, 1, .75)
+        if c.name in kol: c.rotation_euler[0] = -1.0 if yazar else -.75; swing(c, .12 if yazar else .25, 4 if yazar else 1, i * .3 + (.5 if c.location[0] > 0 else 0), 0)
+        else: c.rotation_euler[0] = -1.35; c.scale = (1, 1, .75)
     swing(e, .05, 1, i * .23, 2); return e
 
 def tasiyan(a, b, i=0, ph=0., yuk='#C99C67', **kw):
-    q = gez(a, b, i, ph, **kw); box((.34, .28, .28), (0, -.3, .42), mat(yuk, .85), .02, parent=q); box((.08, .285, .285), (0, -.3, .42), mat('#F3E3C2', .7), .003, parent=q); return q
+    q = gez(a, b, i, ph, **kw); box((.34, .28, .28), (0, -.3, .42), mat(yuk, .85), .02, parent=q); box((.08, .285, .285), (0, -.3, .42), mat('#F3E3C2', .7), .003, parent=q); kol = [bpy.data.objects[n] for n in q['arms']]
+    def f(t):
+        for k in kol: k.rotation_euler[0] = -.95  # kutuyu iki eliyle önde tutar
+    anim(f); return q
 
 # ---------------------------------------------------------------- süsleme
 def tabela(s, x, y, z, size=.4, zemin=DARK, yazi='#FFD25A', w=None, rz=0., parent=None, emit=.25):
@@ -907,7 +910,7 @@ def restoran0():
 
 def garson(a, b, ph=0., i=0):
     q = gez(a, b, 5, ph, apron=RS); cyl(.17, .025, (.2, -.3, .74), mat('#C9D2D4', .2, .8), parent=q); ball(.07, (.2, -.3, .8), mat('#E0A23B', .6), (1.3, 1, .7), q, 2); k = bpy.data.objects[q['arms'][1]]
-    def f(t): k.rotation_euler[0] = 1.9
+    def f(t): k.rotation_euler[0] = -1.35
     anim(f); return q
 
 def restoran1():
