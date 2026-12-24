@@ -1,5 +1,5 @@
 import {
-  ASSETS, BASE_WAGE, CAMPAIGNS, COUNTRIES, COUNTRY_IDS, MARKETING, SECTORS, STAGES, START_FX, STORE_SIZES, UPGRADES, UPGRADE_IDS,
+  ASSETS, BASE_WAGE, CAMPAIGNS, COUNTRIES, COUNTRY_IDS, MARKETING, SECTORS, STAGES, STORE_SIZES, UPGRADES, UPGRADE_IDS,
 } from './data';
 import { condFactor, freshFactor } from './care';
 import { fleetValue } from './fleet';
@@ -75,7 +75,7 @@ export function materialIndex(s: GameState, sector: SectorId): number {
     const w = mix[key] ?? 0;
     local -= w;
     const rel = key === 'usd' ? s.macro.usCpi : s.assets[key].price / ASSETS[key].base;
-    imported += w * rel * (fx / START_FX);
+    imported += w * rel * (fx / s.macro.par);
   }
   return local + imported / cpi;
 }
@@ -89,7 +89,7 @@ export function exposure(sector: SectorId, key: string): number {
 export function sectorDemand(s: GameState, sector: SectorId): number {
   let d = s.sectorIdx[sector] * Math.pow(s.macro.mood, SECTORS[sector].cyclical) * SECTORS[sector].season[monthOf(s.day)];
   // Yüksek reel faiz, kredili alınan ürünleri soğutur
-  d *= 1 - clamp((s.macro.rate - s.macro.inflation - 0.04) * SECTORS[sector].cyclical * 0.8, -0.08, 0.12);
+  d *= 1 - clamp((s.macro.rate - s.macro.inflation - 0.02) * SECTORS[sector].cyclical * 0.8, -0.08, 0.12);
   for (const e of s.impacts) d *= (e.sectors?.[sector] ?? 1) * (e.allDemand ?? 1);
   return d;
 }
@@ -116,11 +116,11 @@ export function exportDemand(s: GameState, f: Firm, c: CountryId): number {
   let d = SECTORS[f.sector].cap * STAGES[f.stage].mult * COUNTRIES[c].size * (pen / 100) * (0.4 + (0.8 * f.quality) / 100);
   for (const e of s.impacts) d *= e.exportDemand ?? 1;
   // Reel kur: TL değer kaybettikçe Türk malı yurt dışında rekabetçi olur
-  return d * clamp((s.macro.fx * s.macro.usCpi) / (START_FX * s.macro.cpi), 0.6, 1.6);
+  return d * clamp((s.macro.fx * s.macro.usCpi) / (s.macro.par * s.macro.cpi), 0.6, 1.6);
 }
 
 export const exportUnitPrice = (s: GameState, f: Firm, c: CountryId) =>
-  (SECTORS[f.sector].price / START_FX) * s.macro.usCpi * COUNTRIES[c].premium * (0.85 + (0.3 * f.quality) / 100) * s.macro.fx;
+  (SECTORS[f.sector].price / s.macro.par) * s.macro.usCpi * COUNTRIES[c].premium * (0.85 + (0.3 * f.quality) / 100) * s.macro.fx;
 
 export function shippingIndex(s: GameState): number {
   let x = s.macro.shipping * (0.6 + (0.4 * s.assets.petrol.price) / (ASSETS.petrol.base * s.macro.usCpi));
@@ -174,7 +174,7 @@ export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flo
   // Kaliteli ürün daha pahalı girdi ister
   flow.material = (0.85 + (0.35 * f.quality) / 100) * produced * S.price * cpi * S.material * materialIndex(s, f.sector) * (1 - 0.012 * f.stage) * (1 - boss('finans')) * (1 - staffEffect(f, 'alim')) * (s.roof === null ? 1 : ROOF_SAVING);
   flow.wages = (f.workers * monthlyWage(f, cpi)) / 30;
-  const oilReal = (s.assets.petrol.price / ASSETS.petrol.base) * (s.macro.fx / START_FX) / cpi;
+  const oilReal = (s.assets.petrol.price / ASSETS.petrol.base) * (s.macro.fx / s.macro.par) / cpi;
   flow.energy = base * S.energy * (0.5 + 0.5 * oilReal) * (0.3 + (0.7 * produced) / units) * (1 - 0.08 * Math.min(f.up.enerji, 12));
   flow.rent = base * (st.rent + STORE_SIZES[f.store].rent + 0.01 * network(f));
   flow.marketing = base * MARKETING[f.marketing].cost;
@@ -207,7 +207,7 @@ export function forecastMonth(s: GameState, f: Firm): Flow {
 export function firmValue(s: GameState, f: Firm): number {
   const book = setupCost(f.sector, f.stage, s.macro.cpi) * (0.9 + 0.05 * totalLevels(f) + 0.08 * f.store) + branchRefund(f, s.macro.cpi) * f.branches;
   // Küçük esnafın kârı kişiye bağlıdır, büyük markanınki yıllarca sürer
-  const pe = STAGES[f.stage].multiple * s.macro.mood * clamp(1.15 - (s.macro.rate - 0.16) * 0.9, 0.7, 1.25);
+  const pe = STAGES[f.stage].multiple * s.macro.mood * clamp(0.98 - (s.macro.rate - 0.05) * 1.6, 0.7, 1.05);
   const earnings = f.profitEma * 12 * 0.75 * pe;
   return Math.max(book * 0.7, book * 0.35 + earnings * 0.8) + fleetValue(s, f);
 }

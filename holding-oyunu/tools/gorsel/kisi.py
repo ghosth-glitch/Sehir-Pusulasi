@@ -124,6 +124,7 @@ PERSONEL = dict(
     lojistik=dict(ust='#2B3A55', alt='#2F3B42', ten=3, yelek='#E8E23A', sapka=('kep', '#C24A1E'), elde=('kutu', '#E4572E')),
     turizm=dict(ust='#FFFFFF', alt='#22303E', ten=2, ceket='#0F6E78', kravat='#F1C453', sac='#5A3520', stil='kisa', elde=('tablet', '#FFE7A8')),
     restoran=dict(ust='#FFFFFF', alt='#1F2326', ten=0, onluk='#8E2A2A', kravat='#1F2326', sac='#171717', elde=('tepsi', '#7CB342')),
+    saglik=dict(ust='#FFFFFF', alt='#2F8F8B', etek=None, ceket='#FFFFFF', ten=1, sac='#3A2417', stil='topuz', yaka='#17A398', elde=('tablet', '#7BE0B2')),
     yazilim=dict(ust='#3E8E7E', alt='#39424E', ten=1, gozluk=True, sac='#2C1F1A', kulaklik=True, sakal='#2C1F1A', elde=('laptop', '#7BE0B2')),
 )
 

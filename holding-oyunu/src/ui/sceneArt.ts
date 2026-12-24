@@ -100,4 +100,12 @@ export const SCENES: Record<string, [Src, Src][]> = {
     [require('../../assets/sahne/yazilim-4.webp'), require('../../assets/sahne/yazilim-4-sabit.webp')],
     [require('../../assets/sahne/yazilim-5.webp'), require('../../assets/sahne/yazilim-5-sabit.webp')],
   ],
+  saglik: [
+    [require('../../assets/sahne/saglik-0.webp'), require('../../assets/sahne/saglik-0-sabit.webp')],
+    [require('../../assets/sahne/saglik-1.webp'), require('../../assets/sahne/saglik-1-sabit.webp')],
+    [require('../../assets/sahne/saglik-2.webp'), require('../../assets/sahne/saglik-2-sabit.webp')],
+    [require('../../assets/sahne/saglik-3.webp'), require('../../assets/sahne/saglik-3-sabit.webp')],
+    [require('../../assets/sahne/saglik-4.webp'), require('../../assets/sahne/saglik-4-sabit.webp')],
+    [require('../../assets/sahne/saglik-5.webp'), require('../../assets/sahne/saglik-5-sabit.webp')],
+  ],
 };

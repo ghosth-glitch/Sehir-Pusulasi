@@ -86,6 +86,10 @@ export default function RootLayout() {
           <Stack.Screen name="rapor" />
           <Stack.Screen name="kayit" />
           <Stack.Screen name="varlik/[id]" />
+          <Stack.Screen name="emirler" />
+          <Stack.Screen name="masa" />
+          <Stack.Screen name="vadeli" />
+          <Stack.Screen name="coin" />
           <Stack.Screen name="ayarlar" />
           <Stack.Screen name="istatistik" />
           <Stack.Screen name="yasam" />

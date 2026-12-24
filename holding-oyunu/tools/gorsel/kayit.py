@@ -1,7 +1,7 @@
 """assets altındaki görsellerden sceneArt.ts ve art kaydını üretir."""
 import os,glob
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..')
-S=['gida','tekstil','mobilya','elektronik','otomotiv','kozmetik','tarim','yapi','lojistik','turizm','restoran','yazilim']
+S=['gida','tekstil','mobilya','elektronik','otomotiv','kozmetik','tarim','yapi','lojistik','turizm','restoran','yazilim','saglik']
 o="import type { ImageProps } from 'expo-image';\n\ntype Src = ImageProps['source'];\n\n/** Sektör → aşama → [hareketli, sabit]. Görseller tools/gorsel altındaki Blender betikleriyle üretilir. */\nexport const SCENES: Record<string, [Src, Src][]> = {\n"
 eksik=[]
 for s in S:

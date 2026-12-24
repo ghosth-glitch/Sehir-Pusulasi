@@ -10,7 +10,7 @@ pi = math.pi
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); IC = KOK + '/assets/ic'; JS = KOK + '/src/ui/sim/rooms-magaza.json'
 TMP = os.environ.get('KARE_KOK', '/tmp') + '/oda'; os.makedirs(TMP, exist_ok=True); os.makedirs(IC, exist_ok=True)
 ARKA = (12, 68, 64)  # WebP sonrası #0F4442'ye en yakın çözülen değer
-COL = dict(gida='#E08A2E', tekstil='#C24178', mobilya='#9A6238', elektronik='#3568DC', otomotiv='#D0402F', kozmetik='#9555CC', tarim='#5B9C33', yapi='#62737D', lojistik='#C24A1E', turizm='#0F7C86', restoran='#A33232', yazilim='#3E8E7E')
+COL = dict(gida='#E08A2E', tekstil='#C24178', mobilya='#9A6238', elektronik='#3568DC', otomotiv='#D0402F', kozmetik='#9555CC', tarim='#5B9C33', yapi='#62737D', lojistik='#C24A1E', turizm='#0F7C86', restoran='#A33232', yazilim='#3E8E7E', saglik='#17A398')
 DARK, SIGN, GOLD = '#24403E', '#FFC42E', '#E5B450'
 R = random.Random(1)
 

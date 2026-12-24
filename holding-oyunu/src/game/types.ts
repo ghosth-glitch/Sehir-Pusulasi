@@ -1,5 +1,5 @@
 export type SectorId = 'gida' | 'tekstil' | 'mobilya' | 'elektronik' | 'otomotiv' | 'kozmetik' | 'tarim' | 'yapi'
-  | 'lojistik' | 'turizm' | 'restoran' | 'yazilim';
+  | 'lojistik' | 'turizm' | 'restoran' | 'yazilim' | 'saglik';
 export type AssetId =
   | 'altin' | 'gumus' | 'petrol' | 'bakir' | 'bugday'
   | 'usd' | 'btc'
@@ -7,7 +7,8 @@ export type AssetId =
   | 'dogalgaz' | 'kahve' | 'pamuk' | 'eur' | 'eth' | 'tahvil' | 'dunya'
   | 'ruzgar' | 'denizci' | 'sigorta' | 'cip' | 'oyun' | 'telekom' | 'medya' | 'cimento' | 'celik' | 'maden' | 'oto'
   | 'savunma' | 'ilac' | 'market' | 'besin' | 'dokuma' | 'otel'
-  | 'sol' | 'pati' | 'simit' | 'roket' | 'dedem' | 'uzayli';
+  | 'sol' | 'pati' | 'simit' | 'roket' | 'dedem' | 'uzayli'
+  | 'gbp' | 'lityum' | 'hastane' | 'kurye' | 'icecek' | 'uzay' | 'baklava' | 'kedi';
 export type CountryId = 'irak' | 'balkan' | 'kazakistan' | 'korfez' | 'almanya' | 'ingiltere' | 'abd' | 'japonya';
 export type Regime = 'genisleme' | 'normal' | 'durgunluk' | 'kriz';
 export type CampaignId = 'indirim' | 'vitrin' | 'influencer' | 'sadakat' | 'uzunmesai';
@@ -168,8 +169,6 @@ export interface Firm {
 export interface AssetState {
   price: number;
   hist: number[];
-  /** Borsadan çıkarıldıysa yeniden işlem göreceği gün */
-  delistedUntil: number | null;
   /** Küçük kriptoda süren çılgınlığın kalan günü */
   heat?: number;
 }
@@ -184,6 +183,85 @@ export interface Position {
   /** Otomatik satış: zarar (0,25 = −%25) ve kâr (1 = +%100) sınırı */
   stop?: number;
   take?: number;
+  /** İz süren zarar kes: en yüksek fiyattan (`top`, ₺) bu kadar gerileyince satar */
+  trail?: number;
+  top?: number;
+}
+
+/** Fiyat beklenen düzeye gelince çalışan emir; `price` kotasyon fiyatıdır */
+export interface LimitOrder {
+  id: number;
+  asset: AssetId;
+  side: 'al' | 'sat';
+  price: number;
+  /** Alımda ₺ tutar, satışta payın oranı (0–1) */
+  amount: number;
+  since: number;
+}
+/** Düzenli alım talimatı */
+export interface BuyPlan { asset: AssetId; amount: number; every: number; next: number }
+/** Kendiliğinden çalışan bir emrin kaydı */
+export interface Fill { day: number; asset: AssetId; kind: 'zarar kes' | 'kâr al' | 'iz süren' | 'limit alış' | 'limit satış' | 'düzenli alım' | 'masa alış' | 'masa satış'; amount: number; pl?: number }
+
+/** Büyük işlemin ertesi gün piyasada uyandıracağı yankı; `size` fiyatı itme (log), sonuçlanan kayıt sabıka olarak kalır */
+export interface WhaleOp { asset: AssetId; day: number; size: number; done: boolean }
+export interface ProbeCase { asset: AssetId; due: number; fine: number }
+
+export type TipSide = 'al' | 'sat';
+/** Yatırım masasının tavsiyesi; fiyatlar kotasyon birimindedir */
+export interface Tip {
+  id: number;
+  day: number;
+  asset: AssetId;
+  side: TipSide;
+  price: number;
+  target: number;
+  stop: number;
+  /** Masanın kendine güveni, 1–5 */
+  conf: number;
+  why: string[];
+  due: number;
+  /** Sonuçlandıysa tavsiye yönündeki getiri */
+  result?: number;
+  closed?: number;
+}
+export interface Desk {
+  /** 0 = kurulmadı */
+  level: number;
+  since: number;
+  tips: Tip[];
+  nextTip: number;
+  hit: number;
+  miss: number;
+  /** Masa tavsiyelerini kendi bütçesiyle uygulasın mı */
+  auto: boolean;
+  budget: number;
+  /** Masanın kendi aldığı paylar ve toplam sonucu */
+  book: Partial<Record<AssetId, { qty: number; cost: number; tip: number }>>;
+  profit: number;
+}
+
+/** Kaldıraçlı vadeli işlem; `dir` 1 yükselişe, −1 düşüşe oynar */
+export interface Future { id: number; asset: AssetId; dir: 1 | -1; lev: number; margin: number; open: number; day: number; paid: number; stop?: number; take?: number }
+
+/** Oyuncunun çıkardığı kripto para; tutarlar $ */
+export interface OwnCoin {
+  name: string;
+  since: number;
+  /** Havuzdaki dolar ve coin; fiyat = usd / tokens */
+  usd: number;
+  tokens: number;
+  /** Kurucuda duran, dolaşımda olmayan coin */
+  treasury: number;
+  /** 0–100 */
+  trust: number;
+  hype: number;
+  holders: number;
+  listings: number;
+  spent: number;
+  earned: number;
+  lastSell: number;
+  hist: number[];
 }
 
 export interface Macro {
@@ -193,6 +271,8 @@ export interface Macro {
   rate: number;
   fx: number;
   fxHist: number[];
+  /** Fiyatların dengede sayıldığı kur; maliyet ve ihracat buna göre ölçülür */
+  par: number;
   cpi: number;
   usCpi: number;
   shipping: number;
@@ -381,8 +461,20 @@ export interface GameState {
   sagaRest: number;
   firms: Firm[];
   positions: Partial<Record<AssetId, Position>>;
-  /** Bugünkü alım satım hacmi (₺) */
-  turnover?: { day: number; by: Partial<Record<AssetId, number>> };
+  /** Büyük işlemlerin fiyatta bıraktığı, zamanla sönen itme (log) */
+  push: Partial<Record<AssetId, number>>;
+  ops: WhaleOp[];
+  /** Sermaye Piyasası Kurulu dosyaları ve hisse alım yasağının bittiği gün */
+  probe: { cases: ProbeCase[]; banUntil: number };
+  limits: LimitOrder[];
+  plans: BuyPlan[];
+  fills: Fill[];
+  futures: Future[];
+  desk: Desk;
+  coin: OwnCoin | null;
+  /** Yeni coin çıkarabileceği ilk gün */
+  coinRest: number;
+  watch: AssetId[];
   macro: Macro;
   assets: Record<AssetId, AssetState>;
   sectorIdx: Record<SectorId, number>;

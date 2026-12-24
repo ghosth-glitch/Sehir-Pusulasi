@@ -20,7 +20,7 @@ export const PLANS: Record<SubPlan, { name: string; note: string; growth: number
 };
 /** Listedeki alanın oyundaki sektör karşılığı */
 const SECTOR_OF: Partial<Record<string, SectorId>> = {
-  Gıda: 'gida', Tekstil: 'tekstil', Otomotiv: 'otomotiv', Lojistik: 'lojistik', Turizm: 'turizm', Tarım: 'tarim', Teknoloji: 'yazilim', İnşaat: 'yapi', Kimya: 'kozmetik',
+  Gıda: 'gida', Tekstil: 'tekstil', Otomotiv: 'otomotiv', Lojistik: 'lojistik', Turizm: 'turizm', Tarım: 'tarim', Teknoloji: 'yazilim', İnşaat: 'yapi', Kimya: 'kozmetik', Sağlık: 'saglik', İlaç: 'saglik',
 };
 export const sectorOf = (field: string): SectorId | undefined => SECTOR_OF[field] ?? (Object.values(SECTORS).find((x) => x.name === field)?.id);
 

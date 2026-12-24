@@ -11,7 +11,7 @@ import { ASSETS, REGIMES } from '@/game/data';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
 import { rankIn } from '@/game/rich';
 import type { GameState } from '@/game/types';
-import { creditLimit, debtOf, firmsValue, investmentsValue, netWorth, netWorthUsd, termsValue } from '@/game/wealth';
+import { creditLimit, debtOf, firmsValue, tradesValue, netWorth, netWorthUsd, termsValue } from '@/game/wealth';
 import { play } from '@/sound';
 
 import { Row } from './kit';
@@ -69,7 +69,7 @@ export function Detail({ s, width, ticker }: { s: GameState; width: number; tick
   const earned = m.profit - m.interest + s.firms.reduce((n, f) => n + f.monthProfit, 0);
   const parts: [string, number, string][] = [
     ['Şirketler', firmsValue(s), '#FFC42E'],
-    ['Yatırımlar', investmentsValue(s), '#5EC5B4'],
+    ['Yatırımlar', tradesValue(s), '#5EC5B4'],
     ['Grup', groupValue(s), '#D98E5F'],
     ['Siteler', sitesValue(s), '#B07CD8'],
     ['Finans', Math.max(0, financeValue(s)), '#6FCF97'],

@@ -16,16 +16,22 @@ npm run lint
 
 ## Oyun
 
-- **12 sektör ve internet siteleri:** gıda, tekstil, mobilya, elektronik, otomotiv, kozmetik, tarım, yapı malzemesi, taşımacılık, turizm, restoran, yazılım. Her birinin hammadde bağımlılığı, mevsimi, fiyat esnekliği ve kriz duyarlılığı farklıdır.
+- **13 sektör ve internet siteleri:** gıda, tekstil, mobilya, elektronik, otomotiv, kozmetik, tarım, yapı malzemesi, taşımacılık, turizm, restoran, yazılım, sağlık. Her birinin hammadde bağımlılığı, mevsimi, fiyat esnekliği ve kriz duyarlılığı farklıdır.
 - **6 aşama:** dükkân → imalathane → fabrika → entegre tesis → sanayi grubu → küresel marka. İhracat fabrikada, halka arz entegre tesiste açılır.
 - **İçeri gir:** her sektörün dört boy mağazası ve üç boy üretim yeri vardır. Müşteriler gezer, kasada öder ya da nedenini söyleyip çıkar; bantlar gerçek doluluğa göre hızlanır.
 - **Mağaza, şube, kampanya:** mağaza aşamadan bağımsız büyür; şube ve beş kampanya iç talebi artırır.
 - **Günlük satış raporu:** ciro, müşteri, kaçan satış ve kazancı hesaplanmış, tek dokunuşla uygulanan öneriler.
 - **Kayıt:** otomatik kayda ek olarak üç yuva.
 - **Ekonomi:** büyüme/durgunluk/kriz döngüsü, enflasyon, merkez bankası faizi, dolar kuru, navlun.
-- **43 yatırım aracı:** 7 sektöre dağılmış 22 hayalî hisse, emtia, döviz, büyük kriptolar ve beş küçük coin, endeks fonu, dünya fonu ve devlet tahvili. Tekil hisseler tamamen batabilir.
+- **52 yatırım aracı:** 26 hayalî hisse, emtia, döviz, büyük kriptolar ve yedi küçük coin, endeks fonu, dünya fonu ve devlet tahvili. Hiçbiri yok olmaz; küçük coin %99 düşüp aylar sonra dirilebilir.
+- **Kur bandı:** dolar ₺45 ile ₺55 arasında gezer (`economy.ts › nudgeFx`); enflasyon da buna uygun düşüktür.
+- **Balina:** büyük emir fiyatı iter; kalabalık peşine takılabilir ya da oyun ters tepebilir. Hissede Kurul incelemesi, ceza ve alım yasağı vardır (`whale.ts`).
+- **Emirler:** zarar kes, kâr al, iz süren, limit alış/satış ve düzenli alım (`orders.ts`).
+- **Yatırım masası:** dört kademe analist ekibi haberi, bilançoyu ve değerlemeyi okuyup gerekçeli al/sat tavsiyesi verir; isabeti %55–60 dolayındadır, istenirse kendi bütçesiyle uygular (`desk.ts`).
+- **Vadeli işlem:** 2, 3 ve 5 kat kaldıraç, yükselişe ya da düşüşe (`futures.ts`).
+- **Kendi coinin:** havuz, reklam, borsa listesi, güven ve kurucu payı (`coin.ts`).
 - **Finans haberleri:** şirketler üç ayda bir bilanço açıklar, temettü dağıtır, fabrika kurar, ihaleye girer, ürün çıkarır, soruşturma geçirir, birleşir. Süren işler haftalar sonra iyi ya da kötü sonuçlanır; her haber fiyatı ne kadar oynattığını gösterir ve kalıcı kısmı şirketin değerine işler.
-- **Hile kapıları:** bugün alınan yatırım ertesi gün satılır; büyük emir sığ piyasada kendi fiyatını bozar; küçük coinin beklenen getirisi her durumda eksidir (`memes.ts`); söylenti fiyata önceden yansır; yuvadan yükleme geleceği yeniden karar. Boş duran zarar eder: etiket ve maaş enflasyona yenilir, tesis yıpranır, ürün eskir, patronun geçim gideri işler.
+- **Hile kapıları:** bugün alınan yatırım ertesi gün satılır; büyük emir sığ piyasada kendi fiyatını bozar; küçük coinin beklenen getirisi dibin üstünde eksidir, dipte ise ancak küçük para girebilir (`memes.ts`); söylenti fiyata önceden yansır; yuvadan yükleme geleceği yeniden karar. Boş duran zarar eder: etiket ve maaş enflasyona yenilir, tesis yıpranır, ürün eskir, patronun geçim gideri işler.
 - **İşe alım:** işçi zamanla bulunur, acemi başlar, mutsuzsa ayrılır. Dört kilit koltuk için her ay üç aday; özgeçmiş yanıltabilir, görüşme gerçeği gösterir. Yılda en çok iki ikramiye.
 - **Bankalar:** dört banka, farklı kredi ve mevduat faizi, kredi notu, sabit taksitli kredi, 1–12 ay vadeli hesap.
 - **Çatı holding:** üç farklı işten sonra açılır; Yönetim merkezinden toplu bakım, yenileme, etiket ve ikramiye.
@@ -36,7 +42,7 @@ npm run lint
 - **Dünya gündemi:** savaş, salgın, enerji krizi, ticaret savaşı, finans krizi, kıtlık, yapay zekâ furyası; aylarca sürer, sektörleri ve hisseleri ayrı yönlere iter.
 - **Tempo:** normal hızda bir gün 12 saniye sürer (sakin 15, hızlı 10); Ayarlar'dan sakin ya da hızlı seçilir.
 - **Haberler ve söylentiler:** söylentilerin yaklaşık üçte ikisi gerçekleşir.
-- **27 karar kartı, 72 dünya haberi:** grev, yangın, vergi incelemesi, siber saldırı, bavulla gelen ortak…
+- **27 karar kartı, 85 dünya haberi:** grev, yangın, vergi incelemesi, siber saldırı, bavulla gelen ortak…
 - **Rakipler:** her sektörde fiyat kıran, reklam atağına geçen ve batabilen üç hayalî firma.
 - **Genel müdür:** üretimci, satışçı ya da maliyetçi; yetki verilirse şirketi kendisi yönetir.
 - **Yaşam tarzı:** klasik otomobilden futbol kulübüne yedi prestij varlığı; marka gücü verir, bakım ister.

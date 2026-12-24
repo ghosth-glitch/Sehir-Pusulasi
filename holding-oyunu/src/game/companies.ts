@@ -14,7 +14,6 @@ const MAX_STORIES = 7;
 const CYCLE: Record<Regime, number> = { genisleme: 0.12, normal: 0, durgunluk: -0.2, kriz: -0.5 };
 
 const cap = (x: string) => x.charAt(0).toLocaleUpperCase('tr-TR') + x.slice(1);
-const alive = (s: GameState, id: AssetId) => s.assets[id].delistedUntil === null;
 const stateOf = (s: GameState, id: StockId): Company => s.companies[id] ?? { f: 0, q: [], view: null };
 const patch = (s: GameState, id: StockId, c: Partial<Company>) => { s.companies = { ...s.companies, [id]: { ...stateOf(s, id), ...c } }; };
 
@@ -155,7 +154,7 @@ function weighted<T extends { weight: number }>(s: GameState, list: T[]): T {
 }
 
 function openStory(s: GameState) {
-  const free = STOCK_IDS.filter((id) => !reporting(s, id) && alive(s, id) && !s.stories.some((x) => x.asset === id || x.other === id));
+  const free = STOCK_IDS.filter((id) => !reporting(s, id) && !s.stories.some((x) => x.asset === id || x.other === id));
   if (free.length < 2 || s.stories.length >= MAX_STORIES) return;
   const id = pick(s, free);
   const kinds = (Object.keys(PLOTS) as StoryKind[]).map((kind) => ({ kind, weight: PLOTS[kind].weight }));
@@ -173,8 +172,7 @@ function openStory(s: GameState) {
 }
 
 function closeStory(s: GameState, x: Story) {
-  if (!isStock(x.asset) || !alive(s, x.asset)) return;
-  if (x.other && !alive(s, x.other)) return;
+  if (!isStock(x.asset)) return;
   const plot = PLOTS[x.kind];
   const good = chance(s, clamp(plot.odds + stateOf(s, x.asset).f * 0.12, 0.25, 0.85));
   const beat = plot[good ? 'good' : 'bad'](ASSETS[x.asset].name, x.other ? ASSETS[x.other].name : '', x.asset);
@@ -203,13 +201,8 @@ const reporting = (s: GameState, id: AssetId) => isStock(id) && daysToReport(s.d
 export function stepCompanies(s: GameState) {
   const closing = s.stories.filter((x) => x.due <= s.day && !reporting(s, x.asset) && !(x.other && reporting(s, x.other)));
   for (const x of closing) closeStory(s, x);
-  s.stories = s.stories.filter((x) => !closing.includes(x) && alive(s, x.asset) && (!x.other || alive(s, x.other)));
+  s.stories = s.stories.filter((x) => !closing.includes(x));
   for (const id of STOCK_IDS) {
-    if (!alive(s, id)) {
-      // Batan şirket geri dönerse defteri temiz açılır
-      if (s.companies[id]?.q.length) patch(s, id, { f: 0, q: [], view: null });
-      continue;
-    }
     if (daysToReport(s.day, id) === QUARTER) {
       // Eski başarı da eski hata da yıllar içinde unutulur
       patch(s, id, { f: stateOf(s, id).f * 0.94 });
@@ -218,8 +211,7 @@ export function stepCompanies(s: GameState) {
     if (daysToReport(s.day, id) === QUARTER - 30 && Math.floor((s.day + STOCK_IDS.indexOf(id) * 4) / QUARTER) % 4 === 1) dividend(s, id);
   }
   if (chance(s, 1 / 11)) openStory(s);
-  const living = STOCK_IDS.filter((id) => alive(s, id) && !reporting(s, id));
-  if (living.length === 0) return;
+  const living = STOCK_IDS.filter((id) => !reporting(s, id));
   if (chance(s, 1 / 16)) {
     const id = pick(s, living);
     const flash = weighted(s, FLASHES);

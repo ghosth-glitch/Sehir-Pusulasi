@@ -39,7 +39,7 @@ export default function Inside() {
   const live = speed > 0;
   const unit = S.unit[0].toLocaleUpperCase('tr-TR') + S.unit.slice(1);
   const stats: [string, string, string?][] = shown === 'magaza'
-    ? [['Müşteri', num(day?.customers ?? 0)], [unit, num(day?.sold ?? 0)], ['Kaçan', num(day?.lost ?? 0), day && day.lost > day.demand * 0.05 ? C.down : undefined], ['Ciro', tl(day?.revenue ?? 0)]]
+    ? [[f.sector === 'saglik' ? 'Hasta' : 'Müşteri', num(day?.customers ?? 0)], [unit, num(day?.sold ?? 0)], ['Kaçan', num(day?.lost ?? 0), day && day.lost > day.demand * 0.05 ? C.down : undefined], ['Ciro', tl(day?.revenue ?? 0)]]
     : [[unit, num(f.last.produced)], ['Kapasite', num(f.last.capacity)], ['Doluluk', pct(f.last.capacity ? Math.min(1, f.last.produced / f.last.capacity) : 0, 0)], ['Çalışan', num(f.workers)]];
   return (
     <View style={{ flex: 1 }}>

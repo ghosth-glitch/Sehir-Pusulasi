@@ -8,7 +8,7 @@ from bpy_extras.object_utils import world_to_camera_view as w2c
 pi = math.pi
 KOK = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'))
 TMP = os.environ.get('IC_TMP', '/tmp/ic-uretim'); os.makedirs(TMP, exist_ok=True)
-COL = dict(gida='#D9822B', tekstil='#B23A6B', mobilya='#8A5A34', elektronik='#2F5FD0', otomotiv='#C23B2E', kozmetik='#8E4FC2', tarim='#4B8B2B', yapi='#5F6B73', lojistik='#1F7A8C', turizm='#D9577A', restoran='#B5541C', yazilim='#5B4BC4')
+COL = dict(gida='#D9822B', tekstil='#B23A6B', mobilya='#8A5A34', elektronik='#2F5FD0', otomotiv='#C23B2E', kozmetik='#8E4FC2', tarim='#4B8B2B', yapi='#5F6B73', lojistik='#1F7A8C', turizm='#D9577A', restoran='#B5541C', yazilim='#5B4BC4', saglik='#17A398')
 KARTON, STEEL, KOYU, CAM, SARI = '#C99C67', '#C3CCD0', '#2B373B', '#22343B', '#FFC42E'
 
 def ortho_cam(width, target, size, samples=48, transparent=True, amb=.75, sun=3.6):
@@ -289,6 +289,12 @@ def urun(sec, k):
         if k == 0: [box((.1, .08, .06), (a, b, .03), mat(q, .6), .02, (0, 0, a * 9), e) for a, b, q in ((-.1, .06, '#C4574A'), (.02, .1, '#D06A5A'), (-.06, -.08, '#C4574A'))]; [ball(.05, (a, b, .07), mat(q, .4), parent=e, sub=2) for a, b, q in ((.12, -.03, '#E5432D'), (.1, .08, '#6BB24A'), (.06, -.12, '#F0A52B'))]
         elif k == 1: cyl(.18, .05, (0, 0, .025), mat('#E8C98F', .8), parent=e); [box((.2, .05, .035), (-.02 + .02 * i, -.09 + .06 * i, .075), mat(['#9A5230', '#B4663A'][i % 2], .6), .014, (0, 0, .2 * i), e) for i in range(4)]
         else: cyl(.18, .05, (0, 0, .025), mat('#E8C98F', .8), parent=e); [box((.2, .05, .04), (-.05, -.08 + .055 * i, .075), mat(['#8A4425', '#A5562E'][i % 2], .5), .014, (0, 0, .12 * i), e) for i in range(4)]; ball(.075, (.1, .09, .1), mat('#FFFFFF', .5), (1, 1, .6), e, 2); ball(.05, (.13, -.05, .1), mat('#E5432D', .3), parent=e, sub=2); [ball(.045, (.06 + .04 * i, -.12, .09), mat('#58A83F', .8), (1.4, .8, .5), e, 2) for i in range(2)]
+    elif sec == 'saglik':  # tüp standı → tahlil → sonuç raporu
+        if k < 2:
+            box((.5, .26, .05), (0, 0, 0), mat('#FFFFFF', .5), .015, parent=e); box((.5, .26, .025), (0, 0, .16), mat(c, .5), .01, parent=e); [box((.03, .24, .16), (s * .235, 0, .02), mat('#FFFFFF', .5), .008, parent=e) for s in (-1, 1)]
+            for i in range(4):
+                for j in (-.06, .06): cyl(.036, .26, (-.165 + i * .11, j, .05), mat('#DDF3FA' if k == 0 else ['#E5484D', '#F2B632', '#E5484D', '#8E6BBF'][i], .12), seg=12, parent=e); cyl(.04, .045, (-.165 + i * .11, j, .3), mat(['#E5484D', '#3568DC', '#F2B632', '#17A398'][i], .5), seg=12, parent=e)
+        else: box((.4, .52, .03), (0, 0, 0), mat('#0D7A70', .6), .015, parent=e); box((.35, .45, .015), (0, -.015, .03), mat('#FFFFFF', .7), .005, parent=e); box((.14, .05, .04), (0, .225, .03), mat('#C3CCD0', .3, .7), .01, parent=e); [box((.25 - .05 * (i % 2), .025, .006), (-.02, .06 - .07 * i, .045), mat('#7E8B90', .6), .002, parent=e) for i in range(4)]; box((.12, .035, .012), (.08, .14, .045), mat('#17A398', .4), .003, parent=e); box((.035, .12, .0125), (.08, .1425 - .0425, .045), mat('#17A398', .4), .003, parent=e) if 0 else box((.035, .11, .0125), (.08, .14, .045), mat('#17A398', .4), .003, parent=e)
     else:  # yazılım: görev kartı
         q = ['#FFD666', '#7CC4F5', '#7BE0A8'][k]; box((.5, .4, .05), (0, 0, 0), mat(q, .6), .025, parent=e); box((.5, .09, .055), (0, .155, 0), mat(['#E8A317', '#2F7FD0', '#2FA362'][k], .5), .015, parent=e)
         [box((.34 - .08 * i, .035, .01), (-.05 - .04 * i, .05 - .075 * i, .05), mat('#33424A', .6), .003, parent=e) for i in range(2 + (k > 0))]

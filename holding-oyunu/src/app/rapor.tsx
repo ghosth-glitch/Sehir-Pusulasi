@@ -101,7 +101,7 @@ function FirmReport({ f }: { f: Firm }) {
                 <View style={{ alignItems: 'flex-end' }}><T v="small">Kâr</T><T v="big" c={tone(d.profit)}>{signedTl(d.profit)}</T></View>
               </Row>
               <Row style={{ gap: 8 }}>
-                {([['Müşteri', num(d.customers)], ['Satılan', `${num(d.sold)} ${S.unit}`], ['Kişi başı ciro', tl(conv)]] as const).map(([k, v]) => <View key={k} style={{ flex: 1 }}><T v="small">{k}</T><T v="num" numberOfLines={1} adjustsFontSizeToFit>{v}</T></View>)}
+                {([[f.sector === 'saglik' ? 'Hasta' : 'Müşteri', num(d.customers)], ['Satılan', `${num(d.sold)} ${S.unit}`], ['Kişi başı ciro', tl(conv)]] as const).map(([k, v]) => <View key={k} style={{ flex: 1 }}><T v="small">{k}</T><T v="num" numberOfLines={1} adjustsFontSizeToFit>{v}</T></View>)}
               </Row>
               {lostShare > 0.03 ? <Row style={{ gap: 6 }}><Sym name="run-fast" color={C.down} /><T v="label" c={C.down} style={{ flex: 1 }}>Talebin {pct(lostShare, 0)} kadarı karşılanamadı: {num(d.lost)} {S.unit} satış kaçtı.</T></Row> : <T v="small">Gelen talebin tamamına yakını karşılandı.</T>}
               {f.days.length > 1 ? <LineChart data={f.days.map((x) => x.revenue)} height={120} color={S.color} label="Son günlerin satışı" /> : null}

@@ -1281,6 +1281,160 @@ def otomotiv5():
     kervan(lambda k: tasiyici(OT, k), 3, ((dis(y - .65, -1, pay=3), y - .65), (dis(y - .65, 1, pay=3), y - .65)), z=-.07); trafik(y, sol=[lambda k: oto(OT, 'sedan', k=k), lambda k: oto('#E9EDEE', 'suv', k=k), lambda k: oto('#F2B632', 'spor', k=k)], n=2); yayalar(-4.0, 9, 5, -14, 14); fountain(-4.4, -1.2); [bayrak(12.4 + i * .8, -1.6, 3.2, c, ph=i * .2, s=1.4) for i, c in enumerate((OT, '#FFFFFF', '#F2B632'))]; [lamp(xx, -4.0) for xx in (-13, -6.6, 1, 7.4, 13)]; [tree(xx, yy, 1.5, 0, xx) for xx, yy in ((-14.8, .8), (-6.4, 2.2), (2.6, 1.4), (13.6, 1.6), (7.0, -1.8))]; cevre(9, 18, True, seed=83, arka=10.4)
 
 # ---------------------------------------------------------------- çalıştırma
+# ---------------------------------------------------------------- SAĞLIK
+SG = RENK['saglik'] = '#17A398'
+def arti(x, y, z, s=1., c='#FFFFFF', parent=None, d=.06, emit=0.):
+    """Sağlık artısı; yüzü -y'ye bakar, z: orta"""
+    m = mat(c, .5, emit=emit) if emit else mat(c, .5); box((s, d, s * .34), (x, y, z - s * .17), m, .01, parent=parent); box((s * .34, d + .002, s), (x, y, z - s * .5), m, .01, parent=parent)
+
+def artitabela(x, y, z, s=1., don=False, parent=None):
+    e = empty((x, y, z), scale=s, parent=parent); cyl(.62, .16, (0, .08, 0), mat(SG, .4), rot=(pi / 2, 0, 0), seg=40, parent=e); arti(0, -.1, 0, .78, '#FFFFFF', e, .06, .5)
+    if don: swing(e, .5, 1, 0, 2)
+    return e
+
+def ambulans(k=0):
+    e = empty(); box((1.35, .74, .86), (-.3, 0, .16), mat('#FFFFFF', .3), .08, parent=e); prism(((.36, 0), (.98, 0), (.98, .26), (.72, .62), (.36, .66)), .7, (0, 0, .16), mat('#FFFFFF', .3), .05, parent=e); prism(((.5, 0), (.86, 0), (.68, .26), (.5, .26)), .71, (.04, 0, .5), mat('#22343B', .08), .01, parent=e)
+    box((1.36, .745, .13), (-.3, 0, .42), mat(SG, .4), .01, parent=e); box((.6, .705, .1), (.68, 0, .3), mat('#F2B632', .4), .01, parent=e)
+    for s in (-1, 1): q = empty((-.35, s * .376, .78), (0, 0, 0 if s < 0 else pi), e); arti(0, 0, 0, .3, '#D0402F', q, .012)
+    box((.2, .56, .1), (.5, 0, .83), mat('#C9D2D4', .4), .02, parent=e)
+    for s in (-1, 1): nabiz(ball(.08, (.5, s * .19, .97), mat('#3FA0FF', emit=6), sub=2, parent=e), .7, 4, .5 if s > 0 else 0)
+    far(e, .96, .24, .3, -.98)
+    for x in (-.62, .6):
+        for y in (-.32, .32): wheel(x, y, .16, e, k)
+    return e
+
+def yatak(x, y, z=0., rz=0., hasta=True, i=0, s=1.):
+    """Hasta yatağı; başı +y"""
+    e = empty((x, y, z), (0, 0, rz), scale=s); w = mat('#F7F8F6', .6); box((.72, 1.45, .1), (0, 0, .3), mat('#C9D2D4', .4, .3), .02, parent=e); box((.68, 1.4, .12), (0, 0, .4), w, .04, parent=e); box((.74, .06, .7), (0, .74, .16), mat(SG, .5), .03, parent=e); box((.74, .06, .46), (0, -.74, .16), mat(SG, .5), .03, parent=e); box((.46, .28, .1), (0, .5, .51), w, .04, parent=e)
+    [cyl(.05, .28, (a, b, 0), mat('#59676B', .5), seg=8, parent=e) for a in (-.3, .3) for b in (-.6, .6)]
+    if hasta: box((.7, .92, .16), (0, -.2, .48), mat(['#8FD3E0', '#A9DCC3', '#F4C9A0'][i % 3], .9), .07, parent=e); ball(.15, (0, .48, .7), mat(['#F1C39A', '#D79A6B', '#8A5A3C'][i % 3], .6), parent=e); ball(.155, (0, .53, .73), mat(['#3A2417', '#171717', '#D8D8D4'][i % 3], .8), (1, .9, .8), parent=e, sub=2)
+    return e
+
+def serum(x, y, z=0.): cyl(.02, 1.35, (x, y, z), mat('#C9D2D4', .3, .6), seg=8); cyl(.14, .03, (x, y, z), mat('#59676B', .5), seg=10); box((.14, .06, .2), (x, y, z + 1.18), mat('#BFE9F5', .1, emit=.2), .02)
+
+def nabizekran(x, y, z, w=.7, h=.45):
+    """Kalp atışı çizgisi akan ekran"""
+    e = empty((x, y, z)); box((w, .06, h), (0, 0, 0), mat('#16232B', .3), .02, parent=e); m = mat('#5CF2B0', emit=3); n = 9; P = [0, 0, .1, -.12, .3, -.2, .05, 0, 0]
+    for i in range(n - 1):
+        x0, x1 = (-.42 + i * .84 / (n - 1)) * w, (-.42 + (i + 1) * .84 / (n - 1)) * w; a, b = P[i] * h, P[i + 1] * h; o = box((math.hypot(x1 - x0, b - a) + .01, .01, .025), ((x0 + x1) / 2, -.035, h * .52 + (a + b) / 2), m, 0, (0, -math.atan2(b - a, x1 - x0), 0), e); nabiz(o, .75, 2, -i / n)
+    return e
+
+def doktor(x, y, rz=0., i=0, z=0., wave=False, s=1.):
+    q = person((x, y, z), '#FFFFFF', rz, pants=['#2F8F8B', '#3D5A80', '#39424E'][i % 3], skin=i, hair=i, wave=wave, scale=s); box((.05, .02, .16), (.05, -.13, .52), mat('#22343B', .5), .005, parent=q); return q
+
+def muayene(x, y, i=0, z=0., s=1.):
+    """Muayene odası köşesi: yatak, ekran, hekim"""
+    yatak(x, y, z, 0, True, i, s); nabizekran(x - .62 * s, y + .55 * s, z + .85, .55 * s, .4 * s); cyl(.02, .85, (x - .62 * s, y + .57 * s, z), mat('#C9D2D4', .4, .5), seg=8); serum(x + .52 * s, y + .5 * s, z); doktor(x - .62 * s, y - .25 * s, -1.2, i, z, s=.96 * s)
+
+def sandalyeli(x, y, n, z=0., c=None, dolu=(0, 2)):
+    """Bekleme sırası; yüzü -y"""
+    for i in range(n):
+        X = x + i * .5; box((.42, .4, .06), (X, y, z + .24), mat(c or SG, .6), .02); box((.42, .06, .4), (X, y + .2, z + .28), mat(c or SG, .6), .02); cyl(.03, .24, (X, y, z), mat('#59676B', .5), seg=6)
+        if i in dolu: oturan((X, y - .06, z + .02), GOMLEK[(i + n) % 6], 0, i + n, False, scale=.92)
+
+def saglik0():
+    """Muayenehane: iki katlı mahalle evinin altı, içeride muayene ve bekleme"""
+    kadraj(12.4, (.1, -.3, 1.65)); cim(); y = -3.75; yol(y); avlu(0, -.9, 7.6, 2.3, '#DAD3C4', '#C5BBA8', .9); X, Y, w, d = -.6, 1.2, 5.2, 2.9; f = Y - d / 2
+    kesit(X, Y, w, d, 2.0, SG, '#E6EEEC', '#EFF7F5', cati=.45, alin=.34); box((.1, 1.7, 1.75), (X + .55, Y + .5, .03), mat('#FFFFFF', .7), .02); box((w + .1, d + .1, 1.75), (X, Y, 2.3), mat('#F4E6D0', .8), .05); besik(X, Y, 4.05, w, d, 1.0, '#B5654A', '#F4E6D0'); t = Toplu(); pencere(t, X, f - .05, 2.55, 4.6, 1.2, 4, 1, False, 3, .4); pencere(t, X - w / 2 - .05, Y, 2.55, 2.2, 1.2, 2, 1, True, 5, .4); t.koy()
+    [saksi(X - 1.7 + i * 1.15, f - .16, c, .8, 2.42) for i, c in enumerate(('#E8457A', '#F7D070', '#E8457A', '#F7D070'))]
+    muayene(X - .85, Y + .35, 0, .03); sandalyeli(X + 1.05, Y + .85, 3, .03, dolu=(0, 1)); box((.8, .4, .62), (X + 1.75, Y - .35, .03), mat(SG, .5), .04); person((X + 1.75, Y + .12, .03), '#A9DCC3', 0, skin=1, hair=3); raf_ilac(X - 2.2, Y + 1.15, .03)
+    tabela('MUAYENEHANE', X - .2, f - .1, 1.98, .42, '#0D5C56', '#FFFFFF'); artitabela(X + w / 2 + .1, f - .35, 2.6, .55)
+    doktor(2.7, -1.1, .3, 2, wave=True); q = gez((-3.0, -1.7), (-.6, -1.6), 4, .1); gez((3.2, -1.9), (1.0, -1.7), 1, .5); box((1.5, .5, .08), (3.1, .5, .3), mat('#A87848', .8), .02); [box((.08, .4, .3), (3.1 + a, .5, 0), mat('#4A3B30', .7), .01) for a in (-.6, .6)]; oturan((3.4, .45, .1), '#5C6BC0', 0, 2, False); YASAK.append((2.1, 4.1, 0, 1.1))
+    trafik(y, sag=[ambulans], sol=[lambda k: oto('#F2B632', 'mini', k=k)], ph=.3); lamp(-3.7, -1.8); cevre(4, 10, seed=71, arka=5.0, cam=.35)
+
+def raf_ilac(x, y, z=0., w=.9, h=1.5):
+    t = Toplu(); t.kutu((w, .26, h), (x, y, z), mat('#F7F8F6', .6)); rnd = random.Random(int(x * 10))
+    for j in range(4):
+        for i in range(int(w / .15)): t.kutu((.1, .03, .2), (x - w / 2 + .12 + i * .15, y - .14, z + .12 + j * .36), mat(rnd.choice(['#E4572E', '#17A398', '#F2B632', '#5C6BC0', '#FFFFFF']), .6))
+    t.koy()
+
+def saglik1():
+    """Poliklinik: iki katı açık bina, eczane köşesi (sağdan bakış)"""
+    kadraj(16.6, (.1, .1, 2.35), True); cim(); y = -4.2; yol(y); avlu(0, .4, 11.8, 5.6, '#DCE2DF', '#C3CCC8', 1.1); X, Y, w, d = 1.0, 2.0, 6.8, 3.6; f = Y - d / 2; kh = 1.95
+    for k in range(2):
+        kesit(X, Y, w, d, kh - .15, SG if k else '#F4F7F6', ['#E3EDEA', '#EFE6D8'][k], '#F2F9F7', cati=1.0, z=k * kh, kiris=k == 1); box((w + .1, .12, .16), (X, f + .02, (k + 1) * kh - .17), mat(SG, .5), .02); box((w - .4, .06, .04), (X, f + .5, (k + 1) * kh - .2), mat('#FFF7E0', emit=3.5), 0)
+        [box((.08, 2.0, 1.5), (X - w / 2 + (i + 1) * w / 3, Y + .7, k * kh + .03), mat('#FFFFFF', .7), .02) for i in range(2)]
+    box((w + .2, d + .2, .16), (X, Y, 2 * kh - .03), mat('#E8EDEB', .7), .03); sandalyeli(X - 2.9, Y + 1.2, 4, .04, dolu=(0, 1, 3)); box((1.5, .5, .66), (X, Y + .1, .03), mat(SG, .5), .05); person((X - .3, Y + .6, .03), '#FFFFFF', 0, skin=2, hair=3); person((X + .4, Y + .6, .03), '#A9DCC3', 0, skin=1, hair=1); gez((X - .4, f + .5), (X + 1.2, f + .5), 2, .2); raf_ilac(X + 2.2, Y + 1.4, .03, 1.6); doktor(X + 2.3, Y + .4, .2, 1, .03)
+    [muayene(X - 2.2 + i * 2.25, Y + .35, i, kh + .04, .92) for i in range(3)]
+    box((3.0, 3.6, 3.3), (-4.0, Y, 0), mat('#F7F3EA', .8), .05); box((3.14, 3.74, .22), (-4.0, Y, 3.3), mat(SG, .5), .04); t = Toplu(); pencere(t, -4.0, f, 2.0, 2.6, 1.1, 2, 1, False, 2, .5); t.koy(); box((2.5, .06, 1.35), (-4.0, f - .02, .15), mat('#7FB4C3', .1, emit=.25), .02); awning(-4.0, f - .05, 1.72, 2.8, '#D0402F'); tabela('ECZANE', -4.0, f - .1, 2.98 - 1.02, .3, '#A3241B', '#FFFFFF') if 0 else tabela('ECZANE', -4.0, f - .12, 3.02, .42, '#A3241B', '#FFFFFF'); klima(-4.6, Y + .8, 3.52); raf_ilac(-4.0, f + .1, .1, 1.9, 1.3) if 0 else None
+    tabela('POLİKLİNİK', X - .3, f - .1, 2 * kh + .1, .62, '#0D5C56', '#FFFFFF'); artitabela(X + 2.8, Y - .6, 2 * kh + .85, .9, True); gunes(X - 2.6, Y + .5, 2, 1, 2 * kh + .1)
+    [saksi(x, f - .4, c, 1.1) for x, c in ((-5.2, '#8FD3E0'), (-2.6, '#F7D070'), (4.0, '#E8457A'))]; q = gez((-3.4, -1.7), (-1.4, -1.6), 1, .1); gez((3.6, -1.7), (1.8, -1.8), 0, .5); doktor(.2, -.9, .3, 0, wave=True); lamp(-5.4, -2.0); lamp(5.5, -2.0); tekerlekli((-.4, -2.0), (1.4, -2.0))
+    trafik(y, sag=[ambulans], sol=[taksi, lambda k: oto('#5C6BC0', 'sedan', k=k)], ph=.2); cevre(5, 11, seed=73, arka=5.8, cam=.4)
+
+def tekerlekli(a, b, ph=.3):
+    """Hastayı tekerlekli sandalyeyle götüren hemşire"""
+    q = gez(a, b, 1, ph); e = empty((0, -.55, 0), parent=q); [torus(.2, .025, (s * .2, 0, .22), mat('#22282B', .7), (0, pi / 2, 0), e) for s in (-1, 1)]; box((.36, .36, .06), (0, 0, .26), mat(SG, .6), .02, parent=e); box((.36, .06, .36), (0, .18, .28), mat(SG, .6), .02, parent=e); oturan((0, .03, .06), '#F2B632', 0, 2, False, parent=e, scale=.86); return q
+
+def saglik2():
+    """Tıp merkezi: dört katı açık cam bina, cam asansör, acil girişi"""
+    kadraj(21.6, (.2, .2, 4.05)); cim(renk='#A9C79A'); y = -4.7; yol(y); yol_dik(8.4, y + 1.35, 30); avlu(-.2, .9, 14.4, 7.0, '#DDE1DF', '#C6CCC9', 1.2); X, Y, w, d = -1.4, 2.4, 8.4, 3.8; f = Y - 1.9; kh = 1.8
+    for k in range(4):
+        kesit(X, Y, w, d, kh - .18, SG if k in (0, 3) else '#F1F5F4', '#E1EBE8' if k % 2 else '#EFE7D9', '#F4FAF8', cati=1.0, z=k * kh, kiris=k == 3); box((w + .1, .1, .16), (X, f + .02, (k + 1) * kh - .2), mat('#FFFFFF', .5), .02); box((.1, d + .1, .16), (X - w / 2 + .02, Y, (k + 1) * kh - .2), mat('#FFFFFF', .5), .02); box((w - .4, .06, .04), (X, f + .5, (k + 1) * kh - .24), mat('#FFF7E0', emit=3.5), 0)
+        if k in (1, 2): [muayene(X - 3.1 + i * 2.05, Y + .1, i + k, k * kh + .04, .92) for i in range(4)]; [box((.07, 2.3, 1.45), (X - 2.05 + i * 2.05, Y + .6, k * kh + .03), mat('#FFFFFF', .7), .02) for i in range(3)]
+    # üst kat: görüntüleme ve laboratuvar
+    z = 3 * kh + .04; tomografi(X - 2.6, Y + .3, z); [calisma(X + .1 + i * 1.5, Y + .4, i, z, s=.92, cift=i == 1) for i in range(3)]; box((.07, 2.6, 1.45), (X - .9, Y + .5, z), mat('#FFFFFF', .7), .02)
+    box((2.4, .6, .74), (X + .4, Y + .3, .03), mat(SG, .5), .06); person((X - .1, Y + .85, .03), '#FFFFFF', 0, skin=2, hair=3); person((X + .9, Y + .85, .03), '#A9DCC3', 0, skin=0, hair=1); sandalyeli(X - 3.6, Y + 1.1, 5, .04, dolu=(0, 2, 3)); gez((X - 3.0, f + .7), (X - .8, f + .7), 0, .2); raf_ilac(X + 3.0, Y + 1.5, .03, 1.5); tabela('TIP MERKEZİ', X - .8, f - .1, 4 * kh + .02, .7, '#0D5C56', '#FFFFFF')
+    asansor(X + w / 2 + .35, f + .6, .05, 3 * kh + .1); box((1.0, 1.0, .2), (X + w / 2 + .35, f + .7, 4 * kh - .3), mat(SG, .5), .04); artitabela(X + 2.9, Y + .2, 4 * kh + 1.0, 1.15, True); gunes(X - 3.3, Y + .3, 2, 1, 4 * kh); radar(X + .2, Y + .9, 4 * kh, .8)
+    # acil saçağı
+    box((2.8, 2.2, .18), (5.1, .7, 1.7), mat('#D0402F', .5), .04); [box((.12, .12, 1.7), (5.1 + a, .7 + b, 0), mat('#F7F8F6', .6), .02) for a in (-1.25, 1.25) for b in (-.95, .95)]; tabela('ACİL', 5.1, -.45, 1.86, .5, '#A3241B', '#FFFFFF', emit=.8); a = ambulans(); a.location = (5.1, .75, -.04); a.rotation_euler[2] = 0; YASAK.append((3.5, 6.7, -.8, 2.2)); sedye((3.4, -1.1), (1.2, -1.1))
+    [saksi(-5 + i * 1.8, -.2, '#8FD3E0', 1.1) for i in range(3)]; tree(-6.8, 1.6, 1.3); tree(6.4, 4.4, 1.3); doktor(-.2, -.9, .2, 1, wave=True); trafik(y, sag=[ambulans, lambda k: oto('#F2B632', 'suv', k=k)], sol=[lambda k: otobus(SG, k), taksi], n=1, ph=.1); yayalar(-3.0, 4, 7); [lamp(x, -2.8) for x in (-6.8, -1.5, 4.8)]; cevre(8, 7, True, seed=75, arka=6.8)
+
+def tomografi(x, y, z=0., s=1.):
+    e = empty((x, y, z), scale=s); torus(.5, .2, (0, .3, .72), mat('#FFFFFF', .3), (pi / 2, 0, 0), e); torus(.36, .03, (0, .1, .72), mat('#5AD1FF', emit=2.5), (pi / 2, 0, 0), e); box((1.0, .5, .3), (0, .3, 0), mat('#E4EAEC', .5), .05, parent=e); q = empty((0, 0, 0), parent=e); box((.44, 1.5, .1), (0, -.35, .5), mat('#C9D2D4', .4), .03, parent=q); box((.4, .9, .14), (0, -.35, .6), mat('#8FD3E0', .9), .06, parent=q); ball(.13, (0, .2, .7), mat('#D79A6B', .6), parent=q); box((.2, .6, .5), (0, -.6, 0), mat('#E4EAEC', .5), .03, parent=e)
+    def f(t): q.location[1] = .14 * math.sin(TAU * t)
+    anim(f); return e
+
+def sedye(a, b, ph=.2):
+    """İki sağlıkçının ittiği sedye"""
+    q = gez(a, b, 1, ph); e = empty((0, -.95, 0), parent=q); box((.5, 1.2, .06), (0, 0, .42), mat('#C9D2D4', .4, .4), .02, parent=e); box((.46, 1.15, .1), (0, 0, .47), mat('#FFFFFF', .7), .04, parent=e); box((.48, .75, .13), (0, -.14, .54), mat('#F2B632', .9), .05, parent=e); ball(.13, (0, .42, .66), mat('#F1C39A', .6), parent=e); [cyl(.02, .4, (s * .2, k * .45, .05), mat('#59676B', .5), seg=6, parent=e) for s in (-1, 1) for k in (-1, 1)]; [ball(.05, (s * .2, k * .45, .05), mat('#22282B', .7), parent=e, sub=2) for s in (-1, 1) for k in (-1, 1)]; return q
+
+def saglik3():
+    """Özel hastane: L biçimli blok, acil, helikopter pisti, bahçede hastalar (sağdan bakış)"""
+    kadraj(25.5, (.1, .4, 3.0), True); cim(); y = -6.2; yol(y); avlu(0, -.3, 20, 8.6, '#DDE3DF', '#C5CDC8', 1.6); beyaz = '#F6F9F8'
+    h = bina(-3.0, 4.2, 11.0, 3.4, 6, SG, beyaz, .78, 9, 4, .35); h2 = bina(6.0, 2.6, 4.6, 6.4, 4, SG, beyaz, .78, 4, 8, .35); [box((11.06, 3.46, .1), (-3.0, 4.2, .74 + i * .78), mat(SG, .5), .02) for i in range(0, 5, 2)]
+    helipad(-6.2, 4.2, h + .2); artitabela(-.6, 3.6, h + 1.4, 1.5, True); tabela('ÖZEL HASTANE', -2.4, 2.4, 3.6, .8, '#0D5C56', '#FFFFFF', emit=.6); gunes(4.8, 1.0, 2, 4, h2 + .2)
+    kesit(-3.6, 1.3, 6.4, 2.2, 1.9, SG, '#E3EDEA', '#F2F9F7', cati=.4, alin=.36); box((6.6, 2.4, .16), (-3.6, 1.3, 1.98), mat('#FFFFFF', .5), .03); box((2.0, .5, .7), (-3.4, 1.4, .03), mat(SG, .5), .05); [person((-3.9 + i * .9, 1.85, .03), ['#FFFFFF', '#A9DCC3'][i], 0, skin=i + 1, hair=i + 2) for i in range(2)]; sandalyeli(-6.2, 1.8, 4, .04, dolu=(0, 1, 3)); sandalyeli(-1.9, 1.8, 3, .04, dolu=(1,)); tabela('GİRİŞ', -3.6, .1, 2.12, .4, '#FFFFFF', '#0D5C56')
+    box((4.4, 3.0, .2), (5.6, -2.0, 1.9), mat('#D0402F', .5), .05); [box((.16, .16, 1.9), (5.6 + a, -2.0 + b, 0), mat('#F7F8F6', .6), .02) for a in (-2.0, 2.0) for b in (-1.3, 1.3)]; tabela('ACİL SERVİS', 5.6, -3.55, 2.08, .6, '#A3241B', '#FFFFFF', emit=.9); YASAK.append((3, 8.2, -4, 0))
+    for i, (x, yy) in enumerate(((4.7, -1.4), (6.4, -2.5))): a = ambulans(); a.location = (x, yy, -.04)
+    sedye((2.8, -2.0), (.2, -2.0)); tekerlekli((-7.6, -2.4), (-5.2, -2.4)); fountain(-3.4, -2.0); YASAK.append((-4.6, -2.2, -3.2, -.8)); doktor(-.9, -.9, .3, 0, wave=True); doktor(-.2, -1.1, -.8, 2); gez((-7.8, -.7), (-6.0, -.7), 3, .3); [saksi(x, -.2, c, 1.3) for x, c in ((-7.4, '#E8457A'), (-1.2, '#F7D070'), (2.0, '#E8457A'))]
+    [box((1.5, .5, .08), (x, -3.6, .3), mat('#A87848', .8), .02) for x in (-6.2, -.6)]; oturan((-6.4, -3.65, .1), '#8FD3E0', 0, 2, False); oturan((-.4, -3.65, .1), '#D65C94', 0, 3, False); trafik(y, sag=[ambulans, lambda k: oto('#E9EDEE', 'suv', k=k)], sol=[lambda k: otobus(SG, k), taksi], n=1, ph=.15); yayalar(-4.45, 5, 3); [lamp(x, -4.3) for x in (-9, -3, 3)]; [tree(x, yy, 1.4, 0, x) for x, yy in ((-9.6, 1.0), (-9.0, -2.6), (9.6, -1.6), (2.2, .6))]; cevre(5, 16, True, seed=77, arka=8.4, cam=.4)
+
+def saglik4():
+    """Hastane zinciri merkezi: iki kule, araştırma binası, ambulans filosu, inen helikopter"""
+    kadraj(30.5, (.2, .8, 4.4)); cim(); y = -6.0; yol(y); avlu(0, .9, 26, 10.6, '#D9E1DD', '#C1CAC5', 1.8)
+    h = camkule(-4.6, 4.2, 5.0, 3.8, 14, SG, '#1D6E75', seed=5); helipad(-4.6, 4.2, h + .1); h2 = camkule(1.2, 4.8, 4.0, 3.4, 9, SG, '#2A828A', seed=8); artitabela(1.2, 3.9, h2 + 1.2, 1.7, True); bina(7.6, 4.6, 6.4, 3.6, 5, SG, '#F6F9F8', .8, 6, 9, .35); box((9.4, 1.6, 1.7), (-2.2, 1.9, 0), mat('#EAF2F0', .6), .05); box((9.6, 1.8, .22), (-2.2, 1.9, 1.7), mat(SG, .5), .05); box((8.6, .08, 1.2), (-2.2, 1.08, .2), mat('#7FC4C9', .1, emit=.35), .02); tabela('SAĞLIK GRUBU', -2.2, .95, 1.95, .85, '#0D5C56', '#FFFFFF', emit=.7); YASAK.append((-8, 11, 0, 7)); arti(-4.6, 2.24, 6.8, 1.9, '#FFFFFF', None, .08, .8)
+    # araştırma laboratuvarı kesiti
+    kesit(7.6, .6, 6.8, 2.8, 2.1, SG, '#E3EDEA', '#F2F9F7', cati=.4, alin=.4); tabela('ARAŞTIRMA', 7.6, -.85, 2.1, .55, '#0D5C56', '#FFFFFF'); [calisma(5.2 + i * 1.5, 1.2, i, .03, cift=i % 2 == 0) for i in range(3)]; tomografi(9.8, .7, .03, 1.05)
+    e = empty((8.2, -3.1, 0)); cyl(.7, .4, (0, 0, 0), mat('#EDE6D8', .7), parent=e); dna = empty((0, 0, .5), parent=e)
+    for i in range(12):
+        a = i * .55; p = (.42 * math.cos(a), .42 * math.sin(a)); [ball(.1, (s * p[0], s * p[1], i * .24), mat([SG, '#F2B632'][s > 0], .4, emit=.3), sub=2, parent=dna) for s in (-1, 1)]; box((.84, .04, .04), (0, 0, i * .24 - .02), mat('#FFFFFF', .5), 0, (0, 0, a), dna)
+    spin(dna, 1); YASAK.append((7, 9.4, -4, -2.2))
+    # ambulans filosu
+    for i in range(4): a = ambulans(); a.location = (-10.4 + i * 1.55, -1.4, -.04); a.rotation_euler[2] = -pi / 2; box((.06, 2.4, .01), (-11.2 + i * 1.55, -1.3, -.035), mat('#FFFFFF', .8), 0)
+    box((6.6, 2.7, .16), (-8.1, -1.2, 1.7), mat(SG, .5), .04); [box((.14, .14, 1.7), (-8.1 + a, -1.2 + b, 0), mat('#F7F8F6', .6), .02) for a in (-3.2, 0, 3.2) for b in (1.2,)]; YASAK.append((-11.8, -4.6, -3, .4)); fountain(-.6, -1.9); sedye((3.4, -1.4), (1.4, -1.4)); tekerlekli((4.2, -3.2), (2.0, -3.2)); doktor(-2.4, -1.0, .3, 0, wave=True); doktor(-1.7, -1.2, -.7, 1); u = drone(SG, True, 1.7); yolcu(u, [(-8, -1, 5.2), (0, -2.4, 5.8), (7, -.6, 5.2), (1, .6, 6.2)], r=2.5, kapali=True, z=0)
+    trafik(y, sag=[ambulans, lambda k: oto('#F2B632', 'sedan', k=k)], sol=[lambda k: otobus(SG, k), taksi], n=2, ph=.1); yayalar(-4.2, 7, 4); [lamp(x, -4.0) for x in (-11, -4, 3, 10.6)]; [tree(x, yy, 1.4, 0, x) for x, yy in ((-12.0, 3.0), (-9.4, 3.6), (12.2, .6), (3.4, .4))]; cevre(5, 18, True, seed=79, arka=9.0, cam=.4)
+
+def saglik5():
+    """Küresel sağlık grubu: artı planlı dev kule, köprülü kampüs, uçan ambulanslar (sağdan bakış)"""
+    kadraj(40, (.2, .8, 7.0), True); cim(); y = -6.6; yol(y); avlu(0, 1.4, 34, 11.8, '#DCE4E1', '#C2CCC8', 2.)
+    x, Y, n = .4, 4.8, 21; fh = .6; t = Toplu(); cam = mat('#1D6E75', .06, .2); acik = [mat('#5FC3C0', .08, .1), mat('#FFDF9A', .3, emit=1.2), mat('#9BE8E0', .3, emit=.8)]; rnd = random.Random(4); g = 5.2; q = 2.0
+    for j in range(n):
+        z = 1.6 + j * fh; [t.kutu(o_, (x, Y, z + .001 * k), cam) for k, o_ in enumerate(((g, q, fh - .1), (q, g, fh - .1)))]; [t.kutu(o_, (x, Y, z + fh - .1 + .001 * k), mat('#F4F9F8', .4, .2)) for k, o_ in enumerate(((g + .14, q + .14, .1), (q + .14, g + .14, .1)))]
+        for i in range(8):
+            if rnd.random() < .42: a = (i - 3.5) * g / 8; on = abs(a) < q / 2; t.kutu((g / 8 - .08, .02, fh - .2), (x + a, Y - (g if on else q) / 2 - .008, z + .05), acik[rnd.randint(0, 2)])
+            if rnd.random() < .42: a = (i - 3.5) * g / 8; on = abs(a) < q / 2; t.kutu((.02, g / 8 - .08, fh - .2), (x + (g if on else q) / 2 + .008, Y + a, z + .05), acik[rnd.randint(0, 2)])
+    t.koy(); top = 1.6 + n * fh; box((g + .4, q + .4, .25), (x, Y, top), mat(SG, .5), .05); box((q + .4, g + .4, .252), (x, Y, top), mat(SG, .5), .05); artitabela(x, Y - .6, top + 2.0, 2.2, True); box((7.4, 6.6, 1.5), (x, Y, 0), mat('#EEF5F3', .6), .08); box((7.6, 6.8, .22), (x, Y, 1.45), mat(SG, .5), .06); box((6.6, .08, 1.0), (x, Y - 3.3, .2), mat('#7FC4C9', .1, emit=.35), .02); tabela('KÜRESEL SAĞLIK', x, Y - 3.5, 1.6, .95, '#0D5C56', '#FFFFFF', emit=.8); YASAK.append((-4, 5, .8, 9))
+    h = camkule(-7.8, 5.4, 4.2, 3.6, 11, SG, '#2A828A', seed=9); helipad(-7.8, 5.4, h + .1); camkule(8.8, 5.4, 4.0, 3.6, 9, SG, '#2A828A', seed=7); camkule(13.6, 5.2, 3.2, 3.2, 6, SG, '#1D6E75', seed=11); camkule(-13.0, 5.0, 3.4, 3.2, 7, SG, '#1D6E75', seed=13); [box((w_, .9, .8), (X_, 5.0, 4.3), mat('#BFE3EC', .06, .1, alpha=.7), .04) for X_, w_ in ((-3.9, 3.8), (4.9, 4.0))]
+    # kalp anıtı
+    e = empty((-7.4, -1.2, 1.35), scale=1.1); cyl(1.3, .5, (-7.4, -1.2, 0), mat('#EDE6D8', .7)); m = mat('#E5484D', .25, emit=.25); [ball(.6, (s * .42, 0, .42), m, (1, .7, 1), e) for s in (-1, 1)]; box((.96, .62, .96), (0, 0, -.5), m, .2, (0, pi / 4, 0), e) ; YASAK.append((-9, -5.8, -3, .4))
+    def at(t): u = (t * 2) % 1; b = 1.1 * (1 + .09 * max(0, math.sin(TAU * u)) + .05 * max(0, math.sin(TAU * u * 2 + 1.4))); e.scale = (b, b, b)
+    anim(at); fountain(6.6, -1.4)
+    def ucanamb(k): d = drone(SG, False, 2.6); box((.5, .3, .3), (0, 0, -.2), mat('#FFFFFF', .3), .08, parent=d); [arti(0, s * .156, -.05, .2, '#D0402F', d, .012) for s in (-1, 1)]; return d
+    kervan(ucanamb, 3, ((-9, .6, 6.4), (-3, -.4, 9.4), (4.4, .4, 10.6), (9.6, 1.4, 8.2), (2, -1.0, 6.2)), z=0, kapali=True, r=3)
+    sedye((3.0, -1.7), (.6, -1.7)); tekerlekli((-3.4, -2.6), (-1.0, -2.6)); [doktor(xx, yy, r_, i, wave=i == 0) for i, (xx, yy, r_) in enumerate(((-1.4, -.6, .3), (-.6, -.8, -.7), (4.0, -.9, .2)))]
+    for i in range(4): a = ambulans(); a.location = (10.2 + i * 1.6, -.9, -.04); a.rotation_euler[2] = -pi / 2
+    YASAK.append((9, 16, -2.4, .6)); trafik(y, sag=[ambulans, lambda k: oto('#5AD1C8', 'sedan', k=k)], sol=[lambda k: otobus(SG, k), lambda k: oto('#E9EDEE', 'suv', k=k)], n=2, ph=.1); yayalar(-4.2, 9, 5, -14, 14); [tree(xx, yy, 1.5, 0, xx) for xx, yy in ((-15.4, 1.0), (-11.4, .6), (-4.4, .4), (8.2, 1.0), (4.8, .2))]; [lamp(xx, -4.1) for xx in (-13, -6, 1, 8, 14)]; cevre(9, 18, True, seed=83, arka=10, cam=.3)
+
 def kur(sec, asama):
     reset(); ANIM.clear(); globals()[f'{sec}{asama}'](); sag = K['az'] > 0
     stage_world(K['w'], K['hedef'], az=K['az']); r = bpy.context.scene.render; r.resolution_percentage = int(os.environ.get('OLCEK', 100)); r.threads_mode = 'FIXED'; r.threads = int(os.environ.get('IS', 2))

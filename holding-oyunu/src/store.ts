@@ -124,7 +124,7 @@ export const useGame = create<Store>((set, get) => ({
     // Elindeki yatırımı sert oynatan haber gözden kaçmasın
     if (game.tutorial === null) {
       const hot = game.news.filter((n) => n.id > prev.newsSeq).flatMap((n) => (n.moves ?? []).filter((m) => prev.positions[m.id] && Math.abs(m.r) >= 0.05).map((m) => ({ n, m }))).sort((a, b) => Math.abs(b.m.r) - Math.abs(a.m.r))[0];
-      const sold = game.news.find((n) => n.id > prev.newsSeq && n.title.startsWith('Otomatik satış'));
+      const sold = game.news.find((n) => n.id > prev.newsSeq && /^(Otomatik satış|Teminat tükendi|Limit alış)|manipülasyon cezası$/.test(n.title));
       if (sold) set({ toast: { text: `${sold.title}. ${sold.body}`, bad: sold.tone === 'kotu', id: ++toastId } });
       else if (hot) set({ toast: { text: `${signedPct(hot.m.r)} ${ASSETS[hot.m.id].name}: ${hot.n.title}`, bad: hot.m.r < 0, id: ++toastId } });
     }

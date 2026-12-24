@@ -21,6 +21,7 @@ const RIVAL_NAMES: Record<SectorId, string[]> = {
   turizm: ['Mavi Pancur Otelleri', 'Begonvil Tatil', 'Yakamoz Konakları', 'Deniz Kapısı Otel', 'Zeytinlik Tatil Köyleri', 'Martı Yuvası Otel'],
   restoran: ['Közde Usta', 'Tandır Sokağı', 'Bol Kepçe Lokantaları', 'Lokmahane', 'Çıtır Durak', 'Ocakbaşı Meydanı'],
   yazilim: ['Kodhane', 'Bulutay Yazılım', 'Sıfır Bir Stüdyo', 'Algoritma Evi', 'Pikselgen', 'Mantıksal Yazılım'],
+  saglik: ['Şifahan Hastanesi', 'Nabız Tıp Merkezi', 'Güneşli Poliklinik', 'Anadolu Hekim Evi', 'Yeni Umut Hastaneleri', 'Papatya Kliniği'],
 };
 const SIZES = [160, 340, 560];
 /** Listede adı geçmeyen yüzlerce küçük işletme */

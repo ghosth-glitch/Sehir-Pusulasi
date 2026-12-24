@@ -1,4 +1,4 @@
-import { ASSETS, START_FX } from './data';
+import { ASSETS } from './data';
 import { clamp } from './rng';
 import type { Firm, GameState, Vehicle, VehicleId } from './types';
 
@@ -51,7 +51,7 @@ export function vehicleMonth(s: GameState, f: Firm, v: Pick<Vehicle, 'model' | '
   const M = MODELS[v.model];
   const full = vehiclePrice(s, v.model) * M.earn;
   const revenue = full * loadFactor(s, f, M.kind);
-  const oil = ((s.assets.petrol.price / ASSETS.petrol.base) * (s.macro.fx / START_FX)) / s.macro.cpi;
+  const oil = ((s.assets.petrol.price / ASSETS.petrol.base) * (s.macro.fx / s.macro.par)) / s.macro.cpi;
   const fuel = full * M.fuel * (0.3 + 0.7 * loadFactor(s, f, M.kind)) * (0.35 + 0.65 * oil);
   const years = v.leased ? 0 : (s.day - v.born) / 360;
   const crew = full * M.crew * (1 + 0.05 * Math.min(12, years));

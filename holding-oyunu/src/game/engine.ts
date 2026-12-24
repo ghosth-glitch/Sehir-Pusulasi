@@ -4,7 +4,7 @@ import {
 import { CHOICES } from './choices';
 import { isStale, maintainCost, renewCost, stepCare } from './care';
 import { makeCompanies, stepCompanies } from './companies';
-import { addNews, priceTry, stepEconomy, trend } from './economy';
+import { addNews, nudgeFx, priceTry, stepEconomy, trend } from './economy';
 import {
   branchCost, branchRefund, brandTarget, campaignCost, campaignWait, exportEntryCost, firmDay, firmValue, maxBranches, maxLevel, monthlyWage, moraleTarget,
   newFirm, qualityTarget, setupCost, stageUpCost, storeUpCost, upgradeCost, workersNeeded,
@@ -21,15 +21,21 @@ import {
   LUXURIES, luxuryPrice, luxuryUpkeep, makeRivals, managerCandidates, managerCost, managerWork, prestige, SKILLS, stepRivals,
 } from './people';
 import { makeRich, rankIn, renameRich, stepRich, makeWorld } from './rich';
-import { addTurnover, COMMISSION, feeOf, impactOf, sellableQty } from './market';
+import { COMMISSION } from './market';
+import { runOrders } from './orders';
+import { newDesk, closeDesk, stepDesk } from './desk';
+import { stepCoin } from './coin';
+import { futuresValue, stepFutures } from './futures';
+import { stepWhales } from './whale';
 import { clamp, normal, pick, rand } from './rng';
 import { candidates, firePay, hireFee, interviewFee, stepCrew, stepTeam } from './staff';
 import { debtOf, depositRate, livingCost, loanRate, netWorth, netWorthUsd, positionValue } from './wealth';
 import type { AssetId, AssetState, CampaignId, CountryId, Firm, GameState, LuxuryId, ManagerSkill, SectorId, StaffRole, SubPlan, UpgradeId, VehicleId } from './types';
 import { campaignOf, WORDING } from './wording';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export { COMMISSION };
+export { addLimit, buyAsset, cancelLimit, sellAsset, setOrder, setBuyPlan } from './orders';
 const CORPORATE_TAX = 0.25;
 /** Genç girişimci istisnası: ilk yıl ayda bu kadar kazanç vergisizdir */
 export const START_TAX_FREE = 250_000;
@@ -41,16 +47,26 @@ const emptyStats = (): GameState['stats'] => ({ revenue: 0, exportRevenue: 0, pr
 
 const yearSnapshot = (s: GameState): GameState['yearStart'] => ({
   worthUsd: netWorthUsd(s), cpi: s.macro.cpi,
-  prices: Object.fromEntries(ASSET_IDS.filter((id) => s.assets[id].delistedUntil === null).map((id) => [id, priceTry(s, id)])),
+  prices: Object.fromEntries(ASSET_IDS.map((id) => [id, priceTry(s, id)])),
 });
+
+/** Yatırım ekranlarının boş hâli */
+const tradeDesk = (): Pick<GameState, 'push' | 'ops' | 'probe' | 'limits' | 'plans' | 'fills' | 'futures' | 'desk' | 'coin' | 'coinRest' | 'watch'> => ({
+  push: {}, ops: [], probe: { cases: [], banUntil: 0 }, limits: [], plans: [], fills: [], futures: [], desk: newDesk(), coin: null, coinRest: 0, watch: [],
+});
+/** Kur geçmişini, son günü `end` olacak biçimde bandın içine taşır */
+const bandHist = (hist: number[], end: number) => {
+  const last = hist[hist.length - 1] ?? end;
+  return hist.map((x) => Number(nudgeFx(end, Math.log(x / last) * 12).toPrecision(6)));
+};
 
 export function createGame(playerName: string, holdingName: string, seed: number): GameState {
   const s = {
     version: SAVE_VERSION, rng: seed | 0, day: 0, playerName, holdingName,
     cash: START_CASH, loan: 0, deposit: 0, terms: [], credits: [], group: [], deals: [], saga: null, lastSaga: null, sagaRest: 0, firms: [], positions: {},
-    macro: { regime: 'normal', mood: 1, inflation: 0.26, rate: 0.3, fx: START_FX, fxHist: [], cpi: 1, usCpi: 1, shipping: 1 },
+    macro: { regime: 'normal', mood: 1, inflation: 0.18, rate: 0.22, fx: START_FX, par: START_FX, fxHist: [], cpi: 1, usCpi: 1, shipping: 1 },
     assets: Object.fromEntries(
-      ASSET_IDS.map((id): [AssetId, AssetState] => [id, { price: ASSETS[id].base, hist: [ASSETS[id].base], delistedUntil: null }]),
+      ASSET_IDS.map((id): [AssetId, AssetState] => [id, { price: ASSETS[id].base, hist: [ASSETS[id].base] }]),
     ),
     sectorIdx: Object.fromEntries(SECTOR_IDS.map((id) => [id, 1])),
     impacts: [], rumors: [], ventures: [], news: [], newsSeq: 0, companies: {}, stories: [], pending: null, nextChoiceDay: 45,
@@ -58,7 +74,7 @@ export function createGame(playerName: string, holdingName: string, seed: number
     bank: 'kule', score: START_SCORE, finance: null, sites: [], roof: null, roofAsk: 0,
     month: { revenue: 0, exportRevenue: 0, profit: 0, interest: 0 }, today: emptyToday(), dayHist: [],
     taxLoss: 0, ledger: [], goals: [], distressDays: 0, bankrupt: false,
-    luxuries: {}, worthHist: [], stats: emptyStats(), yearReport: null, tutorial: 0,
+    luxuries: {}, worthHist: [], stats: emptyStats(), yearReport: null, tutorial: 0, ...tradeDesk(),
   } as unknown as GameState;
   for (const id of SECTOR_IDS) s.sectorIdx[id] = 0.93 + rand(s) * 0.14;
   s.rich = makeRich(s);
@@ -67,13 +83,12 @@ export function createGame(playerName: string, holdingName: string, seed: number
   const macro = { ...s.macro };
   for (let i = 0; i < 120; i++) stepEconomy(s);
   for (const id of ASSET_IDS) {
-    if (s.assets[id].delistedUntil !== null) s.assets[id] = { price: ASSETS[id].base, hist: [ASSETS[id].base], delistedUntil: null };
     // Küçük kripto geçmişte eriyip gider; oyun açılırken yeni çıkmış fiyatındadır
     const k = ASSETS[id].meme ? ASSETS[id].base / s.assets[id].price : ASSETS[id].currency === 'USD' ? 1 / s.macro.usCpi : 1 / s.macro.cpi;
     s.assets[id] = { ...s.assets[id], heat: 0, price: s.assets[id].price * k, hist: s.assets[id].hist.map((x) => x * k) };
   }
-  const k = START_FX / s.macro.fx;
-  s.macro = { ...macro, regime: 'normal', fxHist: s.macro.fxHist.map((x) => x * k) };
+  s.macro = { ...macro, regime: 'normal', fxHist: bandHist(s.macro.fxHist, START_FX) };
+  s.push = {};
   s.impacts = [];
   s.rumors = [];
   s.saga = null;
@@ -153,7 +168,7 @@ function stepFirm(s: GameState, f: Firm) {
 
 function closeMonth(s: GameState) {
   stepCredits(s);
-  const side = closeSites(s) + stepFinance(s);
+  const side = closeSites(s) + stepFinance(s) + closeDesk(s);
   s.month.profit += side;
   let taxable = side - s.month.interest;
   for (const f of s.firms) {
@@ -224,7 +239,7 @@ function closeYear(s: GameState) {
   let bestAssetGain = -Infinity;
   for (const id of ASSET_IDS) {
     const from = s.yearStart.prices[id];
-    if (!from || ASSETS[id].meme || s.assets[id].delistedUntil !== null) continue;
+    if (!from || ASSETS[id].meme) continue;
     const gain = priceTry(s, id) / from - 1;
     if (gain > bestAssetGain) {
       bestAsset = id;
@@ -272,6 +287,12 @@ function stepDistress(s: GameState) {
     s.cash += s.deposit;
     s.deposit = 0;
   }
+  if (s.cash < 0) {
+    s.cash += futuresValue(s);
+    s.futures = [];
+    s.cash += s.desk.budget;
+    s.desk = { ...s.desk, budget: 0, auto: false };
+  }
   for (const id of ASSET_IDS) {
     if (s.cash >= 0) break;
     if (!s.positions[id]) continue;
@@ -303,19 +324,6 @@ function stepDistress(s: GameState) {
     addNews(s, { title: `Haciz: ${worst.name} satıldı`, body: 'Şirket değerinin çok altında elden çıkarıldı.', tone: 'kotu', kind: 'sirket' });
   }
   if (s.firms.length === 0 && s.cash - debtOf(s) < setupCost('mobilya', 0, s.macro.cpi) * 0.3) s.bankrupt = true;
-}
-
-/** Zarar kes ve kâr al emirleri: o günün fiyatından satar, geceki sert düşüşe karşı güvence vermez */
-function runOrders(s: GameState) {
-  for (const id of Object.keys(s.positions) as AssetId[]) {
-    const p = s.positions[id];
-    if (!p || (!p.stop && !p.take)) continue;
-    const gain = positionValue(s, id) / p.cost - 1;
-    const hit = p.stop && gain <= -p.stop ? 'zarar kes' : p.take && gain >= p.take ? 'kâr al' : null;
-    if (!hit) continue;
-    const { got, pl } = sellInto(s, id, 1);
-    addNews(s, { title: `Otomatik satış: ${ASSETS[id].name}`, body: `${hit === 'kâr al' ? 'Kâr al' : 'Zarar kes'} emri ${tl(got)} karşılığında çalıştı (${pl >= 0 ? 'kâr' : 'zarar'} ${tl(Math.abs(pl))}).`, tone: pl >= 0 ? 'iyi' : 'kotu', kind: 'sirket' });
-  }
 }
 
 /** Yeni yılda asgari ücret artar: çok geride kalan maaşlar yasal sınıra çekilir */
@@ -354,7 +362,11 @@ export function advanceDay(prev: GameState): GameState {
   s.day += 1;
   stepEconomy(s);
   stepCompanies(s);
-  runOrders(s);
+  stepWhales(s);
+  runOrders(s, prev);
+  stepFutures(s);
+  stepDesk(s);
+  stepCoin(s);
   if (s.day % DAYS_PER_YEAR === 0) newYearWages(s);
   for (const f of s.firms) {
     if (s.day % 15 === 0) managerWork(s, f);
@@ -632,54 +644,6 @@ export const goPublic = (prev: GameState, id: string): Result =>
     return `Halka arzdan ${tl(gain)} geldi.`;
   });
 
-export function buyAsset(prev: GameState, id: AssetId, amount: number): Result {
-  if (!(amount >= 1)) return fail('Tutar girin.');
-  if (amount > prev.cash) return fail(NO_CASH);
-  if (prev.assets[id].delistedUntil !== null) return fail('Bu hisse işlem görmüyor.');
-  const s = draftOf(prev);
-  const old = s.positions[id] ?? { qty: 0, cost: 0 };
-  const qty = Math.max(0, amount * (1 - feeOf(id)) - impactOf(s, id, amount)) / priceTry(s, id);
-  const waiting = old.lockDay === s.day ? (old.lockQty ?? 0) : 0;
-  addTurnover(s, id, amount);
-  s.cash -= amount;
-  s.positions[id] = { ...old, qty: old.qty + qty, cost: old.cost + amount, lockDay: s.day, lockQty: waiting + qty };
-  return { ok: true, state: s, message: `${tl(amount)} tutarında ${ASSETS[id].name} alındı.` };
-}
-
-/** Taslakta payın `part` kadarını satar */
-function sellInto(s: GameState, id: AssetId, part: number): { got: number; pl: number } {
-  const old = s.positions[id];
-  if (!old) return { got: 0, pl: 0 };
-  const paper = old.qty * part * priceTry(s, id);
-  const got = Math.max(0, paper * (1 - feeOf(id)) - impactOf(s, id, paper));
-  addTurnover(s, id, paper);
-  s.cash += got;
-  s.positions = { ...s.positions };
-  if (part >= 0.999) delete s.positions[id];
-  else s.positions[id] = { ...old, qty: old.qty * (1 - part), cost: old.cost * (1 - part) };
-  const pl = got - old.cost * part;
-  s.stats = { ...s.stats, trades: s.stats.trades + 1, tradeProfit: s.stats.tradeProfit + pl };
-  return { got, pl };
-}
-
-/** Otomatik satış sınırını koyar ya da kaldırır */
-export function setOrder(prev: GameState, id: AssetId, patch: { stop?: number; take?: number }): Result {
-  const old = prev.positions[id];
-  if (!old) return fail('Elinizde yok.');
-  return { ok: true, state: { ...prev, positions: { ...prev.positions, [id]: { ...old, ...patch } } }, message: '' };
-}
-
-export function sellAsset(prev: GameState, id: AssetId, share: number): Result {
-  const old = prev.positions[id];
-  if (!old) return fail('Elinizde yok.');
-  // Bugün alınan pay takastadır; eldeki eski paylar satılabilir
-  const part = Math.min(clamp(share, 0, 1), sellableQty(prev, id) / old.qty);
-  if (!(part > 1e-9)) return fail('Bugün aldın, takas yarın tamamlanır. Ertesi gün satabilirsin.');
-  const s = draftOf(prev);
-  const { got: gain, pl } = sellInto(s, id, part);
-  return { ok: true, state: s, message: `Satıldı: ${tl(gain)} (${pl >= 0 ? 'kâr' : 'zarar'} ${tl(Math.abs(pl))}).` };
-}
-
 export function borrow(prev: GameState, amount: number): Result {
   if (!(amount >= 1)) return fail('Tutar girin.');
   if (amount > bankRoom(prev, prev.bank) + 1) return fail('Ana bankan bu kadar kredi vermiyor. Başka bankalara da bak.');
@@ -947,7 +911,7 @@ function addAssets(s: GameState, r: { rng: number }) {
     const now = trend(s, id);
     const hist = [now];
     for (let i = 0; i < 120; i++) hist.unshift(hist[0] * Math.exp((normal(r) * ASSETS[id].vol) / Math.sqrt(DAYS_PER_YEAR)));
-    s.assets[id] = { price: now, hist: hist.map((x) => Number(x.toPrecision(6))), delistedUntil: null };
+    s.assets[id] = { price: now, hist: hist.map((x) => Number(x.toPrecision(6))) };
   }
 }
 function fromV3(old: GameState): GameState {
@@ -969,24 +933,72 @@ function fromV4(old: GameState): GameState {
   return s;
 }
 
+/** Kur banda alındı, batan varlıklar geri döndü, sağlık sektörü ve yatırım masası eklendi.
+    Oyuncunun dolar cinsi malı ₺ değerini korur: kur düştüyse adedi, grup şirketinin dolar değeri artar. */
+function fromV5(old: GameState): GameState {
+  const r = { rng: old.rng ^ 0x2b7d };
+  const { fx, cpi, usCpi } = old.macro;
+  const fair = (45 * cpi) / usCpi;
+  const now = clamp(fx, 46, 54);
+  const k = now / fx;
+  const fresh = makeRivals(r);
+  const { turnover: _gone, ...rest } = old as GameState & { turnover?: unknown };
+  const s: GameState = {
+    ...rest, ...tradeDesk(),
+    macro: { ...old.macro, fx: now, par: fair > 46 && fair < 54 ? 45 : (50 * usCpi) / cpi, fxHist: bandHist(old.macro.fxHist, now) },
+    sectorIdx: Object.fromEntries(SECTOR_IDS.map((id) => [id, old.sectorIdx[id] ?? 1])) as GameState['sectorIdx'],
+    rivals: Object.fromEntries(SECTOR_IDS.map((id) => [id, old.rivals[id] ?? fresh[id]])) as GameState['rivals'],
+    group: old.group.map((x) => ({ ...x, worth: x.worth / k, hist: x.hist.map((h) => h / k) })),
+    deals: old.deals.map((x) => ({ ...x, worth: x.worth / k })),
+    companies: { ...old.companies },
+    positions: {},
+  };
+  s.assets = {} as GameState['assets'];
+  for (const id of ASSET_IDS) {
+    const a = old.assets[id];
+    if (!a) continue;
+    const gone = !(a.price > 0);
+    const price = gone ? (ASSETS[id].meme ? ASSETS[id].base * 0.03 : trend(s, id) * 0.5) : a.price;
+    s.assets[id] = { price, hist: gone ? [...a.hist.filter((x) => x > 0).slice(-60), Number(price.toPrecision(6))] : a.hist, ...(a.heat !== undefined && !gone ? { heat: a.heat } : {}) };
+    const p = old.positions[id];
+    const m = ASSETS[id].currency === 'USD' ? 1 / k : 1;
+    if (p && !gone) s.positions[id] = { ...p, qty: p.qty * m, ...(p.lockQty ? { lockQty: p.lockQty * m } : {}) };
+  }
+  addAssets(s, r);
+  const books = makeCompanies({ ...s, rng: r.rng });
+  for (const id of Object.keys(books) as (keyof typeof books)[]) if (!s.companies[id]?.q.length) s.companies[id] = books[id];
+  if (old.yearStart) {
+    s.yearStart = {
+      ...old.yearStart, worthUsd: old.yearStart.worthUsd / k,
+      prices: Object.fromEntries(Object.entries(old.yearStart.prices).map(([id, x]) => [id, x * (ASSETS[id as AssetId]?.currency === 'USD' ? k : 1)])),
+    };
+  }
+  s.worthHist = old.worthHist.map((x) => x / k);
+  s.stats = { ...old.stats, peakUsd: old.stats.peakUsd / k };
+  s.news = [...old.news];
+  if (Math.abs(k - 1) > 0.02) addNews(s, { title: 'Merkez Bankası kuru banda aldı', body: 'Dolar bundan böyle ₺45 ile ₺55 arasında tutulacak. Dolar cinsi yatırımlarının lira değeri korundu.', tone: 'iyi', kind: 'ekonomi' });
+  return s;
+}
+
 /** Eski sürüm kayıtlarını bugünkü yapıya taşır; tanınmayan ya da bozuk kayıtta null döner */
 export function migrate(raw: unknown): GameState | null {
   const old = raw as GameState | null;
   if (!old || typeof old !== 'object' || !Array.isArray(old.firms) || !old.macro) return null;
-  if (![1, 2, 3, 4, SAVE_VERSION].includes(old.version)) return null;
+  if (![1, 2, 3, 4, 5, SAVE_VERSION].includes(old.version)) return null;
   try {
     let s = old;
     if (old.version < 2) s = fromV1(s);
     if (old.version < 3) s = fromV2(s);
     if (old.version < 4) s = fromV3(s);
-    if (old.version < 5) s = { ...fromV4(s), version: SAVE_VERSION };
+    if (old.version < 5) s = fromV4(s);
+    if (old.version < 6) s = { ...fromV5(s), version: SAVE_VERSION };
     if (old.version < 2) {
       s.stats.peakUsd = Math.max(netWorthUsd(s), ...s.worthHist);
       s.yearStart = yearSnapshot(s);
     }
     // Eksik ya da bozuk alan burada ortaya çıkar: kayıt bir gün ilerletilebiliyorsa sağlamdır
     const probe = advanceDay({ ...s, bankrupt: false, pending: null, yearReport: null });
-    const lists = [s.terms, s.credits, s.sites, s.group, s.deals, s.news, s.stories, s.ledger, s.goals, s.worthHist, s.rich.tr, s.rich.world];
+    const lists = [s.terms, s.credits, s.sites, s.group, s.deals, s.news, s.stories, s.ledger, s.goals, s.worthHist, s.rich.tr, s.rich.world, s.limits, s.plans, s.fills, s.futures, s.watch, s.ops, s.desk.tips];
     return Number.isFinite(netWorth(probe)) && lists.every(Array.isArray) ? s : null;
   } catch {
     return null;

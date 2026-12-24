@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -12,7 +12,7 @@ import { useGameState } from '@/store';
 import { Art } from '@/ui/art';
 import { LineChart } from '@/ui/Chart';
 import { change, quoteHist, quoteNow, quoteSign } from '@/ui/change';
-import { Card, Row, Section, T } from '@/ui/kit';
+import { Card, Row, Section, Sym, T } from '@/ui/kit';
 import { Breaking, Chips } from '@/ui/News';
 import { C, LIFT, tone } from '@/ui/theme';
 import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
@@ -31,7 +31,7 @@ export default function Market() {
   const today = held.reduce((n, id) => n + positionValue(s, id) * (1 - 1 / (1 + change(quoteHist(s, id), 1))), 0);
   const parts = TABS.map(({ id: g }) => [g, held.filter((id) => ASSETS[id].group === g).reduce((n, id) => n + positionValue(s, id), 0)] as const).filter(([, v]) => v > 0);
   const last = s.news.find((n) => n.moves?.length);
-  const week = STOCK_IDS.filter((id) => s.assets[id].delistedUntil === null).map((id) => ({ id, ch: change(quoteHist(s, id), 7) })).sort((a, b) => b.ch - a.ch);
+  const week = STOCK_IDS.map((id) => ({ id, ch: change(quoteHist(s, id), 7) })).sort((a, b) => b.ch - a.ch);
   const movers = [...week.slice(0, 3), ...week.slice(-3).reverse()];
   return (
     <GuideScreen>
@@ -56,6 +56,12 @@ export default function Market() {
           )}
         </Card>
       </Section>
+      {s.tutorial === null ? <Tools /> : null}
+      {s.watch.length ? (
+        <Section title="İzlediklerin">
+          <Card style={{ padding: 0, gap: 0 }}>{s.watch.map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}</Card>
+        </Section>
+      ) : null}
       <Section title="Haftanın hareketlileri">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -14 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14, paddingBottom: 8 }}>
           {movers.map(({ id, ch }) => (
@@ -76,7 +82,7 @@ export default function Market() {
           </Card>
         )) : (
           <>
-          {tab === 'Kripto' ? <T>Küçük coinler bir günde on katına çıkabilir, bir gecede sıfırlanabilir. Çoğu zaman kaybettirir; ancak kaybetmeyi göze aldığın kadar koy.</T> : null}
+          {tab === 'Kripto' ? <T>Küçük coinler bir günde on katına çıkabilir, bir gecede %95 düşebilir. Hiçbiri yok olmaz: dibe çakılan coin günün birinde ansızın dirilebilir. Büyük parayla alıp satan fiyatı kendisi oynatır.</T> : null}
           <Card style={{ padding: 0, gap: 0 }}>{ASSET_IDS.filter((id) => ASSETS[id].group === tab).map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}</Card>
           </>
         )}
@@ -86,10 +92,35 @@ export default function Market() {
   );
 }
 
+/** Yatırım araçlarına kısa yollar */
+function Tools() {
+  const s = useGameState();
+  const tips = s.desk.tips.filter((t) => t.result === undefined).length;
+  const orders = s.limits.length + s.plans.length + ASSET_IDS.filter((id) => { const p = s.positions[id]; return p && (p.stop || p.take || p.trail); }).length;
+  const items: { to: Href; icon: string; title: string; sub: string }[] = [
+    { to: '/masa', icon: 'account-tie', title: 'Yatırım masası', sub: s.desk.level ? `${tips} açık tavsiye` : 'Analist tut, tavsiye al' },
+    { to: '/emirler', icon: 'clipboard-clock-outline', title: 'Emirler', sub: orders ? `${orders} emir bekliyor` : 'Otomatik al ve sat' },
+    { to: '/vadeli', icon: 'swap-vertical-bold', title: 'Vadeli işlem', sub: s.futures.length ? `${s.futures.length} açık pozisyon` : 'Düşüşten de kazan' },
+    { to: '/coin', icon: 'rocket-launch-outline', title: s.coin?.name ?? 'Kendi coinin', sub: s.coin ? `Güven ${Math.round(s.coin.trust)}, ilgi ${Math.round(s.coin.hype)}` : 'Kripto paranı çıkar' },
+  ];
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {items.map((x) => (
+        <Pressable key={x.title} accessibilityRole="button" onPress={() => router.push(x.to)} style={({ pressed }) => [st.tool, pressed && { backgroundColor: C.soft }]}>
+          <Sym name={x.icon} size={26} color={C.petrol} />
+          <View style={{ flex: 1 }}>
+            <T v="label" numberOfLines={1}>{x.title}</T>
+            <T v="small" numberOfLines={2} style={{ lineHeight: 16 }}>{x.sub}</T>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 function AssetRow({ id, first }: { id: AssetId; first: boolean }) {
   const s = useGameState();
   const a = ASSETS[id];
-  const dead = s.assets[id].delistedUntil !== null;
   const hist = quoteHist(s, id).slice(-31);
   const ch = change(hist, 30);
   const own = positionValue(s, id);
@@ -101,10 +132,10 @@ function AssetRow({ id, first }: { id: AssetId; first: boolean }) {
           <T v="label" numberOfLines={3} style={{ lineHeight: 18 }}>{a.name}</T>
           <T v="small" numberOfLines={1}>{own > 0 ? `Elinde ${tl(own)}` : a.quoteUnit}</T>
         </View>
-        <View style={{ width: 56 }}>{dead ? null : <LineChart data={hist} height={30} color={tone(ch)} label={`${a.name} son 30 gün`} />}</View>
+        <View style={{ width: 56 }}><LineChart data={hist} height={30} color={tone(ch)} label={`${a.name} son 30 gün`} /></View>
         <View style={{ width: 88, alignItems: 'flex-end' }}>
-          <T v="num">{dead ? '—' : `${quoteSign(id)}${price(quoteNow(s, id))}`}</T>
-          <T v="small" c={dead ? C.down : tone(ch)}>{dead ? 'Battı' : signedPct(ch)}</T>
+          <T v="num">{quoteSign(id)}{price(quoteNow(s, id))}</T>
+          <T v="small" c={tone(ch)}>{signedPct(ch)}</T>
         </View>
       </Pressable>
     </TutorialTarget>
@@ -114,5 +145,6 @@ function AssetRow({ id, first }: { id: AssetId; first: boolean }) {
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 7, minHeight: 62 },
   line: { borderTopWidth: 1, borderTopColor: C.line },
+  tool: { flexBasis: '47%', flexGrow: 1, minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, backgroundColor: C.card, boxShadow: LIFT },
   mover: { width: 122, padding: 10, gap: 2, borderRadius: 12, backgroundColor: C.card, alignItems: 'center', borderBottomWidth: 4, boxShadow: LIFT },
 });

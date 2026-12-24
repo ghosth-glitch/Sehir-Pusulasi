@@ -39,7 +39,7 @@ export default function News() {
   const fx = change(s.macro.fxHist, 30);
   const lead = useMemo(() => leadOf(s.news, s.day), [s.news, s.day]);
   const list = s.news.filter((n) => (filter === 'hepsi' ? n !== lead : filter === 'portfoy' ? n.moves?.some((m) => s.positions[m.id]) : MATCH[filter].includes(n.kind)));
-  const reports = STOCK_IDS.filter((id) => s.assets[id].delistedUntil === null).map((id) => ({ id, d: daysToReport(s.day, id) })).sort((a, b) => a.d - b.d).slice(0, 3);
+  const reports = STOCK_IDS.map((id) => ({ id, d: daysToReport(s.day, id) })).sort((a, b) => a.d - b.d).slice(0, 3);
   const facts: [string, string][] = [
     ['Ekonomi', REGIMES[s.macro.regime].label],
     ['Enflasyon', pct(s.macro.inflation)],

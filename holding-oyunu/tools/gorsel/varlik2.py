@@ -119,7 +119,28 @@ def site_oyun(): _ekran('#8E5BD0'); box((.75, .16, .34), (0, -.18, .86), mat('#2
 def site_video(): _ekran('#E4572E'); cyl(.32, .08, (0, -.06, 1.05), mat(W, .4), rot=(pi / 2, 0, 0)); prism(((-.1, -.16), (.18, 0), (-.1, .16)), .06, (0, -.17, 1.05), mat('#E4572E', .4), .01)
 def site_sosyal():
     _ekran('#3568DC'); [ball(.12, (x, -.2, z + .16), mat(W, .4)) or ball(.21, (x, -.2, z - .1), mat(W, .4), (1, .6, .6)) for x, z in ((0, 1.0), (-.4, .88), (.4, .88))]
-Y2 = [f for f in 'dogalgaz kahve pamuk eur eth tahvil dunya ruzgar denizci sigorta cip oyun telekom medya cimento celik maden oto savunma ilac market besin dokuma otel sol pati simit roket dedem uzayli arac_panelvan arac_kamyonet arac_kamyon arac_agir arac_tir arac_mega arac_pervane arac_orta arac_jumbo arac_yeni site_forum site_haber site_pazar site_oyun site_video site_sosyal'.split()]
+Y2 = [f for f in 'dogalgaz kahve pamuk eur eth tahvil dunya ruzgar denizci sigorta cip oyun telekom medya cimento celik maden oto savunma ilac market besin dokuma otel sol pati simit roket dedem uzayli arac_panelvan arac_kamyonet arac_kamyon arac_agir arac_tir arac_mega arac_pervane arac_orta arac_jumbo arac_yeni site_forum site_haber site_pazar site_oyun site_video site_sosyal gbp lityum hastane kurye icecek uzay baklava kedi benim'.split()]
+# Üçüncü kuşak
+def gbp(): para_yuzu('£', '#FFF1C2')
+def lityum():
+    box((.8, .8, 1.15), (0, 0, .1), mat('#3E8F6B', .3), .1); box((.82, .82, .3), (0, 0, .42), mat(W, .4), .02); cyl(.2, .14, (0, 0, 1.25), mat('#C8D0D3', .25, .8)); box((.84, .84, .1), (0, 0, .06), mat(N, .5), .03); prism(((.02, .5), (-.2, .08), (-.02, .08), (-.06, -.28), (.2, .16), (.02, .16)), .05, (0, -.43, .78), mat(Y, .3, emit=.6), .01)
+    [ball(r, p_, mat('#E3E9EE', .25, .5), (1.2, .9, .8), sub=1) for r, p_ in ((.2, (-.72, -.35, .12)), (.15, (.68, -.45, .1)), (.12, (-.45, -.66, .08)))]
+def hastane():
+    box((1.35, .8, 1.05), (0, .1, 0), mat(W, .5), .05); box((1.42, .87, .12), (0, .1, 1.05), mat('#17A398', .4), .04); [box((.2, .03, .2), (x, -.31, z), mat('#7CC4DA', .1), .01) for x in (-.45, .45) for z in (.3, .68)]; box((.34, .04, .42), (0, -.31, .02), mat('#0D5C56', .4), .02)
+    cyl(.34, .12, (0, 0, 1.52), mat('#17A398', .3), rot=(pi / 2, 0, 0), seg=40); box((.42, .05, .14), (0, -.14, 1.45), mat(W, .4, emit=.3), .01); box((.14, .052, .42), (0, -.14, 1.31), mat(W, .4, emit=.3), .01)
+def kurye():
+    box((1.0, .8, .72), (.05, 0, .28), mat('#C99C67', .8), .04); box((.2, .81, .73), (.05, 0, .28), mat(R, .5), .01); box((.3, .02, .22), (.36, -.41, .4), mat(W, .6), .004); [box((.5 - .1 * i, .07, .07), (-.85 + .05 * i, -.2, .4 + i * .2), mat('#4FC3F7', .3, emit=.6), .02) for i in range(3)]; [cyl(.15, .1, (x, -.36, .15), mat(N, .6), rot=(pi / 2, 0, 0)) for x in (-.28, .38)]
+def icecek():
+    cyl(.4, 1.1, (-.2, 0, .1), mat('#2F9ED8', .2, .3), seg=36, bevel=.06); cyl(.36, .05, (-.2, 0, 1.2), mat('#D7DDE0', .25, .8), seg=36); cyl(.41, .34, (-.2, 0, .45), mat(W, .4), seg=36, bevel=0); damla(.13, .3, (-.2, -.4, .56), mat('#2F9ED8', .2)); cyl(.26, .72, (.52, -.25, .05), mat('#DDF3FA', .05, alpha=.55), r2=.32); cyl(.25, .5, (.52, -.25, .08), mat('#F2A93B', .15), r2=.29); [box((.13, .13, .13), (.46 + i * .1, -.28, .5 + i * .06), mat(W, .05), .02, (.3, .4, i)) for i in range(2)]; cyl(.025, .7, (.6, -.2, .4), mat(R, .4), rot=(0, .25, 0))
+def uzay():
+    e = empty((0, 0, .85), (.25, .3, .3)); box((.5, .5, .62), (0, 0, -.3), mat('#E3B341', .3, .6), .05, parent=e); [box((.75, .04, .42), (s * .72, 0, -.2), mat('#2B4C9A', .2, .3), .01, parent=e) for s in (-1, 1)]; [box((.02, .045, .42), (s * (.45 + i * .18), 0, -.2), mat(W, .4), 0, parent=e) for s in (-1, 1) for i in range(4)]; cyl(.05, .16, (0, 0, .32), mat('#C8D0D3', .3, .7), parent=e); cyl(.05, .14, (0, 0, .46), mat(W, .3), r2=.36, parent=e)
+    ball(.62, (.2, .3, -.15), mat('#3E8FD6', .4), sub=3); [ball(.03, p_, mat('#FFF3C9', emit=2), sub=1) for p_ in ((-.8, .2, 1.5), (.85, .1, 1.55), (-.95, 0, .5))]
+def baklava():
+    _para('#3E8F4E', '#FFE9A8'); [prism(((0, -.2), (.24, 0), (0, .2), (-.24, 0)), .1, (x, -.18, z), mat('#C97A2C', .4), .02) or prism(((0, -.09), (.11, 0), (0, .09), (-.11, 0)), .05, (x, -.25, z), mat('#7CB342', .6), .01) for x, z in ((0, 1.08), (-.25, .84), (.25, .84), (0, .6))]
+def kedi():
+    _para('#F28FB0', '#FFF0F4'); ball(.3, (0, -.17, .8), mat('#5A5F6E', .6), (1.1, .4, .9)); [prism(((-.12, 0), (.12, 0), (s * .05, .26)), .08, (s * .2, -.18, .98), mat('#5A5F6E', .6), .01) for s in (-1, 1)]; [ball(.055, (s * .12, -.29, .84), mat('#FFE45C', .2, emit=.4), (.8, .4, 1.1), sub=2) for s in (-1, 1)]; ball(.03, (0, -.3, .73), mat('#F28FB0', .4), (1.2, .5, .8), sub=2); [box((.26, .012, .012), (s * .3, -.28, .74 + d), mat(W, .5), 0, (0, s * d * 3, 0)) for s in (-1, 1) for d in (-.03, .03)]
+def benim():
+    _para('#17A398', '#FFF6DC'); star((0, -.2, .86), .42)
 if __name__ == '__main__':
     for n in (Y2 if sys.argv[2] == 'hepsi' else sys.argv[2:]):
         reset(); ANIM.clear(); globals()[n](); stage_world(2.75, (0, 0, .68), (200, 200), -30, 24, 32, True, 3.4, 1.0); render_loop(f'{sys.argv[1]}/varlik-{n}', 1); print(n, flush=True)

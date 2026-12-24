@@ -1,4 +1,4 @@
-"""36 üretim odası → assets/ic/<sektör>-u<0..2>.webp (+ -on.webp) + src/ui/sim/rooms-uretim.json
+"""Üretim odaları → assets/ic/<sektör>-u<0..2>.webp (+ -on.webp) + src/ui/sim/rooms-uretim.json
 Kullanım: python uretim.py [oda-adı ...]   HIZLI=1 → düşük örnek"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -347,7 +347,38 @@ def yaz2():
     for i, Y in enumerate((2.9, 5.7, 8.5)): hat([(.7, Y), (10.6, Y)], [.24, .74], [(.24, 1.4, .55, ('TASARIM', 'KOD', 'YAPAY ZEKÂ')[i], 'cam'), (.5, 1.2, .55, 'İNCELEME', 'cam'), (.74, 1.2, .55, ('YAYIN', 'TEST', 'TEST')[i], 'cam')], (.09, .38, .62, .9) if i != 1 else (.09, .38, .9), k=(5, 4), z=.5, tip='masa')
     kanban(0, 3.9, 1.1, 2.4, 1.4); [masa(1.2 + 1.9 * i, 11.3) for i in range(4)]; isciler(*[(1.2 + 1.9 * i, 10.6, 2, 5 - i % 2) for i in range(4)]); ekran(0, 8.8, 1.3, 2.0, 1.2, 'CANLI KULLANICI', ['#7BE0A8', '#A79BFF']); sunucu(10.9, 11.7, 0, 4); sunucu(12.15, 9.4, 'x', 4); kanban('x', 5.6, 1.1, 2.8, 1.4, ('FİKİR', 'GELİŞTİR', 'YAYINLA')); masa(12.0, 3.6, 'x'); masa(12.0, 1.7, 'x'); isciler((11.3, 3.6, 3, 5)); koltuk(1.5, 1.0); koltuk(3.7, 1.0, c='#2F8FA3'); koltuk(5.9, 1.0, c='#D9577A'); saksi(7.4, .9, 1.4); saksi(9.6, .9, 1.4); saksi(12.0, 7.4, 1.4); o.load = (10.3, 2.9); isle_oda()
 
-KISA = dict(otomotiv='oto', lojistik='loj', gida='gida', turizm='tur', restoran='rest', tekstil='teks', mobilya='mob', elektronik='elk', kozmetik='koz', tarim='tar', yapi='yap', yazilim='yaz')
+# ============================================================ SAĞLIK: servis odaları ve laboratuvar
+def hastayatagi(q, x, y, c, i=0):
+    kb((.78, 1.5, .1), (x, y, .3), '#C3CCD0', .02, parent=q); kb((.74, 1.46, .13), (x, y, .39), '#FFFFFF', .05, parent=q); kb((.8, .06, .72), (x, y + .77, .12), o.c, .03, parent=q); kb((.8, .06, .46), (x, y - .77, .12), o.c, .03, parent=q); kb((.5, .3, .1), (x, y + .5, .51), '#FFFFFF', .04, parent=q)
+    kb((.77, .95, .15), (x, y - .22, .48), c, .06, parent=q); kt(.15, (x, y + .47, .68), ['#F1C39A', '#D79A6B', '#8A5A3C'][i % 3], parent=q); kt(.156, (x, y + .53, .7), ['#3A2417', '#171717', '#D8D8D4'][i % 3], (1, .85, .8), q); [kc(.05, .1, (x + a, y + b, 0), '#22282B', seg=10, parent=q) for a in (-.32, .32) for b in (-.62, .62)]; [kc(.025, .24, (x + a, y + b, .08), '#7E8B90', seg=8, parent=q) for a in (-.32, .32) for b in (-.62, .62)]
+def hastaodasi(x, y, yon, w, c, no, d=2.1):
+    """Arka duvara yaslı hasta odası; (x,y) duvardaki orta nokta"""
+    q = yer(x, y, yon); kb((w, d, .012), (0, -d / 2, 0), _karis(c, '#FFFFFF', .72), 0, parent=q); kb((w, .025, 1.75), (0, -.02, 0), _karis(c, '#FFFFFF', .82), 0, parent=q); X = -w * .1; hastayatagi(q, X, -.95, c, no)
+    kc(.014, 1.4, (X + .62, -.35, 0), '#C3CCD0', seg=8, parent=q); kb((.13, .05, .2), (X + .62, -.35, 1.2), mat('#BFE9F5', .1, emit=.3), .02, parent=q); kb((.42, .05, .3), (X - .62, -.09, 1.05), '#20292C', .012, parent=q); kb((.37, .01, .24), (X - .62, -.12, 1.08), mat('#0F3B34', .3, emit=.6), 0, parent=q); [kb((.05, .008, .022), (X - .76 + i * .05, -.128, 1.19 + [0, 0, .06, -.05, .02, 0][i]), mat('#5CF2B0', .3, emit=4), 0, parent=q) for i in range(6)]
+    kb((.3, .3, .4), (X - .66, -.4, 0), '#FFFFFF', .02, parent=q); kc(.05, .1, (X - .66, -.4, .4), '#F4A6C6', seg=12, parent=q); [kt(.045, (X - .66 + a, -.4 + b, .54), k, parent=q) for a, b, k in ((0, 0, '#E0568F'), (.05, .03, '#F2B632'), (-.05, .02, '#FFFFFF'))]
+    for a in (-1, 1): kb((.08, d, .8), (a * w / 2, -d / 2, 0), '#F5FAF8', .012, parent=q); kb((.11, d + .03, .05), (a * w / 2, -d / 2, .8), o.c, .01, parent=q)
+    kb((.08, .08, 1.1), (w / 2, -d, 0), o.c, .01, parent=q); kb((.3, .05, .2), (w / 2, -d - .03, .85), '#0D4F4A', .01, parent=q); text(str(no), .15, (w / 2, -d - .065, .95), mat('#FFFFFF', .5, emit=.6), ext=.003, parent=q); return q
+SO = ['#8FD3E0', '#F4C9A0', '#A9DCC3', '#C9B8EC', '#F7DC8C']
+def mr(x, y, yon=0, s=1.):
+    q = yer(x, y, yon); torus(.62, .27, (0, 0, .86), mat('#FFFFFF', .3), (pi / 2, 0, 0), q); torus(.42, .035, (0, -.24, .86), mat('#5AD1FF', .3, emit=2.5), (pi / 2, 0, 0), q); kb((1.3, .62, .34), (0, 0, 0), '#E4EAEC', .06, parent=q); kb((.5, 1.9, .12), (0, -.75, .56), '#C3CCD0', .04, parent=q); kb((.46, 1.1, .16), (0, -.7, .68), SO[0], .07, parent=q); kt(.14, (0, -.03, .82), '#D79A6B', parent=q); kb((.3, .9, .56), (0, -1.05, 0), '#E4EAEC', .04, parent=q)
+def ameliyat(x, y):
+    q = yer(x, y); kc(1.05, .01, (0, 0, 0), _karis(o.c, '#FFFFFF', .7), seg=40, parent=q); kb((.6, 1.5, .1), (0, 0, .5), '#C3CCD0', .03, parent=q); kc(.09, .5, (0, 0, 0), '#7E8B90', parent=q); kb((.58, 1.4, .16), (0, -.05, .6), '#2F8F8B', .06, parent=q); kt(.14, (0, .56, .78), '#F1C39A', parent=q)
+    kc(.03, .9, (.9, .5, 1.1), '#C3CCD0', seg=10, parent=q); kb((.9, .05, .05), (.45, .28, 1.95), '#C3CCD0', .01, (0, 0, .5), q); kc(.34, .1, (0, 0, 1.75), '#F4F6F6', seg=30, parent=q); [kc(.07, .02, (.17 * math.cos(i * 1.257), .17 * math.sin(i * 1.257), 1.74), mat('#FFF7D8', .3, emit=4), seg=14, parent=q) for i in range(5)]; kc(.03, 1.12, (.9, .5, 0), '#C3CCD0', seg=10, parent=q)
+def sag0():
+    oda('saglik-u0', karo('#EEF6F3', '#DCEBE7', '#B9D2CB', .6), '#F4FAF8', 'MÜŞAHEDE ODALARI', 7.2, 7.0, kolon='#0D7A70', kol=2.45, pencere=False)
+    for i in range(2): hastaodasi(1.25 + 2.3 * i, 6.95, 0, 2.2, SO[i], 1 + i); hastaodasi(7.15, 1.45 + 2.3 * i, 'x', 2.2, SO[2 + i], 4 - i)
+    hat([(.6, 2.5), (4.4, 2.5)], [.3, .74], [(.3, .85, .6, 'TAHLİL', 'cam'), (.74, .8, .6, 'SONUÇ')], (.08, .52, .95), (), k=(4,), z=.4, en=.6); isciler((1.2, 4.5, 2, 4), (3.5, 4.5, 2, 4), (4.75, 1.45, 3, 4), (4.75, 3.7, 3, 4)); q = tezgah(1.3, .95, w=1.5, d=.55, ust='#F4FAF8'); [kc(.05, .14 + .05 * (i % 2), (-.55 + i * .16, 0, .62), mat(['#E5484D', '#17A398', '#F2B632', '#8E6BBF'][i % 4], .15), seg=12, parent=q) for i in range(7)]; saksi(3.1, .6); saksi(.4, 3.7, .9); saksi(5.55, 5.7, 1.2); o.load = (4.1, 2.5); isle_oda()
+def sag1():
+    oda('saglik-u1', karo('#EEF6F3', '#DCEBE7', '#B9D2CB', .7), '#F4FAF8', 'YATAKLI SERVİS', 9.9, 9.7, kolon='#0D7A70', kol=2.4, pencere=False)
+    for i in range(3): hastaodasi(1.25 + 2.35 * i, 9.65, 0, 2.25, SO[i], 101 + i); hastaodasi(9.85, 1.3 + 2.35 * i, 'x', 2.25, SO[(i + 2) % 5], 106 - i)
+    hat([(.7, 4.9), (6.4, 4.9)], [.24, .54, .82], [(.24, .95, .62, 'KAN', 'cam'), (.54, .95, .62, 'TAHLİL', 'cam'), (.82, .8, .62, 'SONUÇ')], (.07, .4, .68, .96), (), k=(4,), z=.42, en=.62); mr(1.5, 3.2); mr(3.9, 3.2) if 0 else None; ameliyat(4.6, 2.1); isciler((1.2, 7.1, 2, 4), (3.6, 7.1, 2, 4), (5.95, 7.1, 2, 4), (7.35, 1.3, 3, 4), (7.35, 3.6, 3, 4), (5.35, 2.1, 1, 4), (3.85, 2.1, 3, 4), (2.6, 1.7, 1, 4)); saksi(.45, 6.5, 1.1); saksi(6.4, .6, 1.2); saksi(2.9, .6, 1.); o.load = (6.1, 4.9); isle_oda()
+def sag2():
+    oda('saglik-u2', karo('#EEF6F3', '#DEECE8', '#B9D2CB', .9), '#F4FAF8', 'HASTANE KATI', 13.2, 13.0, 3.4, kolon='#0D7A70', kol=2.6, pencere=False)
+    for i in range(4): hastaodasi(1.4 + 2.55 * i, 12.95, 0, 2.45, SO[i], 401 + i); hastaodasi(13.15, 1.4 + 2.55 * i, 'x', 2.45, SO[(i + 2) % 5], 408 - i)
+    for Y, e in ((8.3, ('KAN', 'TAHLİL', 'SONUÇ')), (6.1, ('RÖNTGEN', 'İNCELEME', 'RAPOR'))): hat([(.7, Y), (9.4, Y)], [.2, .52, .82], [(.2, 1.25, .66, e[0], 'cam'), (.52, 1.25, .66, e[1], 'cam'), (.82, 1.05, .66, e[2])], (.06, .37, .67, .96), (), k=(4,), z=.42, en=.66)
+    mr(1.6, 4.1); mr(4.1, 4.1); ameliyat(7.4, 2.6); isciler(*[(1.4 + 2.55 * i, 10.35, 2, 4) for i in range(4)], *[(10.5, 1.4 + 2.55 * i, 3, 4) for i in range(3)], (8.2, 2.6, 1, 4), (6.6, 2.6, 3, 4), (7.4, 3.75, 0, 4), (2.8, 2.2, 1, 4)); q = tezgah(2.2, .9, w=2.6, d=.6, ust='#F4FAF8'); [kc(.05, .14 + .05 * (i % 2), (-1.1 + i * .18, 0, .62), mat(['#E5484D', '#17A398', '#F2B632', '#8E6BBF'][i % 4], .15), seg=12, parent=q) for i in range(12)]; saksi(.5, 5.1, 1.3); saksi(4.8, .8, 1.3); saksi(9.7, .7, 1.4); saksi(.5, 9.6, 1.2); o.load = (9.1, 8.3); isle_oda()
+
+KISA = dict(saglik='sag', otomotiv='oto', lojistik='loj', gida='gida', turizm='tur', restoran='rest', tekstil='teks', mobilya='mob', elektronik='elk', kozmetik='koz', tarim='tar', yapi='yap', yazilim='yaz')
 ODA = {f'{s}-u{t}': globals()[f'{k}{t}'] for s, k in KISA.items() for t in range(3)}
 
 if __name__ == '__main__':

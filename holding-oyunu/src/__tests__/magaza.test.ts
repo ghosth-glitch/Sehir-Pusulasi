@@ -20,8 +20,8 @@ const run = (s: GameState, days: number) => {
 };
 const edit = (s: GameState, patch: Partial<Firm>): GameState => ({ ...s, firms: [{ ...s.firms[0], ...patch }, ...s.firms.slice(1)] });
 
-test('on iki sektörün verisi eksiksiz ve mevsimleri ortalama 1 civarında', () => {
-  expect(SECTOR_IDS).toHaveLength(12);
+test('on üç sektörün verisi eksiksiz ve mevsimleri ortalama 1 civarında', () => {
+  expect(SECTOR_IDS).toHaveLength(13);
   for (const id of SECTOR_IDS) {
     const S = SECTORS[id];
     expect(S.id).toBe(id);
@@ -244,7 +244,7 @@ function oldSave(version: 1 | 2): { raw: GameState; now: GameState } {
   raw.version = version;
   for (const k of ['today', 'dayHist']) delete loose[k];
   for (const f of raw.firms as unknown as Record<string, unknown>[]) for (const k of ['store', 'branches', 'days', 'campaign', 'cooldowns']) delete f[k];
-  for (const id of ['lojistik', 'turizm', 'restoran', 'yazilim'] as const) {
+  for (const id of ['lojistik', 'turizm', 'restoran', 'yazilim', 'saglik'] as const) {
     delete (raw.sectorIdx as Partial<GameState['sectorIdx']>)[id];
     delete (raw.rivals as Partial<GameState['rivals']>)[id];
   }

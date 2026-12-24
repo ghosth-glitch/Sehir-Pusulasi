@@ -3,7 +3,7 @@ import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNod
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type GestureResponderEvent, type StyleProp, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { num, tl } from '@/game/format';
+import { num, parseAmount, tidyAmount, tl } from '@/game/format';
 import { buzz, play } from '@/sound';
 
 import { Pop } from './fx/motion';
@@ -154,35 +154,58 @@ export function Stepper({ label, hint, value, canDown, canUp, onStep }: StepperP
   );
 }
 
-/** Tutar girişi: elle yaz ya da üst sınırın yüzdesini seç */
-export function AmountPicker({ max, actions }: { max: number; actions: { label: string; kind?: BtnProps['kind']; onPress: (amount: number) => boolean }[] }) {
-  const [amount, setAmount] = useState(0);
-  const top = Math.max(0, Math.floor(max));
+const SCALES = ['bin', 'milyon', 'milyar'];
+/** Elle sayı yazma kutusu: "1,5 milyon" da yazılabilir */
+export function AmountField({ value, onChange, sign = '₺', label = 'Tutar', placeholder = 'Tutarı yaz', scales = true }: { value: string; onChange: (t: string) => void; sign?: string; label?: string; placeholder?: string; scales?: boolean }) {
+  const amount = parseAmount(value);
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 6 }}>
       <Row style={st.input}>
-        <T v="num" c={C.muted}>₺</T>
+        <T v="num" c={C.muted}>{sign}</T>
         <TextInput
-          accessibilityLabel="Tutar"
-          value={amount ? num(amount) : ''}
-          onChangeText={(t) => setAmount(Number(t.replace(/\D/g, '').slice(0, 18)))}
-          keyboardType="number-pad"
-          placeholder="0"
+          accessibilityLabel={label}
+          value={value}
+          onChangeText={(t) => onChange(tidyAmount(t))}
+          keyboardType="decimal-pad"
+          placeholder={placeholder}
           placeholderTextColor={C.muted}
           style={st.inputText}
         />
-        {amount >= 1e6 ? <T v="small">{tl(amount)}</T> : null}
+        {value ? <T v="small" c={amount === null ? C.down : C.muted}>{amount === null ? 'Anlaşılmadı' : amount >= 1e6 ? withSign(sign, tl(amount).slice(1)) : ''}</T> : null}
       </Row>
+      {scales && value && amount !== null && amount < 1000 ? (
+        <Row style={{ gap: 6 }}>
+          {SCALES.map((w) => (
+            <Pressable key={w} accessibilityRole="button" accessibilityLabel={`${value} ${w}`} onPress={() => { tap(); onChange(`${value.replace(/,$/, '')} ${w}`); }} style={({ pressed }) => [st.chip, { minHeight: 44 }, pressed && { backgroundColor: C.line }]}>
+              <T v="label" c={C.petrol}>{w}</T>
+            </Pressable>
+          ))}
+        </Row>
+      ) : null}
+    </View>
+  );
+}
+const withSign = (sign: string, x: string) => `${sign}${x}`;
+
+/** Tutar girişi: elle yaz ya da üst sınırın yüzdesini seç. `note` yazılan tutara göre açıklama verir */
+export function AmountPicker({ max, actions, sign = '₺', note }: { max: number; sign?: string; note?: (amount: number) => ReactNode; actions: { label: string; kind?: BtnProps['kind']; disabled?: boolean; onPress: (amount: number) => boolean }[] }) {
+  const [text, setText] = useState('');
+  const top = Math.max(0, Math.floor(max));
+  const amount = Math.floor(parseAmount(text) ?? 0);
+  return (
+    <View style={{ gap: 10 }}>
+      <AmountField value={text} onChange={setText} sign={sign} />
       <Row style={{ gap: 6 }}>
         {[0.1, 0.25, 0.5, 1].map((p) => (
-          <Pressable key={p} accessibilityRole="button" onPress={() => { tap(); setAmount(Math.floor(top * p)); }} style={({ pressed }) => [st.chip, pressed && { backgroundColor: C.line }]}>
+          <Pressable key={p} accessibilityRole="button" onPress={() => { tap(); setText(top * p >= 1 ? num(Math.floor(top * p)) : ''); }} style={({ pressed }) => [st.chip, pressed && { backgroundColor: C.line }]}>
             <T v="label" c={C.petrol}>{p === 1 ? 'Tümü' : `%${p * 100}`}</T>
           </Pressable>
         ))}
       </Row>
+      {note && amount >= 1 ? note(amount) : null}
       <Row style={{ gap: 8 }}>
         {actions.map((a) => (
-          <Btn key={a.label} label={a.label} kind={a.kind} disabled={amount < 1} style={{ flex: 1 }} onPress={() => { if (a.onPress(amount)) setAmount(0); }} />
+          <Btn key={a.label} label={a.label} kind={a.kind} disabled={a.disabled || amount < 1} style={{ flex: 1 }} onPress={() => { if (a.onPress(amount)) setText(''); }} />
         ))}
       </Row>
     </View>
@@ -215,7 +238,7 @@ const st = StyleSheet.create({
   mark: { position: 'absolute', top: -3, width: 2, height: 14, backgroundColor: C.ink },
   step: { width: 44, height: 44, borderRadius: 8, backgroundColor: C.soft, borderWidth: 1, borderBottomWidth: 3, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
   input: { borderWidth: 1.5, borderColor: C.line, borderRadius: 8, paddingHorizontal: 12, gap: 6, backgroundColor: C.soft },
-  inputText: { flex: 1, minWidth: 0, height: 48, fontFamily: F.head, fontSize: 20, color: C.ink },
+  inputText: { flex: 1, minWidth: 0, height: 48, fontFamily: F.head, fontSize: 20, color: C.ink, outlineWidth: 0 },
   chip: { flex: 1, minHeight: 44, borderRadius: 8, backgroundColor: C.soft, borderWidth: 1, borderColor: C.line, alignItems: 'center', justifyContent: 'center' },
 });
 

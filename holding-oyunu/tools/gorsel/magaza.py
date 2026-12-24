@@ -748,6 +748,56 @@ def yazilim_m3():
     hali(3.1, 6.8, 5.4, 3.6, '#BFD8CF', '#E4EFE9'); [isyeri(x, y, gorevli=g) for x, y, g in ((1.3, 7.2, False), (3.1, 7.2, True), (4.9, 7.2, False), (1.3, 5.2, True), (3.1, 5.2, False), (4.9, 5.2, True))]; toplanti(8.2, 6.9, 2.4, 3); [K.kasa(11.5, y, 'x', 1.4, yazi=t) for y, t in ((4.9, 'GÖRÜŞME'), (3.1, 'DESTEK'))]
     kb((3.0, 2.0, .12), (7.6, 3.9, 0), '#3E8E7E', .02) if 0 else None; pingpong(7.8, 4.3); hali(1.9, 2.0, 2.8, 2.2, '#FFC42E', '#FFF3D0'); [puf(x, y, c) for x, y, c in ((1.1, 2.3, '#D0402F'), (2.4, 2.4, '#3568DC'), (1.8, 1.4, '#3E8E7E'))]; oturma(7.6, 1.6, '#3E8E7E', '#FFC42E', hal='#17302D'); robotcuk(9.8, 5.4); K.kanepe(12.35, 1.2, -pi / 2, 1.5, '#FFC42E', yast='#3E8E7E'); K.ekran('x', 6.4, 2.4, 1.6, 1.1, '#17303B', 'SPRİNT', .24); K.avize(10.6, 9.4, 3.8, .9); [saksi(x, y, 1.4, t) for x, y, t in ((12.35, 2.4, 2), (.45, 3.8, 1), (.45, .5, 1), (10.4, .6, 0))]; bak(3.0, 3.6, 2); bak(9.8, 4.6, 2); [bak(x, y, d) for x, y, d in ((6.3, 6.9, 1), (6.3, 5.0, 1), (4.7, 3.8, 2), (1.4, 3.8, 2), (11.6, 2.0, 3), (5.4, 8.7, 2), (9.6, 3.2, 1))]
 
+# ================= SAĞLIK: muayenehane, hasta kabul =================
+SGM = '#17A398'
+def artiisim(yer, a, z, s=.5):
+    def ciz(e, w, h): kb((w * .8, .02, h * .28), (0, -.05, h * .36), '#FFFFFF', .004, parent=e); kb((w * .28, .022, h * .8), (0, -.05, h * .1), '#FFFFFF', .004, parent=e)
+    pano(yer, a, z, s, s, SGM, '#FFFFFF', ciz=ciz)
+def beklesira(x, y, rot, n, c=SGM, otur=(0, 2)):
+    """Bekleme koltukları; yüz -y"""
+    Y = Yer(x, y, rot); e = Y.e; kb((n * .46, .06, .05), (0, 0, .2), '#7E8B90', .01, parent=e)
+    for i in range(n):
+        X = -(n - 1) * .23 + i * .46; kb((.4, .38, .06), (X, 0, .24), c, .025, parent=e); kb((.4, .06, .36), (X, .18, .3), c, .025, (-.12, 0, 0), e); [kc(.02, .22, (X, k, 0), '#59666B', seg=8, parent=e) for k in (-.13, .13)]
+        if i in otur: nokta(Y, X, -.42, 'otur')
+def muayenekose(x, y, rot=0, perde='#8FD3E0', gorevli=False):
+    """Perdeyle ayrılmış muayene yatağı"""
+    Y = Yer(x, y, rot); e = Y.e; kb((.7, 1.4, .1), (0, -.75, .34), '#C3CCD0', .02, parent=e); kb((.66, 1.36, .12), (0, -.75, .43), '#FFFFFF', .05, parent=e); kb((.5, .3, .1), (0, -.25, .54), '#FFFFFF', .04, parent=e); kb((.68, .6, .03), (0, -1.05, .55), perde, .01, parent=e); [kc(.025, .34, (a, b, 0), '#59666B', seg=8, parent=e) for a in (-.28, .28) for b in (-1.35, -.15)]
+    kb((.02, .02, 1.75), (.62, -1.6, 0), '#C3CCD0', 0, parent=e); kb((.02, 1.6, .02), (.62, -.8, 1.73), '#C3CCD0', 0, parent=e); [kb((.05, .14, 1.4), (.62 + (.02 if i % 2 else -.02), -.12 - i * .13, .3), perde if i % 2 else K.duz(perde, .9), .02, parent=e) for i in range(9)]
+    kc(.015, 1.4, (-.52, -.2, 0), '#C3CCD0', seg=8, parent=e); kb((.36, .05, .24), (-.52, -.24, 1.05), '#22303E', .012, parent=e); kb((.32, .01, .19), (-.52, -.27, 1.075), M('#0F3B34', .3, 0, .6), 0, parent=e); [kb((.045, .008, .02), (-.64 + i * .045, -.278, 1.16 + [0, 0, .05, -.04, .02, 0][i]), M('#5CF2B0', .3, 0, 4), 0, parent=e) for i in range(6)]; nokta(Y, 0, -1.85)
+    if gorevli: o.staff.append((*Y.p(-.75, -.85), Y.yon(0)))
+def gozharf(yer, a, z=.95):
+    def ciz(e, w, h): [text(t, b, (0, -.055, zz), mat(DARK, .6), ext=.002, parent=e) for t, b, zz in (('E', .24, h * .82), ('F P', .16, h * .6), ('T O Z', .11, h * .42), ('L P E D', .08, h * .27))]
+    pano(yer, a, z, .6, .95, '#FFFFFF', '#C3CCD0', ciz=ciz)
+def boytarti(x, y): kb((.36, .4, .08), (x, y, 0), '#FFFFFF', .02); kc(.018, 1.35, (x, y + .16, .08), '#C3CCD0', seg=8); kb((.24, .05, .16), (x, y + .15, 1.0), '#FFFFFF', .02); kb((.3, .16, .02), (x, y + .08, 1.32), '#C3CCD0', .005); bak(x, y - .55, 2)
+def suluk(x, y): kb((.34, .34, .8), (x, y, 0), '#FFFFFF', .03); kc(.13, .32, (x, y, .82), M('#8FD6F0', .05, 0, .2), seg=20); kb((.1, .03, .05), (x, y - .18, .6), '#3568DC', .005); bak(x, y - .6, 2)
+def ecza(yer, a, w=2.0, h=1.9): raf(a if yer == 'y' else o.w, o.d if yer == 'y' else a, 0 if yer == 'y' else 'x', w, h, ['sise', 'paket', 'krem', 'paket', 'kavanoz'], 5, .32, govde='#F3F7F6', noktalar=False)
+def lavabo(x, y, rot, w=.9): Y = Yer(x, y, rot); e = Y.e; kb((w, .45, .5), (0, -.225, 0), '#F3F7F6', .02, parent=e); kb((w + .03, .48, .05), (0, -.24, .5), '#DDE7E4', .01, parent=e); kc(.15, .02, (0, -.24, .54), '#FFFFFF', seg=24, parent=e); kc(.015, .2, (0, -.06, .55), '#C3CCD0', seg=8, parent=e); kb((.02, .14, .02), (0, -.12, .74), '#C3CCD0', 0, parent=e); kb((w * .7, .03, .6), (0, -.02, .85), M('#CFE9F2', .05, .2), .01, parent=e)
+@oda
+def saglik_m0():
+    yeni('saglik-m0', 5.8, 5.0, 2.7, 1.1)
+    kabuk(dama('#F2F6F4', '#D5E8E3', .5), '#F2F8F5', '#E6F2EE', lamb=(SGM, .8), cizgi='#DCEBE6', kapi=1.7, tabela='MUAYENEHANE')
+    resepsiyon(1.6, 3.3, 0, 1.7, 'KABUL'); artiisim('y', 1.6, 1.25, .62); gozharf('y', 2.85); muayenekose(4.35, 4.9, 0, gorevli=True); boytarti(3.05, 3.75); ecza('x', 2.4, 1.2, 1.7); beklesira(4.0, 1.0, 0, 3); lavabo(o.w, .95, 'x', .8) if 0 else None; suluk(5.4, 1.35) if 0 else None; saksi(5.4, .5, 1, 1); saksi(.35, 4.6, 1, 0); bak(.7, 2.0, 2); bak(2.6, 2.1, 2); K.aplik('y', 3.45); tablo('x', 1.2, 1.25, .8, .6, 2)
+@oda
+def saglik_m1():
+    yeni('saglik-m1', 7.8, 6.4, 2.9, 1.1)
+    kabuk(dama('#F4F7F5', '#DCEBE7', .6), '#F2F8F5', '#E6F2EE', lamb=(SGM, .8), cizgi='#DCEBE6', kapi=2.4, kapien=1.3, tabela='POLİKLİNİK')
+    resepsiyon(2.1, 4.7, 0, 2.6, 'HASTA KABUL', n=2); K.ekran('y', 2.1, 1.25, 1.5, .8, '#0D5C56', 'SIRA 24', .2, False); artiisim('y', .75, 1.35, .55); [odakapi('y', x, t, '#17A398') for x, t in ((4.3, '1'), (5.5, '2'))]; muayenekose(6.95, 6.25, 0, '#F4C9A0', gorevli=False); ecza('x', 3.2, 1.7); beklesira(4.6, 3.1, 0, 4); beklesira(4.6, 1.2, 0, 4, '#F2B632', (1, 3)); boytarti(.7, 3.1); suluk(7.35, 1.9) if 0 else None; tablo('x', 1.3, 1.3, 1.1, .75, 0); brosur('x', 4.65) if 0 else None; saksi(7.4, .5, 1.2, 1); saksi(.35, .6, 1.1, 2); saksi(3.6, 6.05, 1, 0); bak(1.4, 2.2, 2); bak(3.1, 3.4, 2); bak(6.6, 3.2, 3); K.aplik('y', 4.9)
+@oda
+def saglik_m2():
+    yeni('saglik-m2', 10.0, 8.4, 3.3, 1.2)
+    kabuk(tugla('#F1F5F3', '#E3EDEA', '#C3D3CE', 1.0, 1.0, .012, .12, kay=0, benek=.05), '#F3F9F7', '#E8F3F0', lamb=(SGM, .9), kapi=3.2, kapien=1.8, tabela='TIP MERKEZİ', kap='#0D5C56')
+    resepsiyon(2.7, 6.4, 0, 3.7, 'HASTA KABUL', n=3); K.ekran('y', 1.7, 1.2, 1.6, .95, '#0D5C56', 'SIRA 108', .2, False); artiisim('y', 3.5, 1.3, .8); K.asansor('y', 5.4); [odakapi('y', x, t, '#17A398') for x, t in ((7.0, '1'), (8.2, '2'), (9.4, '3'))]; ecza('x', 6.6, 1.9, 2.1); K.kasa(8.9, 6.6, 'x', 1.6, SGM, yazi='ECZANE') if 1 else None
+    beklesira(5.4, 4.6, 0, 5, otur=(0, 2, 4)); beklesira(5.4, 2.6, 0, 5, '#F2B632', (1, 3)); beklesira(9.6, 3.2, -pi / 2, 4, otur=(1, 3)); K.ekran('x', 4.5, 1.5, 1.5, .9, '#0D5C56', 'DOKTORLAR', .15); oturma(8.0, 1.3, SGM, '#F2B632') if 0 else None; tablo('x', 1.4, 1.4, 1.4, .95, 1); K.kolon(6.4, 8.1) if 0 else None; suluk(.6, 5.0); boytarti(.7, 3.6); K.sandalye(7.7, 1.3, .5, '#5BB8D4'); K.yuvarlak(8.4, 1.4, .35, .36, '#FFFFFF'); K.sandalye(8.9, 1.9, -1.2, '#F28FB0'); [kb((.09, .09, .09), (8.3 + i * .13, 1.35 + (i % 2) * .12, .36), c, .01) for i, c in enumerate(('#E4572E', '#F2B632', '#3568DC'))]
+    [saksi(x, y, 1.3, t) for x, y, t in ((9.6, .45, 1), (.45, 2.3, 2), (6.2, 8.05, 0), (6.9, .6, 3))]; bak(1.4, 4.6, 2); bak(2.4, 2.6, 2); bak(1.6, 1.5, 2); bak(7.2, 6.9, 2); bak(8.4, 5.2, 3); bak(3.2, 4.4, 2); [K.aplik('y', x, 1.9) for x in (4.6, 6.4)]
+@oda
+def saglik_m3():
+    yeni('saglik-m3', 12.6, 10.6, 4.8, 1.4)
+    kabuk(mermer('#F5F8F6', '#E6F0ED', '#A9CFC7', 1.2), '#F5FAF8', '#EAF4F1', kapi=4.0, kapien=2.4, tabela='ANKA HASTANESİ', kap='#0D5C56', supurge=SGM, bant=None, lamb=(SGM, .9))
+    K.galeri(2.6, 1.15); K.camduvar('y', .2, 12.4, 2.9, 4.6); K.camduvar('x', .4, 4.4, 1.05, 4.4); [K.kanepe(x, 9.95, 0, 1.2, SGM, z=2.72, yast='#F2B632') for x in (1.4, 4.6, 7.8)]; [saksi(x, 10.1, 1.1, 1, 2.72) for x in (3.0, 6.2, 9.6)]
+    resepsiyon(3.0, 8.3, 0, 4.6, 'HASTA KABUL', n=3); K.ekran('y', 1.6, .95, 1.9, 1.05, '#0D5C56', 'SIRA 412', .24, False); artiisim('y', 4.0, 1.05, .95); [K.asansor('y', x) for x in (6.5, 8.0, 9.5)]; ecza('x', 8.6, 2.2, 2.1); K.kasa(11.3, 8.6, 'x', 1.9, SGM, yazi='ECZANE'); odakapi('x', 6.9, 'ACİL', '#D0402F'); odakapi('x', 5.7, '1', SGM)
+    [beklesira(6.2, y, 0, 6, c, t) for y, c, t in ((6.6, SGM, (0, 3, 5)), (4.6, '#F2B632', (1, 4)), (2.6, SGM, (0, 2, 5)))]; oturma(11.0, 2.6, SGM, '#F2B632', hal='#0D5C56'); fiskiye(1.9, 4.6, .95); [bak(x, y, d) for x, y, d in ((1.9, 3.3, 2), (3.3, 4.8, 1))]; oturma(1.9, 1.9, '#F2B632', '#FFFFFF', hal=SGM); suluk(.6, 7.1); boytarti(9.4, 6.6); K.avize(9.4, 9.0, 3.8, 1.25)
+    [saksi(x, y, 1.45, t) for x, y, t in ((12.15, .5, 1), (12.15, 4.5, 2), (.5, .5, 1), (4.2, .6, 3), (10.5, 10.1, 0))]; [bak(x, y, d) for x, y, d in ((2.0, 6.7, 2), (4.4, 6.7, 2), (9.0, 5.0, 3), (9.6, 3.2, 1), (8.6, 7.6, 2), (10.2, 6.0, 3), (6.0, 1.6, 2), (8.2, 1.4, 2), (10.6, 9.4, 2))]
+
 if __name__ == '__main__':
     A = sys.argv[1:]; hizli = '--hizli' in A; A = [a for a in A if a[0] != '-']
     for ad in ODA:

@@ -21,7 +21,7 @@ export function termRate(s: GameState, days: number, bank: BankId = s.bank): num
 }
 /** Sabit kredinin yıllık faizi: belirsizliğin bedeli değişken krediden biraz yüksektir */
 export const creditRate = (s: GameState, months: number, bank: BankId = s.bank) =>
-  Math.max(s.macro.rate + 0.02, baseLoanRate(s) + 0.015 + months * 0.0005 + (s.macro.regime === 'kriz' ? 0.05 : 0) + loanAdd(s, bank));
+  Math.max(s.macro.rate + 0.04, baseLoanRate(s) + 0.015 + months * 0.0005 + (s.macro.regime === 'kriz' ? 0.05 : 0) + loanAdd(s, bank));
 /** Bankanın kapıyı kapatma nedeni; müşteri kabul ediyorsa null */
 export const bankLock = (s: GameState, id: BankId): string | null =>
   s.score < BANKS[id].minScore ? `Kredi notu ${BANKS[id].minScore} ister` : netWorthUsd(s) < BANKS[id].minUsd ? '$20 milyon servet ister' : null;

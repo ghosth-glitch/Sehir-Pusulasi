@@ -206,6 +206,21 @@ export const WORDING: Record<SectorId, Wording> = {
     capacity: 'Yeni sunucu ve geliştirici masası', automation: 'Otomatik test ve destek robotu',
     scene: 'Ofise gelenler tanıtım isteyen müşterilerdir; günlük satışın küçük bir örneğini gösterir.',
   },
+  saglik: {
+    campaigns: {
+      indirim: { name: 'Genel muayene haftası', desc: '7 gün muayene ve tahlilde %15 indirim. Hekimlerin vakti varsa kazandırır, doluysa kârı böler.' },
+      vitrin: { name: 'Bekleme salonu yenileme', icon: 'sofa', desc: 'Yeni tabela, ferah salon ve internetten randevu 30 gün boyunca daha çok hasta getirir.' },
+      influencer: { name: 'Hekim televizyonda', desc: 'Başhekimin sabah programında soru yanıtlar: 14 gün yoğun ilgi, kalıcı biraz marka gücü.' },
+      sadakat: { name: 'Aile sağlığı üyeliği', icon: 'account-group', desc: '60 gün üye ailelere %3 indirim; hasta kontrolünü başka hastaneye götürmez.' },
+      uzunmesai: { name: 'Gece polikliniği', desc: '20 gün akşam da hasta bakılır: gelir artar ama ekip yorulur.' },
+    },
+    bigger: 'Geniş binaya daha çok muayene odası ve bekleme yeri sığar; kirası ve personeli de artar.',
+    branch: 'Her şube başka bir ilçede hasta kabul eder.',
+    renew: ['Cihazlar eskidi', 'Aylardır yenilenmeyen hizmeti gören hasta yeni açılan hastaneye gider.', 'Yeni bölüm aç', 'Yeni bölüm hasta kabulüne başladı. Randevular doluyor.'],
+    maintained: 'Bakım tamam: cihazlar ayarlandı, odalar dezenfekte edildi.',
+    capacity: 'Yeni muayene odası ve cihaz', automation: 'Tahlil robotu ve dijital hasta kaydı',
+    scene: 'Bekleme salonundaki hastalar, günlük muayenenin küçük bir örneğidir.',
+  },
 };
 
 export const campaignOf = (sector: SectorId, id: CampaignId): Campaign => ({ ...CAMPAIGNS[id], ...WORDING[sector].campaigns[id] });

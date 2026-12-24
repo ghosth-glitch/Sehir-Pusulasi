@@ -87,7 +87,7 @@ test('uzun yıllarda fiyatlar sonlu, haberler sınırlı, girdi değişmez', () 
   const s = run(s0, 1440);
   expect(JSON.stringify(s0)).toBe(copy);
   expect(JSON.stringify(run(s0, 200))).toBe(JSON.stringify(run(s0, 200)));
-  for (const id of ASSET_IDS) expect(s.assets[id].delistedUntil !== null || (Number.isFinite(s.assets[id].price) && s.assets[id].price > 0)).toBe(true);
+  for (const id of ASSET_IDS) expect(Number.isFinite(s.assets[id].price) && s.assets[id].price > 0).toBe(true);
   expect(s.news.length).toBeLessThanOrEqual(160);
   expect(s.news.some((n) => n.kind !== 'borsa')).toBe(true);
   expect(new Set(s.news.map((n) => n.id)).size).toBe(s.news.length);
@@ -96,7 +96,7 @@ test('uzun yıllarda fiyatlar sonlu, haberler sınırlı, girdi değişmez', () 
 
 test('üçüncü sürüm kaydı yeni piyasayla açılır, eldekine dokunulmaz', () => {
   const now = run(fresh(5), 500);
-  const NEW = ['dogalgaz', 'kahve', 'pamuk', 'eur', 'eth', 'tahvil', 'dunya', ...STOCK_IDS.filter((id) => !['enerji', 'havayolu', 'banka', 'tekno', 'gyo'].includes(id))];
+  const NEW = ['dogalgaz', 'kahve', 'pamuk', 'eur', 'eth', 'tahvil', 'dunya', 'gbp', 'lityum', ...STOCK_IDS.filter((id) => !['enerji', 'havayolu', 'banka', 'tekno', 'gyo'].includes(id))];
   const { companies: _c, stories: _s, ...rest } = now;
   const old = { ...rest, version: 3, news: now.news.filter((n) => n.kind !== 'borsa'), positions: { altin: { qty: 3, cost: 900 } }, assets: Object.fromEntries(Object.entries(now.assets).filter(([id]) => !NEW.includes(id))) };
   const s = migrate(JSON.parse(JSON.stringify(old)));
@@ -105,7 +105,7 @@ test('üçüncü sürüm kaydı yeni piyasayla açılır, eldekine dokunulmaz', 
   expect(s.cash).toBe(now.cash);
   expect(s.positions).toEqual(old.positions);
   expect(s.assets.altin).toEqual(now.assets.altin);
-  expect(NEW).toHaveLength(24);
+  expect(NEW).toHaveLength(30);
   for (const id of NEW as (typeof ASSET_IDS)[number][]) {
     expect(s.assets[id].hist.length).toBeGreaterThan(30);
     expect(s.assets[id].price / (s.assets[id].hist.at(-1) ?? 0)).toBeCloseTo(1, 3);

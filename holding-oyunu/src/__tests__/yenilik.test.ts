@@ -8,7 +8,7 @@ import { addFeature, openSite, sellSite, siteCeiling, siteMonth, tuneSite } from
 import { TUTORIAL } from '@/game/tutorial';
 import { forecastMonth } from '@/game/firm';
 import { groupValue, rivalPrice } from '@/game/group';
-import { impactOf, positionValue } from '@/game/market';
+import { positionValue, quoteBuy } from '@/game/market';
 import { MEME_EDGE, stepMeme } from '@/game/memes';
 import { managerCandidates } from '@/game/people';
 import { SCENARIOS, stepScenario } from '@/game/scenarios';
@@ -47,16 +47,17 @@ test('küçük coin sakin günde de çılgınlıkta da ortalamada kaybettirir', 
   for (const heat of [0, 5]) {
     let sum = 0;
     const n = 150_000;
-    for (let i = 0; i < n; i++) sum += stepMeme(s, 'pati', { price: 1, hist: [], delistedUntil: null, heat }).price;
+    for (let i = 0; i < n; i++) sum += stepMeme(s, 'pati', { price: 1, hist: [], heat }).price;
     expect(Math.abs(sum / n - MEME_EDGE)).toBeLessThan(0.006);
   }
 });
 
-test('coin bir günde on katına çıkabilir, sıfırlanabilir', () => {
+test('coin bir günde on katına çıkabilir, %90 çakılabilir ama yok olmaz', () => {
   const s = fresh(3);
-  const days = Array.from({ length: 60_000 }, () => stepMeme(s, 'simit', { price: 1, hist: [], delistedUntil: null }).price);
+  const days = Array.from({ length: 60_000 }, () => stepMeme(s, 'simit', { price: 1, hist: [] }).price);
   expect(Math.max(...days)).toBeGreaterThan(10);
-  expect(Math.min(...days)).toBe(0);
+  expect(Math.min(...days)).toBeLessThan(0.1);
+  expect(Math.min(...days)).toBeGreaterThan(0.04);
   expect(days.filter((x) => x >= 2).length).toBeGreaterThan(100);
 });
 
@@ -66,8 +67,8 @@ test('emri bölmek fiyat kaymasından kurtarmaz', () => {
   let t = s;
   for (let i = 0; i < 8; i++) t = ok(buyAsset(t, 'pati', 1e7));
   expect(t.positions.pati?.qty).toBeCloseTo(one, -1);
-  expect(impactOf(s, 'pati', 8e7)).toBeGreaterThan(1e6);
-  expect(impactOf(s, 'altin', 8e7)).toBe(0);
+  expect(quoteBuy(s, 'pati', 8e7).slip).toBeGreaterThan(1e6);
+  expect(quoteBuy(s, 'altin', 8e7).slip).toBeLessThan(1);
   expect(positionValue(t, 'pati')).toBeLessThan((t.positions.pati?.qty ?? 0) * priceTry(t, 'pati'));
 });
 

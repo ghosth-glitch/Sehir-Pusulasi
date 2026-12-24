@@ -7,7 +7,7 @@ import { casualBot, playBot } from './bot';
 /** Denge güvencesi: makul oynayan biri ilerler, ama oyun birkaç yılda bitmez. */
 test.each<[SectorId, number]>([
   ['gida', 1], ['elektronik', 2], ['otomotiv', 3], ['kozmetik', 1], ['yapi', 2], ['tekstil', 1], ['mobilya', 2], ['tarim', 3],
-  ['lojistik', 1], ['turizm', 2], ['restoran', 3], ['yazilim', 1],
+  ['lojistik', 1], ['turizm', 2], ['restoran', 3], ['yazilim', 1], ['saglik', 2],
 ])(
   '%s (tohum %i): 6 yılda büyür ama milyarder olmaz',
   (sector, seed) => {
