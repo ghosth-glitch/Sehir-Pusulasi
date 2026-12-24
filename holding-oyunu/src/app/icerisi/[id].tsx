@@ -8,6 +8,7 @@ import { closeBranch, growStore, openBranch, startCampaign } from '@/game/engine
 import { branchCost, campaignCost, forecastMonth, maxBranches, storeUpCost } from '@/game/firm';
 import { num, pct, signedTl, tl } from '@/game/format';
 import type { CampaignId, Firm } from '@/game/types';
+import { campaignOf, WORDING } from '@/game/wording';
 import { useGame, useGameState } from '@/store';
 import { Btn, Card, ConfirmBtn, Row, Section, Sym, T } from '@/ui/kit';
 import { PlantFloor } from '@/ui/sim/PlantFloor';
@@ -52,7 +53,7 @@ export default function Inside() {
               const locked = k === 'uretim' && !plant;
               return (
                 <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: on, disabled: locked }} disabled={locked} onPress={() => setPlace(k)} style={[st.tab, on && { backgroundColor: C.petrol }, locked && { opacity: 0.55 }]}>
-                  <Sym name={locked ? 'lock' : k === 'magaza' ? 'storefront' : S.service ? S.icon : 'factory'} size={18} color={on ? C.sign : C.petrol} />
+                  <Sym name={locked ? 'lock' : k === 'magaza' ? (S.service ? 'door-open' : 'storefront') : S.service ? S.icon : 'factory'} size={18} color={on ? C.sign : C.petrol} />
                   <T v="title" numberOfLines={1} c={on ? C.sign : C.petrol} style={{ flexShrink: 1, fontSize: 18 }}>{k === 'magaza' ? S.shop : S.plant}</T>
                 </Pressable>
               );
@@ -89,6 +90,7 @@ function Growth({ f }: { f: Firm }) {
   const act = useGame((x) => x.act);
   const { cpi } = s.macro;
   const { shop } = SECTORS[f.sector];
+  const words = WORDING[f.sector];
   const next = STORE_SIZES[f.store + 1];
   const cost = next ? storeUpCost(f, cpi) : 0;
   const branch = branchCost(f, cpi);
@@ -118,7 +120,7 @@ function Growth({ f }: { f: Firm }) {
           </Row>
           {next ? (
             <>
-              <T>Daha büyük yer daha çok müşteri ağırlar; kirası ve personeli de artar. Bugünkü talebe göre aylık etkisi <T v="label" c={tone(gain)}>{signedTl(gain)}</T>.</T>
+              <T>{words.bigger} Bugünkü talebe göre aylık etkisi <T v="label" c={tone(gain)}>{signedTl(gain)}</T>.</T>
               <Btn label={s.cash >= cost ? `${next.label} boya geç: ${tl(cost)}` : `${next.label} boy için ${tl(cost - s.cash)} eksik`} icon="store-plus" disabled={s.cash < cost} onPress={() => act((g) => growStore(g, f.id))} />
             </>
           ) : <T>En büyük boydasın. Büyümenin yolu artık şubeler.</T>}
@@ -128,17 +130,17 @@ function Growth({ f }: { f: Firm }) {
         <Card>
           {f.store < 1 ? <Row style={{ gap: 10 }}><Sym name="lock" color={C.muted} /><T style={{ flex: 1 }}>{shop} “{STORE_SIZES[1].label}” boya gelince şube açabilirsin.</T></Row> : (
             <>
-              <T>Her şube yeni mahalleye satış yapar. {f.branches >= most ? 'Yeni şube hakkı için burayı ya da şirketin aşamasını büyüt.' : 'Hepsinin kirası ve personeli ayrıdır.'}</T>
+              <T>{words.branch} {f.branches >= most ? 'Yeni şube hakkı için burayı ya da şirketin aşamasını büyüt.' : 'Hepsinin kirası ve personeli ayrıdır.'}</T>
               <Btn label={`Şube aç: ${tl(branch)}`} icon="store-marker" kind="plain" disabled={s.cash < branch || f.branches >= most} onPress={() => act((g) => openBranch(g, f.id))} />
               {f.branches > 0 ? <ConfirmBtn label="Bir şube kapat" confirm="Şubenin eşyası düşük bedelle satılır, kirası ve personeli düşer." onPress={() => act((g) => closeBranch(g, f.id))} /> : null}
             </>
           )}
         </Card>
       </Section>
-      <Section title="Kampanyalar" aside={f.campaign ? `${CAMPAIGNS[f.campaign.id].name}: ${Math.max(0, f.campaign.until - s.day)} gün` : undefined}>
+      <Section title="Kampanyalar" aside={f.campaign ? `${campaignOf(f.sector, f.campaign.id).name}: ${Math.max(0, f.campaign.until - s.day)} gün` : undefined}>
         <Card>
           {(Object.keys(CAMPAIGNS) as CampaignId[]).map((id) => {
-            const K = CAMPAIGNS[id];
+            const K = campaignOf(f.sector, id);
             const price = campaignCost(f, id, cpi);
             const wait = (f.cooldowns[id] ?? 0) - s.day;
             const on = f.campaign?.id === id;
@@ -152,7 +154,7 @@ function Growth({ f }: { f: Firm }) {
           })}
         </Card>
       </Section>
-      <T v="small">Sahnedeki müşteriler, günlük satışın küçük bir örneğidir. Aşaman: {SECTORS[f.sector].stages[f.stage]}.</T>
+      <T v="small">{words.scene} Aşaman: {SECTORS[f.sector].stages[f.stage]}.</T>
     </>
   );
 }

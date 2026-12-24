@@ -27,7 +27,7 @@ interface Gone { id: number; name: string; route: number }
 function complaint(f: Firm, rnd: number): string {
   const day = f.days[f.days.length - 1];
   const why: string[] = [];
-  if (day && day.lost > day.demand * 0.08) why.push(SECTORS[f.sector].service ? 'Yer yok' : 'Kalmamış', 'Sıra çok');
+  if (day && day.lost > day.demand * 0.08) why.push(!SECTORS[f.sector].service ? 'Kalmamış' : f.sector === 'yazilim' || f.sector === 'lojistik' ? 'Ekip dolu' : 'Yer yok', 'Sıra çok');
   if (f.price > 1.08) why.push('Pahalı', 'Fiyatlar uçmuş');
   if (f.quality < 45) why.push('Kalite düşük');
   if (f.morale < 40) why.push('İlgilenen yok');

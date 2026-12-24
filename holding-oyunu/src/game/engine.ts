@@ -26,6 +26,7 @@ import { clamp, normal, pick, rand } from './rng';
 import { candidates, firePay, hireFee, interviewFee, stepCrew, stepTeam } from './staff';
 import { debtOf, depositRate, livingCost, loanRate, netWorth, netWorthUsd, positionValue } from './wealth';
 import type { AssetId, AssetState, CampaignId, CountryId, Firm, GameState, LuxuryId, ManagerSkill, SectorId, StaffRole, SubPlan, UpgradeId, VehicleId } from './types';
+import { campaignOf, WORDING } from './wording';
 
 export const SAVE_VERSION = 5;
 export { COMMISSION };
@@ -140,7 +141,7 @@ function stepFirm(s: GameState, f: Firm) {
   else if (f.cheer === 0 && s.tutorial === null && s.day - f.foundedDay > 200 && rand(s) < 1 / 800) {
     f.slump = 60;
     f.morale = Math.max(5, f.morale - 12);
-    addNews(s, { title: `${f.name} ekibinde motivasyon düştü`, body: 'Üretim yavaşladı. Kendi hâline bırakırsan iki ay sürer; ikramiye havayı hemen değiştirir.', tone: 'kotu', kind: 'sirket' });
+    addNews(s, { title: `${f.name} ekibinde motivasyon düştü`, body: 'İşler yavaşladı. Kendi hâline bırakırsan iki ay sürer; ikramiye havayı hemen değiştirir.', tone: 'kotu', kind: 'sirket' });
   }
   const repair = stepCare(s, f);
   s.cash -= repair;
@@ -457,7 +458,7 @@ export const maintainFirm = (prev: GameState, id: string): Result =>
     if (s.cash < price) return fail(NO_CASH);
     s.cash -= price;
     f.cond = 100;
-    return 'Bakım tamam: her şey yağlandı, ayarlandı.';
+    return WORDING[f.sector].maintained;
   });
 
 export const renewProducts = (prev: GameState, id: string): Result =>
@@ -467,7 +468,7 @@ export const renewProducts = (prev: GameState, id: string): Result =>
     if (s.cash < price) return fail(NO_CASH);
     s.cash -= price;
     f.fresh = 100;
-    return SECTORS[f.sector].service ? 'Hizmet yenilendi. Müşterinin merakı tazelendi.' : 'Yeni ürünler rafta. Müşterinin merakı tazelendi.';
+    return WORDING[f.sector].renew[3];
   });
 
 const NO_CANDIDATE = 'Bu aday artık başvuru listesinde değil.';
@@ -595,7 +596,7 @@ export const closeBranch = (prev: GameState, id: string): Result =>
 export const startCampaign = (prev: GameState, id: string, campaign: CampaignId): Result =>
   withFirm(prev, id, (s, f) => {
     const c = CAMPAIGNS[campaign];
-    if (f.campaign) return fail(`Önce “${CAMPAIGNS[f.campaign.id].name}” bitsin.`);
+    if (f.campaign) return fail(`Önce “${campaignOf(f.sector, f.campaign.id).name}” bitsin.`);
     const wait = campaignWait(s, f, campaign);
     if (wait > 0) return fail(`Bu kampanya ${wait} gün sonra yeniden açılabilir.`);
     const price = campaignCost(f, campaign, s.macro.cpi);
@@ -605,7 +606,7 @@ export const startCampaign = (prev: GameState, id: string, campaign: CampaignId)
     f.cooldowns[campaign] = s.day + c.days + c.cooldown;
     f.brand = clamp(f.brand + c.brand, 0, 100);
     f.morale = clamp(f.morale + c.morale, 5, 100);
-    return `${c.name} başladı: ${c.days} gün sürecek.`;
+    return `${campaignOf(f.sector, campaign).name} başladı: ${c.days} gün sürecek.`;
   });
 
 export const sellFirm = (prev: GameState, id: string): Result =>

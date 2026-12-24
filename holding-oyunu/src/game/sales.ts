@@ -10,6 +10,7 @@ import {
 import { monthOf, pct, tl } from './format';
 import { prestige } from './people';
 import type { Firm, GameState } from './types';
+import { campaignOf, WORDING } from './wording';
 
 export interface SalesTip {
   id: string;
@@ -65,9 +66,10 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
       action: { label: 'Fiyat ve maaşı güncelle', run: (x) => relabel(x, f.id) },
     });
   }
+  const [stale, bored, refresh] = WORDING[f.sector].renew;
   for (const [id, score, ok, title, body, label, cost, run] of [
     ['bakim', f.cond, 65, 'Bakım zamanı geldi', 'Bakımsız işletme yavaşlar, sonunda durur. Arızanın onarımı daha pahalıdır.', 'Bakım yaptır', maintainCost(f, cpi), maintainFirm],
-    ['yenilik', f.fresh, 65, S.service ? 'Hizmet eskidi' : 'Raflar tanıdık geliyor', S.service ? 'Hep aynı hizmeti gören müşteri uğramaz olur.' : 'Aynı ürünü gören müşteri uğramaz olur.', S.service ? 'Hizmeti yenile' : 'Ürün yenile', renewCost(f, cpi), renewProducts],
+    ['yenilik', f.fresh, 65, stale, bored, refresh, renewCost(f, cpi), renewProducts],
   ] as const) {
     if (score >= ok) continue;
     const gain = Math.max(floor, forecastMonth(s, { ...f, cond: id === 'bakim' ? 100 : f.cond, fresh: id === 'yenilik' ? 100 : f.fresh }).profit - now);
@@ -217,7 +219,7 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
   if (f.branches < maxBranches(f)) {
     invest({
       id: 'sube', tone: 'iyi', title: f.branches === 0 ? 'İlk şubenin zamanı' : 'Yeni bir semt sizi bekliyor',
-      body: `Şimdi ${f.branches} şubeniz var, bu ölçekte sınır ${maxBranches(f)}.`,
+      body: `${WORDING[f.sector].branch} Şimdi ${f.branches} şubeniz var, bu ölçekte sınır ${maxBranches(f)}.`,
       action: { label: 'Şube aç', run: (x) => openBranch(x, f.id) },
     }, { ...f, branches: f.branches + 1 }, branchCost(f, cpi));
   }
@@ -238,7 +240,7 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
     if (best) {
       const { id, gain, cost } = best;
       add({
-        id: 'kampanya', tone: 'iyi', gain, title: `Kampanya fırsatı: ${CAMPAIGNS[id].name}`, body: CAMPAIGNS[id].desc,
+        id: 'kampanya', tone: 'iyi', gain, title: `Kampanya fırsatı: ${campaignOf(f.sector, id).name}`, body: campaignOf(f.sector, id).desc,
         action: { label: `Başlat (${tl(cost)})`, run: (x) => startCampaign(x, f.id, id) },
       }, gain * 0.9);
     }

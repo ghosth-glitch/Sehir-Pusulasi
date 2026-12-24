@@ -41,7 +41,7 @@ export function Habit({ s, f }: { s: GameState; f: Firm }) {
   return (
     <Row style={{ gap: 6 }}>
       <Sym name="account-heart" size={17} color={C.petrol} />
-      <T v="small" style={{ flex: 1 }}>Müdavimler satışa %{Math.round(loyalty(f, s.day) * 100)}, ustalaşan ekip kapasiteye %{Math.round(learned(f, s.day) * 100)} katıyor. {f.stage < 2 ? 'İkisi de her ay artar.' : 'Tesis büyüdükçe payları küçülür.'}</T>
+      <T v="small" style={{ flex: 1 }}>Sadık müşteriler satışa %{Math.round(loyalty(f, s.day) * 100)}, ustalaşan ekip kapasiteye %{Math.round(learned(f, s.day) * 100)} katıyor. {f.stage < 2 ? 'İkisi de her ay artar.' : 'Tesis büyüdükçe payları küçülür.'}</T>
     </Row>
   );
 }

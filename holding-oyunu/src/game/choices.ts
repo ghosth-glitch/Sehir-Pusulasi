@@ -223,7 +223,7 @@ export const CHOICES: Choice[] = [
     title: () => 'Meslek lisesinden iş birliği',
     body: (a, f) => `Öğrenciler ${f.name} bünyesinde staj yapmak istiyor. Eğitim köşesi ${tl(a)}.`,
     options: [
-      { label: 'Köşeyi kur', run: (s, f, a) => { pay(s, a); morale(f, 7); brand(f, 3); return 'Ustalar gururlandı: moral +7, marka +3.'; } },
+      { label: 'Köşeyi kur', run: (s, f, a) => { pay(s, a); morale(f, 7); brand(f, 3); return 'Ekip gururlandı: moral +7, marka +3.'; } },
       { label: 'Şimdilik hayır', run: () => 'Okul başka bir firmayla anlaştı.' },
     ],
   },

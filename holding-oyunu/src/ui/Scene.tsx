@@ -55,7 +55,7 @@ export const Scene = memo(function Scene({ sector, stage, name, running, exporti
           <Text numberOfLines={1} style={st.signText}>{name}</Text>
         </View>
       ) : null}
-      {running ? null : <View style={st.closed}><Text style={[st.signText, { color: '#fff' }]}>Üretim durdu</Text></View>}
+      {running ? null : <View style={st.closed}><Text style={[st.signText, { color: '#fff' }]}>{service ? 'Hizmet durdu' : 'Üretim durdu'}</Text></View>}
       {exporting ? <View style={st.export}><Sym name="earth" size={14} color="#fff" /><Text style={st.exportText}>{service ? 'Yurt dışı' : 'İhracat'}</Text></View> : null}
     </View>
   );

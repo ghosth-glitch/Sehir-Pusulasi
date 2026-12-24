@@ -13,6 +13,7 @@ import { fleetMonth } from '@/game/fleet';
 import { managerCandidates, managerCost, marketShares, prestige, rivalFactor, SKILLS } from '@/game/people';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
 import type { Firm } from '@/game/types';
+import { upgradeDesc } from '@/game/wording';
 import { useGame, useGameState } from '@/store';
 import { ProfitBars } from '@/ui/Chart';
 import { Btn, Card, ConfirmBtn, Meter, Row, Section, Stepper, Sym, T, Toggle } from '@/ui/kit';
@@ -169,7 +170,7 @@ export default function FirmScreen() {
                   <Sym name={UPGRADES[u].icon} size={26} color={C.petrol} />
                   <View style={{ flex: 1 }}>
                     <T v="label">{UPGRADES[u].name} · {f.up[u]}</T>
-                    <T v="small">{UPGRADES[u].desc}</T>
+                    <T v="small">{upgradeDesc(f.sector, u)}</T>
                   </View>
                   <Btn small label={full ? 'Dolu' : tl(cost)} disabled={full || s.cash < cost} onPress={() => act((g) => upgradeFirm(g, f.id, u))} style={{ minWidth: 88 }} />
                 </Row></TutorialTarget>
