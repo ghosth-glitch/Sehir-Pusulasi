@@ -3,16 +3,17 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { daysToReport, inDays, storyLabel } from '@/game/companies';
-import { ASSETS, REGIMES } from '@/game/data';
-import { shippingIndex } from '@/game/firm';
+import { ASSETS, REGIMES, SECTOR_IDS, SECTORS } from '@/game/data';
+import { exposure, shippingIndex } from '@/game/firm';
 import { num, pct, signedPct } from '@/game/format';
+import { scenarioOf } from '@/game/scenarios';
 import { STOCK_IDS } from '@/game/stocks';
 import type { NewsItem } from '@/game/types';
 import { useGameState } from '@/store';
-import { change } from '@/ui/change';
+import { change, quoteHist } from '@/ui/change';
 import { Btn, Card, Row, Section, Sym, T } from '@/ui/kit';
 import { Chips, Headline, NewsRow } from '@/ui/News';
-import { C } from '@/ui/theme';
+import { C, tone } from '@/ui/theme';
 import { GuideScreen } from '@/ui/Tutorial';
 
 type Filter = 'hepsi' | 'finans' | 'dunya' | 'soylenti' | 'senin' | 'portfoy';
@@ -32,6 +33,9 @@ export default function News() {
   const s = useGameState();
   const [filter, setFilter] = useState<Filter>('hepsi');
   const [shown, setShown] = useState(PAGE);
+  const saga = scenarioOf(s);
+  const oil = change(quoteHist(s, 'petrol'), 90);
+  const hit = (s.firms.length ? [...new Set(s.firms.map((f) => f.sector))] : SECTOR_IDS).map((id) => ({ id, x: exposure(id, 'petrol') * 10 * oil })).sort((a, b) => Math.abs(b.x) - Math.abs(a.x)).slice(0, 4);
   const fx = change(s.macro.fxHist, 30);
   const lead = useMemo(() => leadOf(s.news, s.day), [s.news, s.day]);
   const list = s.news.filter((n) => (filter === 'hepsi' ? n !== lead : filter === 'portfoy' ? n.moves?.some((m) => s.positions[m.id]) : MATCH[filter].includes(n.kind)));
@@ -47,6 +51,7 @@ export default function News() {
   return (
     <GuideScreen>
       {lead ? <Headline n={lead} /> : null}
+      {saga ? <SagaCard name={saga.name} icon={saga.icon} hint={saga.hint} days={s.day - (s.saga?.from ?? s.day)} /> : null}
       <Section title="Haber akışı">
         <Chips items={FILTERS} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE); }} />
         <Card style={{ gap: 0, paddingVertical: 2 }}>
@@ -62,12 +67,31 @@ export default function News() {
           {reports.map((r) => <AgendaRow key={r.id} icon="file-chart-outline" title={ASSETS[r.id].name} body={`Bilanço ${inDays(r.d)}`} to={r.id} />)}
         </Card>
       </Section>
+      <Section title="Petrol ne yapıyor?" aside={`3 ayda ${signedPct(oil, 0)}`}>
+        <Card>
+          <T>{oil > 0.05 ? 'Akaryakıt pahalandı: nakliye, enerji ve plastik kullanan herkesin gideri arttı.' : oil < -0.05 ? 'Akaryakıt ucuzladı: nakliyesi ve enerjisi yüksek işler rahatladı.' : 'Petrol sakin. Sert hareket ederse ilk etkilenecekler:'}</T>
+          {hit.map(({ id, x }) => <Row key={id} style={{ justifyContent: 'space-between' }}><T v="label">{SECTORS[id].name}</T><T v="num" c={tone(-x)}>{Math.abs(oil) > 0.05 ? `gider ${signedPct(x)}` : `her +%10’da gider ${signedPct(exposure(id, 'petrol'))}`}</T></Row>)}
+          <T v="small">Oranlar ciroya göredir.</T>
+        </Card>
+      </Section>
       <Section title="Göstergeler">
         <Card style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: 12 }}>
           {facts.map(([k, v]) => <View key={k} style={{ width: '50%', paddingRight: 8 }}><T v="small">{k}</T><T v="num" style={{ fontSize: 20 }}>{v}</T></View>)}
         </Card>
       </Section>
     </GuideScreen>
+  );
+}
+
+/** Süren dünya gündemi */
+function SagaCard({ name, icon, hint, days }: { name: string; icon: string; hint: string; days: number }) {
+  return (
+    <Card style={{ backgroundColor: C.sign }}>
+      <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+        <Sym name={icon} size={30} color={C.ink} />
+        <View style={{ flex: 1 }}><T v="label">Dünya gündemi: {name}</T><T v="small" c={C.ink}>{days < 1 ? 'Bugün başladı' : `${days} gündür sürüyor`}. Ne zaman biteceği belli değil.</T><T c={C.ink}>{hint}</T></View>
+      </Row>
+    </Card>
   );
 }
 

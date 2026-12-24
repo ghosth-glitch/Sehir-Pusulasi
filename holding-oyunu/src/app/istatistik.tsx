@@ -2,8 +2,11 @@ import { View } from 'react-native';
 
 import { firmValue } from '@/game/firm';
 import { date, num, pct, signedTl, tl, usd } from '@/game/format';
+import { financeValue } from '@/game/finance';
+import { sitesValue } from '@/game/sites';
+import { groupValue } from '@/game/group';
 import { luxuryValue } from '@/game/people';
-import { investmentsValue, netWorthUsd } from '@/game/wealth';
+import { investmentsValue, netWorthUsd, termsValue } from '@/game/wealth';
 import { useGameState } from '@/store';
 import { LineChart, ProfitBars } from '@/ui/Chart';
 import { Card, Row, Screen, Section, T } from '@/ui/kit';
@@ -17,7 +20,10 @@ export default function Stats() {
   const assets: [string, number][] = [
     ...s.firms.map((f): [string, number] => [f.name, firmValue(s, f) * f.ownership]),
     ['Yatırımlar', investmentsValue(s)],
-    ['Kasa ve mevduat', Math.max(0, s.cash) + s.deposit],
+    ['Grup şirketleri', groupValue(s)],
+    ['İnternet siteleri', sitesValue(s)],
+    ['Finans şirketi', financeValue(s)],
+    ['Kasa ve mevduat', Math.max(0, s.cash) + s.deposit + termsValue(s)],
     ['Prestij varlıkları', luxuryValue(s)],
   ];
   const parts = assets.filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);

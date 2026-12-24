@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { usd } from '@/game/format';
 import { GOALS } from '@/game/goals';
+import { shareOf } from '@/game/group';
 import { rankIn } from '@/game/rich';
 import type { Rich } from '@/game/types';
 import { netWorthUsd } from '@/game/wealth';
@@ -48,16 +49,18 @@ export default function Summit() {
           <T>Bir üst sıra için {target.name} geçilmeli: {usd(target.worth - worth)} fark var.</T>
         ) : <T v="label">Zirvedesin. Şimdi orada kalmaya bak.</T>}
       </Card>
+      <Btn label={s.group.length ? `Holding grubu · ${s.group.length} şirket` : 'Holding grubu: şirket satın al'} icon="domain" onPress={() => router.push('/grup')} />
       <Card style={{ padding: 0, gap: 0 }}>
         {shown.map(({ e, n }, i) => (
-          <Row key={`${e.name}-${n}`} style={[st.row, i > 0 && { borderTopWidth: 1, borderTopColor: C.line }, e.me && { backgroundColor: C.sign }]}>
+          <Pressable key={`${e.name}-${n}`} accessibilityRole={tab === 'tr' && !e.me ? 'button' : undefined} disabled={tab !== 'tr' || e.me} onPress={() => router.push({ pathname: '/grup', params: { ad: e.name } })} style={[st.row, i > 0 && { borderTopWidth: 1, borderTopColor: C.line }, e.me && { backgroundColor: C.sign }]}>
             <T v="num" style={{ width: 34 }}>{n}</T>
             <View style={{ flex: 1 }}>
               <T v="label" numberOfLines={1}>{e.name}</T>
-              <T v="small" c={e.me ? C.ink : undefined} numberOfLines={1}>{e.field}</T>
+              <T v="small" c={e.me ? C.ink : undefined} numberOfLines={1}>{e.field}{!e.me && tab === 'tr' && shareOf(s, e.name) ? ` · payın %${Math.round(shareOf(s, e.name) * 100)}` : ''}</T>
             </View>
             <T v="num">{usd(e.worth)}</T>
-          </Row>
+            {tab === 'tr' && !e.me ? <Sym name="chevron-right" size={18} color={C.muted} /> : null}
+          </Pressable>
         ))}
         <Pressable accessibilityRole="button" onPress={() => setAll(!all)} style={st.more}>
           <T v="label" c={C.petrol}>{all ? 'Kısalt' : 'Listenin tamamı'}</T>
@@ -83,6 +86,6 @@ export default function Summit() {
 const st = StyleSheet.create({
   tabs: { gap: 8 },
   tab: { flex: 1, minHeight: 48, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
-  row: { gap: 8, paddingHorizontal: 14, paddingVertical: 9 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 9 },
   more: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: C.line },
 });

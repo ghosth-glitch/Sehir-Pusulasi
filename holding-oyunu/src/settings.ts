@@ -5,7 +5,7 @@ import { create } from 'zustand';
 const KEY = 'sifirdan-holding/ayarlar';
 
 /** Oyun temposu: bir günün gerçek süresini çarpar */
-export const PACES = { sakin: 1.7, dengeli: 1, hizli: 0.5 } as const;
+export const PACES = { sakin: 1.25, dengeli: 1, hizli: 10 / 12 } as const;
 export type Pace = keyof typeof PACES;
 
 export interface Settings {

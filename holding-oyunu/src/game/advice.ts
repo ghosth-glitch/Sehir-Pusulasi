@@ -8,6 +8,10 @@ export function advice(s: GameState, f: Firm): { text: string; bad: boolean } {
   const { flow } = firmDay(s, f, 1, true);
   const spare = SECTORS[f.sector].service ? 'Kapasite ekleyin' : 'Makine alın';
   if (f.workers < workersNeeded(f) * f.staffing * 0.85) return { text: 'Yeni ekip işe başlıyor; tempo birkaç güne toparlanır.', bad: false };
+  if (f.cond < 40) return { text: 'Makineler alarm veriyor. Bakım yaptırmazsan her an durabilir.', bad: true };
+  if (f.slump > 0) return { text: 'Ekibin motivasyonu düştü, üretim yavaş. İkramiye düşün.', bad: true };
+  if (!f.manager?.auto && f.price < f.priceGoal * 0.93) return { text: 'Etiketlerin enflasyonun gerisinde kaldı. Fiyatı güncelle.', bad: true };
+  if (f.fresh < 45) return { text: 'Ürünlerin eskidi, müşteri sıkıldı. Ürün yenile.', bad: true };
   const next = STAGES[f.stage + 1];
   if (next && f.quality >= next.minQuality && s.cash >= stageUpCost(f, s.macro.cpi)) return { text: 'Büyümeye hazırsınız: kalite de para da yeterli.', bad: false };
   if (flow.sold < flow.demand * 0.93) {

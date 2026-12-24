@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 
+import { resetClock } from '@/clock';
 import { advanceDay, createGame, migrate, setTutorial, withGoals, type Result } from '@/game/engine';
 import { ASSETS } from '@/game/data';
 import { signedPct } from '@/game/format';
@@ -44,8 +45,6 @@ function readSlot(raw: string | null): { game: GameState; meta: SlotMeta } | nul
 }
 
 export type Speed = 0 | 1 | 2 | 3;
-/** Bir oyun gününün gerçek süresi (ms) */
-export const SPEED_MS: Record<Speed, number> = { 0: 0, 1: 2500, 2: 1000, 3: 350 };
 
 interface Store {
   ready: boolean;
@@ -106,6 +105,7 @@ export const useGame = create<Store>((set, get) => ({
     set({ game, slots, lastSaved, ready: true });
   },
   start: (player, holding) => {
+    resetClock();
     set({ game: createGame(player, holding, Date.now() & 0x7fffffff), speed: 0, toast: null });
     get().save();
   },
@@ -120,10 +120,13 @@ export const useGame = create<Store>((set, get) => ({
     const game = advanceDay(prev);
     if (game === prev) return;
     set({ game });
+    resetClock();
     // Elindeki yatırımı sert oynatan haber gözden kaçmasın
     if (game.tutorial === null) {
       const hot = game.news.filter((n) => n.id > prev.newsSeq).flatMap((n) => (n.moves ?? []).filter((m) => prev.positions[m.id] && Math.abs(m.r) >= 0.05).map((m) => ({ n, m }))).sort((a, b) => Math.abs(b.m.r) - Math.abs(a.m.r))[0];
-      if (hot) set({ toast: { text: `${signedPct(hot.m.r)} ${ASSETS[hot.m.id].name}: ${hot.n.title}`, bad: hot.m.r < 0, id: ++toastId } });
+      const sold = game.news.find((n) => n.id > prev.newsSeq && n.title.startsWith('Otomatik satış'));
+      if (sold) set({ toast: { text: `${sold.title}. ${sold.body}`, bad: sold.tone === 'kotu', id: ++toastId } });
+      else if (hot) set({ toast: { text: `${signedPct(hot.m.r)} ${ASSETS[hot.m.id].name}: ${hot.n.title}`, bad: hot.m.r < 0, id: ++toastId } });
     }
     if (game.day % 15 === 0 || game.bankrupt || game.pending || game.yearReport) get().save();
   },
@@ -174,7 +177,8 @@ export const useGame = create<Store>((set, get) => ({
       return false;
     }
     if (!found) return false;
-    set({ game: found.game, speed: 0, toast: null });
+    // Aynı yarını iki kez yaşamak yok: yuvaya dönüp geleceği bilerek yatırım yapılamaz
+    set({ game: { ...found.game, rng: (found.game.rng ^ Date.now()) | 0 }, speed: 0, toast: null });
     get().save();
     return true;
   },

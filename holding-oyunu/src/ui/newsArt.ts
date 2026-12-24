@@ -2,6 +2,10 @@ import type { NewsItem } from '@/game/types';
 
 /** İlk eşleşen konu kazanır */
 const TOPICS: [RegExp, string][] = [
+  [/savaş|cephe|ateşkes|yaptırım/i, 'varlik-savunma'],
+  [/salgın|ikinci dalga|aşı bulundu/i, 'varlik-ilac'],
+  [/arızayla/i, 'olay-yangin'],
+  [/kurul|ortağı oldu|kuruluşu|payı satıldı/i, 'olay-anlasma'],
   [/iflas|haciz|battı/i, 'iflas'],
   [/petrol|opec|rafineri|akaryakıt/i, 'varlik-petrol'],
   [/altın|gümüş/i, 'varlik-altin'],
@@ -15,7 +19,7 @@ const TOPICS: [RegExp, string][] = [
   [/elektrik|enerji|doğalgaz/i, 'varlik-enerji'],
   [/dolar|kur\b|lira/i, 'varlik-usd'],
   [/faiz|merkez bankası|kredi|banka/i, 'varlik-banka'],
-  [/fırtına|deprem|sel\b|salgın/i, 'olay-firtina'],
+  [/fırtına|deprem|sel\b/i, 'olay-firtina'],
   [/grev|sendika|asgari/i, 'olay-grev'],
   [/reklam|marka/i, 'olay-influencer'],
 ];

@@ -36,7 +36,9 @@ test('on iki sektörün verisi eksiksiz ve mevsimleri ortalama 1 civarında', ()
 
 test('hizmet sektörü stok tutmaz, mal üreten tutar', () => {
   for (const id of SECTOR_IDS) {
-    const f = run(open(id), 60).firms[0];
+    // Fiyat biraz yüksek tutulur ki talep kapasiteyi aşıp depoyu boşaltmasın
+    const s = open(id);
+    const f = run(ok(tuneFirm(s, s.firms[0].id, { price: 1.15 })), 60).firms[0];
     if (SECTORS[id].service) expect(f.stock).toBe(0);
     else expect(f.stock).toBeGreaterThan(0);
   }
@@ -310,6 +312,6 @@ test('hedef kimlikleri tekildir ve eskileri durur', () => {
 test('sadece fiyatı oynatmak öteki alanlara dokunmaz', () => {
   const s = ok(growStore(open(), open().firms[0].id));
   const t = ok(tuneFirm(s, s.firms[0].id, { price: 1.1 }));
-  expect({ ...t.firms[0], price: 1 }).toEqual(s.firms[0]);
+  expect({ ...t.firms[0], price: 1, priceGoal: 1 }).toEqual(s.firms[0]);
   expect(branchCost(t.firms[0], 1)).toBeGreaterThan(0);
 });

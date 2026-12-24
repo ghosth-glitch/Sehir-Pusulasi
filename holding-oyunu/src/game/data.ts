@@ -274,7 +274,7 @@ export interface Asset {
   id: AssetId;
   name: string;
   icon: string;
-  group: 'Emtia' | 'Döviz ve kripto' | 'Fon ve tahvil' | 'Borsa';
+  group: 'Emtia' | 'Döviz' | 'Kripto' | 'Fon ve tahvil' | 'Borsa';
   currency: 'USD' | 'TRY';
   base: number;
   unit: string;
@@ -289,6 +289,8 @@ export interface Asset {
   oil: number;
   regime: Record<Regime, number>;
   canFail: boolean;
+  /** Hayalî küçük kripto: `memes.ts` kurallarıyla oynar */
+  meme?: true;
   /** Merkez Bankası faizi 1 puan artınca yüzde kaç oynar */
   rate?: number;
   note: string;
@@ -302,10 +304,16 @@ export const ASSETS: Record<AssetId, Asset> = {
   dogalgaz: { id: 'dogalgaz', name: 'Doğalgaz', icon: 'fire', group: 'Emtia', currency: 'USD', base: 420, unit: 'm³', quoteUnit: 'bin m³', div: 1000, vol: 0.48, drift: 0, revert: 1.8, risk: 0.1, oil: 0.45, regime: { genisleme: 0.08, normal: 0, durgunluk: -0.12, kriz: -0.3 }, canFail: false, note: 'En oynak emtia; soğuk kış ve boru hattı haberleriyle fırlar.' },
   kahve: { id: 'kahve', name: 'Kahve', icon: 'coffee', group: 'Emtia', currency: 'USD', base: 6200, unit: 'kg', quoteUnit: 'ton', div: 1000, vol: 0.34, drift: 0, revert: 1.2, risk: 0.05, oil: 0.05, regime: { genisleme: 0.03, normal: 0, durgunluk: 0, kriz: -0.05 }, canFail: false, note: 'Brezilya’daki bir don gecesi fiyatı uçurur.' },
   pamuk: { id: 'pamuk', name: 'Pamuk', icon: 'flower', group: 'Emtia', currency: 'USD', base: 1650, unit: 'kg', quoteUnit: 'ton', div: 1000, vol: 0.24, drift: 0, revert: 1.2, risk: 0.2, oil: 0.15, regime: { genisleme: 0.1, normal: 0, durgunluk: -0.1, kriz: -0.25 }, canFail: false, note: 'Tekstilin hammaddesi; hasat ve moda sipariş takvimini izler.' },
-  usd: { id: 'usd', name: 'Dolar', icon: 'currency-usd', group: 'Döviz ve kripto', currency: 'USD', base: 1, unit: 'dolar', quoteUnit: 'dolar', div: 1, vol: 0, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: false, note: 'Kur riskine karşı kalkan. Faiz getirmez.' },
-  btc: { id: 'btc', name: 'Bitcoin', icon: 'bitcoin', group: 'Döviz ve kripto', currency: 'USD', base: 90000, unit: 'BTC', quoteUnit: 'BTC', div: 1, vol: 0.62, drift: 0.04, revert: 0.5, risk: 0.45, oil: 0, regime: { genisleme: 0.45, normal: 0.05, durgunluk: -0.35, kriz: -0.8 }, canFail: false, note: 'Servet de yapar, batırır da.' },
-  eur: { id: 'eur', name: 'Euro', icon: 'currency-eur', group: 'Döviz ve kripto', currency: 'USD', base: 1.14, unit: 'euro', quoteUnit: 'euro', div: 1, vol: 0.075, drift: -0.01, revert: 0.6, risk: 0.15, oil: 0, regime: { genisleme: 0.02, normal: 0, durgunluk: -0.01, kriz: -0.04 }, canFail: false, note: 'Dolara karşı da oynar; Avrupa haberlerine bakar.' },
-  eth: { id: 'eth', name: 'Ethereum', icon: 'ethereum', group: 'Döviz ve kripto', currency: 'USD', base: 3200, unit: 'ETH', quoteUnit: 'ETH', div: 1, vol: 0.78, drift: 0.05, revert: 0.5, risk: 0.5, oil: 0, regime: { genisleme: 0.5, normal: 0.05, durgunluk: -0.4, kriz: -0.9 }, canFail: false, note: 'Bitcoin’den bile oynak. Yutkunmadan bakamayan uzak dursun.' },
+  usd: { id: 'usd', name: 'Dolar', icon: 'currency-usd', group: 'Döviz', currency: 'USD', base: 1, unit: 'dolar', quoteUnit: 'dolar', div: 1, vol: 0, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: false, note: 'Kur riskine karşı kalkan. Faiz getirmez.' },
+  btc: { id: 'btc', name: 'Bitcoin', icon: 'bitcoin', group: 'Kripto', currency: 'USD', base: 90000, unit: 'BTC', quoteUnit: 'BTC', div: 1, vol: 0.62, drift: 0.04, revert: 0.5, risk: 0.45, oil: 0, regime: { genisleme: 0.45, normal: 0.05, durgunluk: -0.35, kriz: -0.8 }, canFail: false, note: 'Servet de yapar, batırır da.' },
+  eur: { id: 'eur', name: 'Euro', icon: 'currency-eur', group: 'Döviz', currency: 'USD', base: 1.14, unit: 'euro', quoteUnit: 'euro', div: 1, vol: 0.075, drift: -0.01, revert: 0.6, risk: 0.15, oil: 0, regime: { genisleme: 0.02, normal: 0, durgunluk: -0.01, kriz: -0.04 }, canFail: false, note: 'Dolara karşı da oynar; Avrupa haberlerine bakar.' },
+  eth: { id: 'eth', name: 'Ethereum', icon: 'ethereum', group: 'Kripto', currency: 'USD', base: 3200, unit: 'ETH', quoteUnit: 'ETH', div: 1, vol: 0.78, drift: 0.05, revert: 0.5, risk: 0.5, oil: 0, regime: { genisleme: 0.5, normal: 0.05, durgunluk: -0.4, kriz: -0.9 }, canFail: false, note: 'Bitcoin’den bile oynak. Yutkunmadan bakamayan uzak dursun.' },
+  sol: { id: 'sol', name: 'Solana', icon: 'alpha-s-circle', group: 'Kripto', currency: 'USD', base: 150, unit: 'SOL', quoteUnit: 'SOL', div: 1, vol: 1, drift: 0.04, revert: 0.6, risk: 0.5, oil: 0, regime: { genisleme: 0.55, normal: 0, durgunluk: -0.5, kriz: -1 }, canFail: false, note: 'Hızlı ve oynak. Bitcoin nezle olursa o yatağa düşer.' },
+  pati: { id: 'pati', name: 'PatiCoin', icon: 'paw', group: 'Kripto', currency: 'USD', base: 0.042, unit: 'adet', quoteUnit: 'adet', div: 1, vol: 1.6, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: true, meme: true, note: 'Logosu şirin bir köpek. Başka bir özelliği yok.' },
+  simit: { id: 'simit', name: 'SimitCoin', icon: 'bread-slice', group: 'Kripto', currency: 'USD', base: 0.18, unit: 'adet', quoteUnit: 'adet', div: 1, vol: 1.6, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: true, meme: true, note: 'Kahvaltı masasında çıkarılmış, üstü susamlı.' },
+  roket: { id: 'roket', name: 'AyRoketi', icon: 'rocket-launch', group: 'Kripto', currency: 'USD', base: 1.2, unit: 'adet', quoteUnit: 'adet', div: 1, vol: 1.6, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: true, meme: true, note: '“Aya gidiyoruz” diyorlar. Dönüş bileti satılmıyor.' },
+  dedem: { id: 'dedem', name: 'DedemCoin', icon: 'glasses', group: 'Kripto', currency: 'USD', base: 0.0065, unit: 'adet', quoteUnit: 'adet', div: 1, vol: 1.6, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: true, meme: true, note: 'Emekli bir dedenin fıkralarıyla ünlendi.' },
+  uzayli: { id: 'uzayli', name: 'UzaylıCoin', icon: 'alien', group: 'Kripto', currency: 'USD', base: 0.75, unit: 'adet', quoteUnit: 'adet', div: 1, vol: 1.6, drift: 0, revert: 0, risk: 0, oil: 0, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0 }, canFail: true, meme: true, note: 'Tanıtım belgesi boş bir sayfa. Alıcısı çok.' },
   endeks: { id: 'endeks', name: 'Borsa endeks fonu', icon: 'chart-line', group: 'Fon ve tahvil', currency: 'TRY', base: 100, unit: 'pay', quoteUnit: 'pay', div: 1, vol: 0.24, drift: 0.05, revert: 0.3, risk: 0.85, oil: -0.05, regime: { genisleme: 0.18, normal: 0.03, durgunluk: -0.2, kriz: -0.6 }, canFail: false, rate: -0.7, note: 'Tüm borsaya dağılmış risk. Tek hisse kadar oynamaz.' },
   tahvil: { id: 'tahvil', name: 'Devlet tahvili fonu', icon: 'file-certificate', group: 'Fon ve tahvil', currency: 'TRY', base: 50, unit: 'pay', quoteUnit: 'pay', div: 1, vol: 0.05, drift: 0, revert: 0, risk: 0.25, oil: 0, regime: { genisleme: 0.01, normal: 0, durgunluk: 0.02, kriz: -0.06 }, canFail: false, rate: -2.2, note: 'Faiz kadar kazandırır. Faiz düşünce değerlenir, yükselince geriler.' },
   dunya: { id: 'dunya', name: 'Dünya hisse fonu', icon: 'earth', group: 'Fon ve tahvil', currency: 'USD', base: 140, unit: 'pay', quoteUnit: 'pay', div: 1, vol: 0.17, drift: 0.045, revert: 0.3, risk: 0.7, oil: -0.05, regime: { genisleme: 0.1, normal: 0.02, durgunluk: -0.12, kriz: -0.4 }, canFail: false, note: 'Dünyanın en büyük 500 şirketi, dolar cinsinden.' },

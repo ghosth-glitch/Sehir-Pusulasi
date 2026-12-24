@@ -1,3 +1,4 @@
+import { WORLD } from './world';
 import { normal, pick, rand, type HasRng } from './rng';
 import type { GameState, Rich } from './types';
 
@@ -6,27 +7,25 @@ import type { GameState, Rich } from './types';
 interface Field {
   /** Türkçe ad ekleri */
   tr: string[];
-  /** Uluslararası ad ekleri */
-  en: string[];
   /** “-san” gibi sanayi kısaltması yakışır mı */
   maker?: boolean;
 }
 const FIELDS: Record<string, Field> = {
-  Enerji: { tr: ['Enerji', 'Elektrik Üretim', 'Enerji Yatırımları'], en: ['Energy', 'Power', 'Petroleum'] },
-  Perakende: { tr: ['Mağazacılık', 'Perakende', 'Market Zinciri'], en: ['Retail', 'Stores', 'Department Stores'] },
-  Teknoloji: { tr: ['Teknoloji', 'Yazılım', 'Bilişim'], en: ['Technologies', 'Software', 'Semiconductor'] },
-  İnşaat: { tr: ['İnşaat', 'Yapı', 'Taahhüt'], en: ['Construction', 'Engineering', 'Infrastructure'] },
-  Bankacılık: { tr: ['Bankası', 'Yatırım Bankası', 'Finans'], en: ['Bank', 'Capital', 'Financial'] },
-  Gıda: { tr: ['Gıda', 'Un ve Bisküvi', 'Süt Ürünleri'], en: ['Foods', 'Beverages', 'Dairy'], maker: true },
-  Otomotiv: { tr: ['Otomotiv', 'Motor', 'Oto Sanayi'], en: ['Motors', 'Automotive', 'Mobility'], maker: true },
-  Lojistik: { tr: ['Lojistik', 'Nakliyat', 'Denizcilik', 'Kargo'], en: ['Logistics', 'Shipping', 'Freight'] },
-  Turizm: { tr: ['Turizm', 'Otelcilik', 'Otelleri'], en: ['Hotels', 'Resorts', 'Hospitality'] },
-  İlaç: { tr: ['İlaç', 'Ecza', 'Biyoteknoloji'], en: ['Pharma', 'Biosciences', 'Laboratories'] },
-  Medya: { tr: ['Medya', 'Yayıncılık', 'Yapım'], en: ['Media', 'Studios', 'Broadcasting'] },
-  Madencilik: { tr: ['Madencilik', 'Maden', 'Mermer'], en: ['Mining', 'Resources', 'Minerals'], maker: true },
-  Tekstil: { tr: ['Tekstil', 'İplik', 'Giyim'], en: ['Textiles', 'Apparel', 'Fashion House'], maker: true },
-  Kimya: { tr: ['Kimya', 'Boya', 'Plastik'], en: ['Chemicals', 'Materials', 'Coatings'], maker: true },
-  Tarım: { tr: ['Tarım', 'Tohumculuk', 'Çiftlikleri'], en: ['Agriculture', 'Farms', 'Grain'] },
+  Enerji: { tr: ['Enerji', 'Elektrik Üretim', 'Enerji Yatırımları'] },
+  Perakende: { tr: ['Mağazacılık', 'Perakende', 'Market Zinciri'] },
+  Teknoloji: { tr: ['Teknoloji', 'Yazılım', 'Bilişim'] },
+  İnşaat: { tr: ['İnşaat', 'Yapı', 'Taahhüt'] },
+  Bankacılık: { tr: ['Bankası', 'Yatırım Bankası', 'Finans'] },
+  Gıda: { tr: ['Gıda', 'Un ve Bisküvi', 'Süt Ürünleri'], maker: true },
+  Otomotiv: { tr: ['Otomotiv', 'Motor', 'Oto Sanayi'], maker: true },
+  Lojistik: { tr: ['Lojistik', 'Nakliyat', 'Denizcilik', 'Kargo'] },
+  Turizm: { tr: ['Turizm', 'Otelcilik', 'Otelleri'] },
+  İlaç: { tr: ['İlaç', 'Ecza', 'Biyoteknoloji'] },
+  Medya: { tr: ['Medya', 'Yayıncılık', 'Yapım'] },
+  Madencilik: { tr: ['Madencilik', 'Maden', 'Mermer'], maker: true },
+  Tekstil: { tr: ['Tekstil', 'İplik', 'Giyim'], maker: true },
+  Kimya: { tr: ['Kimya', 'Boya', 'Plastik'], maker: true },
+  Tarım: { tr: ['Tarım', 'Tohumculuk', 'Çiftlikleri'] },
 };
 const FIELD_NAMES = Object.keys(FIELDS);
 
@@ -44,26 +43,6 @@ const TR_SHORT = ['KRB', 'DZA', 'YLK', 'TNB', 'BZK', 'GKM', 'ULÇ', 'DMB', 'SYG'
 const TR_ROOT = ['Bozok', 'Deniz', 'Yelken', 'Tuna', 'Çınar', 'Turna', 'Kervan', 'Pınar', 'Volkan', 'Toprak', 'Kartal', 'Poyraz', 'Selvi', 'Ergün', 'Mavi', 'Atlı'];
 const TR_GROUP = ['Holding', 'Holding', 'Grubu', 'Şirketler Topluluğu', 'Yatırım Holding'];
 
-/** Ülke kalıpları: kökler ve şirket türü */
-const WORLD: { roots: string[]; form: string[] }[] = [
-  { roots: ['Harlan & Whitcombe', 'Brannock', 'Dunmarrow', 'Silver Mesa', 'Redwood Hollow', 'Lakeshore Union', 'Copperfield West'], form: ['Inc.', 'Corp.', '& Co.'] },
-  { roots: ['Ashcombe', 'Thornbury & Vale', 'Kingsmoor', 'Penhallow'], form: ['plc', 'Group plc'] },
-  { roots: ['Eisenbrück', 'Hallerstedt', 'Rheinfels', 'Vossberg', 'Nordhafen'], form: ['AG', 'SE', 'GmbH'] },
-  { roots: ['Moreaux', 'Castellane & Fils', 'Beauvallon', 'Maison Delorge'], form: ['S.A.', 'Groupe'] },
-  { roots: ['Fontanelli', 'Valmarana', 'Costa Ligure', 'Bellandi'], form: ['S.p.A.'] },
-  { roots: ['Grupo Villanuez', 'Grupo Altamira Sur', 'Casa Montoya', 'Grupo Pampero'], form: ['S.A.', 'S.A. de C.V.'] },
-  { roots: ['Hashimori', 'Nakagami', 'Kitahama', 'Fujisawara', 'Aozora Maru'], form: ['K.K.', 'Holdings'] },
-  { roots: ['Hanbyul', 'Daesong', 'Miraeon', 'Cheongho'], form: ['Group', 'Co., Ltd.'] },
-  { roots: ['Zhengwei', 'Jinhe', 'Donghai Star', 'Longquan River'], form: ['Group', 'Co., Ltd.'] },
-  { roots: ['Raghunate', 'Suryavan', 'Malabar Crown', 'Devkothari'], form: ['Industries Ltd.', 'Ltd.'] },
-  { roots: ['Lindqvarn', 'Norrsken Vik', 'Björkhamn', 'Fjordheim'], form: ['AB', 'A/S', 'Oyj'] },
-  { roots: ['Vandermoor', 'Stroombach', 'Oosterkade'], form: ['N.V.', 'B.V.'] },
-  { roots: ['Al-Tahiri', 'Al-Zubarin', 'Qasr Al-Bahr', 'Dar Al-Noor'], form: ['Holding', 'PJSC'] },
-  { roots: ['Okonjola', 'Adeyemisi', 'Kilima', 'Savanna Crest'], form: ['Group', 'Ltd.'] },
-  { roots: ['Serra Dourada', 'Ipanora', 'Rio Verdejante'], form: ['S.A.', 'Participações'] },
-  { roots: ['Southern Cross Ridge', 'Wattlebrook', 'Maple Sound', 'Northern Prairie'], form: ['Ltd.', 'Pty Ltd'] },
-];
-
 function trName(r: HasRng, field: string): string {
   const f = FIELDS[field];
   const kind = rand(r);
@@ -72,11 +51,6 @@ function trName(r: HasRng, field: string): string {
   if (kind < 0.62) return `${pick(r, TR_FAMILY)} ${pick(r, f.tr)}`;
   if (kind < 0.82) return `${pick(r, TR_PLACE)} ${pick(r, f.tr)}`;
   return `${pick(r, TR_SHORT)} ${rand(r) < 0.35 ? 'Holding' : pick(r, f.tr)}`;
-}
-
-function worldName(r: HasRng, field: string): string {
-  const c = pick(r, WORLD);
-  return `${pick(r, c.roots)} ${pick(r, FIELDS[field].en)} ${pick(r, c.form)}`;
 }
 
 /** Adlar tekildir. Aynı aile ya da kısaltma ancak havuz daralınca ikinci kez görünür; aynı ailenin iki holdingi hiç olmaz. */
@@ -107,9 +81,13 @@ function makeList(s: HasRng, make: typeof trName, top: number, bottom: number): 
   }).sort((a, b) => b.worth - a.worth);
 }
 
+/** Dünya devleri: adlar çağrışımlı ve kurgusal, büyüklükler gerçeğe yakındır */
+export const makeWorld = (s: HasRng): Rich[] =>
+  WORLD.map(([name, field, billions]) => ({ name, field, worth: billions * 1e9 * (0.98 + rand(s) * 0.04) })).sort((a, b) => b.worth - a.worth);
+
 export const makeRich = (s: HasRng): GameState['rich'] => ({
   tr: makeList(s, trName, 9.2e9, 1.2e7),
-  world: makeList(s, worldName, 4.1e11, 7e9),
+  world: makeWorld(s),
 });
 
 /** Eski kayıtlardaki kişi adlarını şirket adına çevirir; alan, servet ve sıra korunur */
@@ -121,7 +99,16 @@ export function renameRich(r: HasRng, rich: GameState['rich']): GameState['rich'
       return { ...x, field, name: nameFor(field) };
     });
   };
-  return { tr: rename(rich.tr, trName), world: rename(rich.world, worldName) };
+  return { tr: rename(rich.tr, trName), world: makeWorld(r) };
+}
+
+/** Listeden bir şirket eksilince altına yenisi girer */
+export function newcomer(s: HasRng, list: Rich[]): Rich[] {
+  const names = new Set(list.map((r) => r.name));
+  const field = pick(s, FIELD_NAMES);
+  let name = trName(s, field);
+  while (names.has(name)) name = trName(s, field);
+  return [...list, { name, field, worth: list[list.length - 1].worth * (0.85 + rand(s) * 0.14) }];
 }
 
 /** Ayda bir: servetler ekonomiyle birlikte dalgalanır */

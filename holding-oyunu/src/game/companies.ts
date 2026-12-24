@@ -155,7 +155,7 @@ function weighted<T extends { weight: number }>(s: GameState, list: T[]): T {
 }
 
 function openStory(s: GameState) {
-  const free = STOCK_IDS.filter((id) => alive(s, id) && !s.stories.some((x) => x.asset === id || x.other === id));
+  const free = STOCK_IDS.filter((id) => !reporting(s, id) && alive(s, id) && !s.stories.some((x) => x.asset === id || x.other === id));
   if (free.length < 2 || s.stories.length >= MAX_STORIES) return;
   const id = pick(s, free);
   const kinds = (Object.keys(PLOTS) as StoryKind[]).map((kind) => ({ kind, weight: PLOTS[kind].weight }));
@@ -196,10 +196,14 @@ function analyst(s: GameState, id: StockId) {
   report(s, `Analistler ${ASSETS[id].name} için ${up ? '“al”' : '“sat”'} diyor`, `On iki aylık hedef fiyat ₺${money(target)}; bugün ₺${money(now)}. Tahminler sık sık yanılır.`, up ? 'iyi' : 'kotu', [move]);
 }
 
+/** Bilanço günü başka haber gelmez; yoksa haberdeki yüzde fiyatın o günkü hareketini tutmaz */
+const reporting = (s: GameState, id: AssetId) => isStock(id) && daysToReport(s.day, id) === QUARTER;
+
 /** Şirketlerin bir günü */
 export function stepCompanies(s: GameState) {
-  for (const x of s.stories.filter((y) => y.due <= s.day)) closeStory(s, x);
-  s.stories = s.stories.filter((x) => x.due > s.day && alive(s, x.asset) && (!x.other || alive(s, x.other)));
+  const closing = s.stories.filter((x) => x.due <= s.day && !reporting(s, x.asset) && !(x.other && reporting(s, x.other)));
+  for (const x of closing) closeStory(s, x);
+  s.stories = s.stories.filter((x) => !closing.includes(x) && alive(s, x.asset) && (!x.other || alive(s, x.other)));
   for (const id of STOCK_IDS) {
     if (!alive(s, id)) {
       // Batan şirket geri dönerse defteri temiz açılır
@@ -214,7 +218,7 @@ export function stepCompanies(s: GameState) {
     if (daysToReport(s.day, id) === QUARTER - 30 && Math.floor((s.day + STOCK_IDS.indexOf(id) * 4) / QUARTER) % 4 === 1) dividend(s, id);
   }
   if (chance(s, 1 / 11)) openStory(s);
-  const living = STOCK_IDS.filter((id) => alive(s, id));
+  const living = STOCK_IDS.filter((id) => alive(s, id) && !reporting(s, id));
   if (living.length === 0) return;
   if (chance(s, 1 / 16)) {
     const id = pick(s, living);

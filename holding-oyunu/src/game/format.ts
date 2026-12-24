@@ -33,7 +33,9 @@ export const signedPct = (x: number, digits = 1) => {
   return flat ? pct(0, digits) : (x > 0 ? '+' : '') + pct(x, digits);
 };
 export const signedTl = (x: number) => (x > 0 ? '+' : '') + tl(x);
-export const price = (x: number) => num(x, x >= 1000 ? 0 : x >= 10 ? 2 : 3);
+/** Kişi ve kullanıcı sayısı: 1,2 milyon */
+export const compact = (x: number) => scaled(Math.round(x), UNITS);
+export const price = (x: number) => num(x, x >= 1000 ? 0 : x >= 10 ? 2 : x >= 0.1 ? 3 : x >= 0.001 ? 5 : 7);
 
 export const monthOf = (day: number) => Math.floor((day % DAYS_PER_YEAR) / DAYS_PER_MONTH);
 export function date(day: number): string {

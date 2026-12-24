@@ -1,11 +1,17 @@
 import {
   ASSETS, BASE_WAGE, CAMPAIGNS, COUNTRIES, COUNTRY_IDS, MARKETING, SECTORS, STAGES, START_FX, STORE_SIZES, UPGRADES, UPGRADE_IDS,
 } from './data';
+import { condFactor, freshFactor } from './care';
+import { fleetValue } from './fleet';
+import { synergy } from './group';
 import { managerCost, rivalFactor } from './people';
+import { skilledCrew, staffCost, staffEffect } from './staff';
 import { monthOf } from './format';
 import { clamp } from './rng';
 import type { CampaignId, CountryId, Firm, Flow, GameState, ManagerSkill, SectorId, UpgradeId } from './types';
 
+/** Çatı holdingin toplu satın alma indirimi */
+export const ROOF_SAVING = 0.98;
 export const emptyFlow = (): Flow => ({
   revenue: 0, exportRevenue: 0, material: 0, wages: 0, energy: 0, rent: 0, marketing: 0, logistics: 0, management: 0,
   profit: 0, produced: 0, sold: 0, demand: 0, capacity: 0,
@@ -74,6 +80,12 @@ export function materialIndex(s: GameState, sector: SectorId): number {
   return local + imported / cpi;
 }
 
+/** Emtia ya da döviz %10 pahalanınca cironun yüzde kaçı eriyor (0,01 = 1 puan) */
+export function exposure(sector: SectorId, key: string): number {
+  const S = SECTORS[sector];
+  return ((S.mix as Record<string, number>)[key] ?? 0) * S.material * 0.1 + (key === 'petrol' ? S.energy * 0.05 : 0);
+}
+
 export function sectorDemand(s: GameState, sector: SectorId): number {
   let d = s.sectorIdx[sector] * Math.pow(s.macro.mood, SECTORS[sector].cyclical) * SECTORS[sector].season[monthOf(s.day)];
   // Yüksek reel faiz, kredili alınan ürünleri soğutur
@@ -86,7 +98,7 @@ export const qualityTarget = (f: Firm) =>
   clamp(40 + f.up.arge * 5 + (f.wage - 1) * 25 + (f.morale - 55) * 0.12, 5, 100);
 /** `prestige`: patronun yaşam tarzından gelen küçük tanınırlık katkısı */
 export const brandTarget = (f: Firm, prestige = 0) => clamp(MARKETING[f.marketing].brand + (f.quality - 50) * 0.4 + prestige, 0, 100);
-export const moraleTarget = (f: Firm) => clamp(55 + (f.wage - 1) * 100, 5, 100);
+export const moraleTarget = (f: Firm) => clamp(55 + (f.wage - 1) * 100 - (f.team.some((x) => x.trait === 'huysuz') ? 5 : 0) + (f.cheer > 0 ? 12 : 0) - (f.slump > 0 ? 18 : 0), 5, 100);
 
 /** İhracatta bir günlük potansiyel talep (birim) */
 export function exportDemand(s: GameState, f: Firm, c: CountryId): number {
@@ -106,23 +118,23 @@ export function shippingIndex(s: GameState): number {
   return x;
 }
 
-/** Şirketin bir gününü hesaplar. `noise` yalnızca iç talebi oynatır; `steady` stok hareketini dışarıda bırakır. */
+/** Şirketin bir gününü hesaplar. `noise` yalnızca iç talebi oynatır; `steady` stok hareketini ve acemiliği dışarıda bırakır. */
 export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flow: Flow; stock: number; customers: number } {
   const S = SECTORS[f.sector];
   const st = STAGES[f.stage];
   const { cpi } = s.macro;
   const base = baseRevenue(f.sector, f.stage, cpi);
   const units = S.cap * st.mult;
-  const capacity = units * (1 + 0.18 * f.up.makine);
-  const staffed = Math.min(1, f.workers / workersNeeded(f));
+  const capacity = units * (1 + 0.18 * f.up.makine) * condFactor(f) * (1 + staffEffect(f, 'usta'));
+  const staffed = Math.min(1, (steady ? f.workers : skilledCrew(f)) / workersNeeded(f));
   const boss = (skill: ManagerSkill) => (f.manager?.skill === skill ? 0.02 + 0.02 * f.manager.level : 0);
-  const output = f.closedDays > 0 ? 0 : capacity * staffed * (0.7 + 0.0055 * f.morale) * (1 + boss('uretim'));
+  const output = f.closedDays > 0 ? 0 : capacity * staffed * (0.7 + 0.0055 * f.morale) * (1 + boss('uretim')) * (f.slump > 0 ? 0.88 : 1);
 
   const c = f.campaign && s.day <= f.campaign.until ? CAMPAIGNS[f.campaign.id] : null;
   const price = f.price * (c?.price ?? 1);
   const home =
     units * st.reach * (0.65 + (0.7 * f.brand) / 100) * (0.7 + (0.6 * f.quality) / 100) *
-    Math.pow(price, -S.elasticity) * sectorDemand(s, f.sector) * rivalFactor(s, f.sector) * (1 + boss('satis')) * (f.boost?.mult ?? 1) * storeReach(f) * (c?.demand ?? 1) * noise;
+    Math.pow(price, -S.elasticity) * sectorDemand(s, f.sector) * rivalFactor(s, f.sector) * (1 + boss('satis')) * (1 + staffEffect(f, 'satis')) * freshFactor(f) * synergy(s, f.sector) * (f.boost?.mult ?? 1) * storeReach(f) * (c?.demand ?? 1) * noise;
   const abroad = COUNTRY_IDS.filter((c) => (f.exports[c] ?? 0) > 0).map((id) => ({ c: id, d: exportDemand(s, f, id) }));
   const demand = home + abroad.reduce((n, x) => n + x.d, 0);
 
@@ -150,13 +162,13 @@ export function firmDay(s: GameState, f: Firm, noise = 1, steady = false): { flo
   flow.sold += homeSold;
   flow.revenue = homeSold * S.price * cpi * price + flow.exportRevenue;
   // Kaliteli ürün daha pahalı girdi ister
-  flow.material = (0.85 + (0.35 * f.quality) / 100) * produced * S.price * cpi * S.material * materialIndex(s, f.sector) * (1 - 0.012 * f.stage) * (1 - boss('finans'));
+  flow.material = (0.85 + (0.35 * f.quality) / 100) * produced * S.price * cpi * S.material * materialIndex(s, f.sector) * (1 - 0.012 * f.stage) * (1 - boss('finans')) * (1 - staffEffect(f, 'alim')) * (s.roof === null ? 1 : ROOF_SAVING);
   flow.wages = (f.workers * monthlyWage(f, cpi)) / 30;
   const oilReal = (s.assets.petrol.price / ASSETS.petrol.base) * (s.macro.fx / START_FX) / cpi;
   flow.energy = base * S.energy * (0.5 + 0.5 * oilReal) * (0.3 + (0.7 * produced) / units) * (1 - 0.08 * Math.min(f.up.enerji, 12));
   flow.rent = base * (st.rent + STORE_SIZES[f.store].rent + 0.01 * network(f));
   flow.marketing = base * MARKETING[f.marketing].cost;
-  flow.management = f.manager ? managerCost(f, f.manager, cpi) / 30 : 0;
+  flow.management = (f.manager ? managerCost(f, f.manager, cpi) / 30 : 0) + staffCost(f, cpi) / 30;
   flow.profit = flow.revenue - flow.material - flow.wages - flow.energy - flow.rent - flow.marketing - flow.logistics - flow.management;
   // Büyük ölçekte satışın bir kısmı bayi ve toptancıya gider, kapıdan giren kişi ciro kadar artmaz
   const customers = S.service && f.closedDays > 0 ? 0 : Math.round(home * S.visitors * Math.pow(st.mult, -0.1));
@@ -187,7 +199,7 @@ export function firmValue(s: GameState, f: Firm): number {
   // Küçük esnafın kârı kişiye bağlıdır, büyük markanınki yıllarca sürer
   const pe = STAGES[f.stage].multiple * s.macro.mood * clamp(1.15 - (s.macro.rate - 0.16) * 0.9, 0.7, 1.25);
   const earnings = f.profitEma * 12 * 0.75 * pe;
-  return Math.max(book * 0.7, book * 0.35 + earnings * 0.8);
+  return Math.max(book * 0.7, book * 0.35 + earnings * 0.8) + fleetValue(s, f);
 }
 
 export function newFirm(s: GameState, sector: SectorId, name: string): Firm {
@@ -197,5 +209,6 @@ export function newFirm(s: GameState, sector: SectorId, name: string): Firm {
     quality: 42, brand: 22, morale: 58, stock: 0, ownership: 1, exports: {},
     profitEma: 0, monthProfit: 0, profitHist: [], closedDays: 0, boost: null, last: emptyFlow(), manager: null,
     store: 0, branches: 0, days: [], campaign: null, cooldowns: {},
+    rookies: 0, team: [], met: [], cond: 100, fresh: 100, priceGoal: 1, wageGoal: 1, bonuses: [], cheer: 0, slump: 0, fleet: [],
   };
 }

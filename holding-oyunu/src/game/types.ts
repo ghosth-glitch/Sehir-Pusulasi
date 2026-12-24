@@ -6,7 +6,8 @@ export type AssetId =
   | 'endeks' | 'enerji' | 'havayolu' | 'banka' | 'tekno' | 'gyo'
   | 'dogalgaz' | 'kahve' | 'pamuk' | 'eur' | 'eth' | 'tahvil' | 'dunya'
   | 'ruzgar' | 'denizci' | 'sigorta' | 'cip' | 'oyun' | 'telekom' | 'medya' | 'cimento' | 'celik' | 'maden' | 'oto'
-  | 'savunma' | 'ilac' | 'market' | 'besin' | 'dokuma' | 'otel';
+  | 'savunma' | 'ilac' | 'market' | 'besin' | 'dokuma' | 'otel'
+  | 'sol' | 'pati' | 'simit' | 'roket' | 'dedem' | 'uzayli';
 export type CountryId = 'irak' | 'balkan' | 'kazakistan' | 'korfez' | 'almanya' | 'ingiltere' | 'abd' | 'japonya';
 export type Regime = 'genisleme' | 'normal' | 'durgunluk' | 'kriz';
 export type CampaignId = 'indirim' | 'vitrin' | 'influencer' | 'sadakat' | 'uzunmesai';
@@ -22,7 +23,7 @@ export interface Flow {
   rent: number;
   marketing: number;
   logistics: number;
-  /** Genel müdür maaşı */
+  /** Genel müdür ve kilit elemanların maaşı */
   management: number;
   profit: number;
   produced: number;
@@ -39,6 +40,28 @@ export interface Manager {
   level: number;
   /** Fiyat, kadro ve reklamı kendisi yönetsin mi */
   auto: boolean;
+}
+
+export type StaffRole = 'usta' | 'satis' | 'alim' | 'ik';
+export type StaffTrait = 'caliskan' | 'sadik' | 'hirsli' | 'huysuz' | 'ogretici' | 'dengeli';
+/** Adıyla tanınan kilit eleman */
+export interface Employee {
+  id: string;
+  name: string;
+  role: StaffRole;
+  age: number;
+  years: number;
+  cv: number;
+  /** Gerçek beceri (1–5) */
+  skill: number;
+  trait: StaffTrait;
+  /** Aylık maliyet biriminin katı */
+  pay: number;
+  since: number;
+  /** 0–100; düşükse ayrılır */
+  loyalty: number;
+  /** İşe alınmadan önce görüşüldü mü */
+  known: boolean;
 }
 
 export interface Rival {
@@ -123,6 +146,23 @@ export interface Firm {
   /** Kampanyanın yeniden açılabileceği gün */
   cooldowns: Partial<Record<CampaignId, number>>;
   manager: Manager | null;
+  /** Eğitimi süren işçiler (kesirli olabilir) */
+  rookies: number;
+  team: Employee[];
+  /** Bu ay görüşülen adaylar */
+  met: string[];
+  /** Tesisin bakımı ve ürünün yeniliği, 0–100 */
+  cond: number;
+  fresh: number;
+  /** Oyuncunun son belirlediği fiyat ve maaş; enflasyon bunlardan uzaklaştırır */
+  priceGoal: number;
+  wageGoal: number;
+  /** İkramiye verilen günler; coşkunun ve motivasyon düşüşünün kalan günü */
+  bonuses: number[];
+  cheer: number;
+  slump: number;
+  /** Yalnız taşımacılıkta */
+  fleet: Vehicle[];
 }
 
 export interface AssetState {
@@ -130,12 +170,20 @@ export interface AssetState {
   hist: number[];
   /** Borsadan çıkarıldıysa yeniden işlem göreceği gün */
   delistedUntil: number | null;
+  /** Küçük kriptoda süren çılgınlığın kalan günü */
+  heat?: number;
 }
 
 export interface Position {
   qty: number;
   /** Toplam maliyet (₺) */
   cost: number;
+  /** `lockDay` günü alınan `lockQty` adet, ertesi güne kadar satılamaz */
+  lockDay?: number;
+  lockQty?: number;
+  /** Otomatik satış: zarar (0,25 = −%25) ve kâr (1 = +%100) sınırı */
+  stop?: number;
+  take?: number;
 }
 
 export interface Macro {
@@ -214,6 +262,87 @@ export interface Rich {
   worth: number;
 }
 
+export type SubPlan = 'buyume' | 'denge' | 'kar';
+/** Holding grubundaki şirket payı */
+export interface Sub {
+  id: string;
+  name: string;
+  field: string;
+  /** Şirketin tamamının değeri ($) */
+  worth: number;
+  share: number;
+  /** Ödenen toplam (₺) */
+  cost: number;
+  since: number;
+  plan: SubPlan;
+  hist: number[];
+  /** Bugüne kadar alınan kâr payı (₺) */
+  paid: number;
+}
+/** Rekabet Kurulu onayı bekleyen satın alma; bedeli bloke */
+export interface Deal {
+  name: string;
+  field: string;
+  worth: number;
+  share: number;
+  price: number;
+  due: number;
+  /** Sektör rakibiyse */
+  sector?: SectorId;
+}
+export type BankId = 'kule' | 'cinar' | 'turkuaz' | 'atlas';
+export type FinancePolicy = 'siki' | 'dengeli' | 'gevsek';
+/** Oyuncunun kredi veren şirketi; tutarlar ₺ */
+export interface FinanceCo {
+  name: string;
+  since: number;
+  cash: number;
+  /** Halktan toplanan mevduat ve sermayenin kaç katına kadar toplanacağı */
+  funds: number;
+  leverage: number;
+  /** Düzenli ödenen, geciken ve icradaki krediler */
+  book: number;
+  late: number;
+  legal: number;
+  rateAdd: number;
+  policy: FinancePolicy;
+  /** Güven, 0–100 */
+  rep: number;
+  /** Eski dosyalar kendiliğinden icraya gitsin mi */
+  auto: boolean;
+  called: number;
+  served: number;
+  repaid: number;
+  lost: number;
+  hist: number[];
+  last: { lent: number; paid: number; late: number; recovered: number; loss: number; interest: number; fundCost: number; cost: number } | null;
+}
+export type SiteKind = 'forum' | 'haber' | 'pazar' | 'oyun' | 'video' | 'sosyal';
+export interface Site {
+  id: string;
+  kind: SiteKind;
+  name: string;
+  since: number;
+  /** Aylık etkin kullanıcı */
+  users: number;
+  quality: number;
+  /** Fikrin tutma gücü (0–1) */
+  potential: number;
+  features: number;
+  server: number;
+  crew: number;
+  promo: number;
+  ads: number;
+  monthProfit: number;
+  profitEma: number;
+  hist: number[];
+}
+export type VehicleId = 'panelvan' | 'kamyonet' | 'kamyon' | 'agir' | 'tir' | 'mega' | 'pervane' | 'orta' | 'jumbo' | 'yeni';
+export interface Vehicle { model: VehicleId; n: number; leased: boolean; born: number }
+
+export interface Term { bank?: BankId; amount: number; rate: number; days: number; until: number }
+export interface Credit { bank?: BankId; left: number; rate: number; months: number; pay: number }
+
 export interface MonthRecord {
   day: number;
   revenue: number;
@@ -233,13 +362,32 @@ export interface GameState {
   cash: number;
   loan: number;
   deposit: number;
+  terms: Term[];
+  credits: Credit[];
+  group: Sub[];
+  /** Ana banka ve kredi notu (0–1900) */
+  bank: BankId;
+  score: number;
+  finance: FinanceCo | null;
+  sites: Site[];
+  /** Çatı holdinge geçilen gün; teklifin yeniden sorulacağı gün */
+  roof: number | null;
+  roofAsk: number;
+  deals: Deal[];
+  /** Süren dünya gündemi */
+  saga: { id: string; step: number; from: number; next: number } | null;
+  lastSaga: string | null;
+  /** Bu günden önce yeni gündem başlamaz */
+  sagaRest: number;
   firms: Firm[];
   positions: Partial<Record<AssetId, Position>>;
+  /** Bugünkü alım satım hacmi (₺) */
+  turnover?: { day: number; by: Partial<Record<AssetId, number>> };
   macro: Macro;
   assets: Record<AssetId, AssetState>;
   sectorIdx: Record<SectorId, number>;
   impacts: Impact[];
-  rumors: { day: number; eventId: string; real: boolean }[];
+  rumors: { day: number; eventId: string; real: boolean; /** Söylenti fiyatın yarısını oynattı mı */ priced?: boolean }[];
   ventures: { day: number; name: string; amount: number; mult: number }[];
   news: NewsItem[];
   newsSeq: number;

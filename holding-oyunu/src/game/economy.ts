@@ -2,6 +2,8 @@ import { ASSETS, ASSET_IDS, DAYS_PER_YEAR, REGIMES, SECTOR_IDS, START_FX } from 
 import { pct } from './format';
 import { chance, clamp, normal, rand } from './rng';
 import { RIPPLES, WORLD_EVENTS, type WorldEvent } from './newsEvents';
+import { stepScenario } from './scenarios';
+import { stepMeme } from './memes';
 import type { AssetId, GameState, NewsItem, Regime } from './types';
 
 const HISTORY = 180;
@@ -71,17 +73,22 @@ function centralBank(s: GameState) {
   });
 }
 
-export function applyWorldEvent(s: GameState, e: WorldEvent) {
+/** Olayın fiyat etkisini `k` ağırlığıyla uygular */
+function jolt(s: GameState, e: WorldEvent, k: number): NonNullable<NewsItem['moves']> {
   s.assets = { ...s.assets };
   const jumps = { ...e.jump, ...RIPPLES[e.id] };
   const moves: NonNullable<NewsItem['moves']> = [];
   for (const id of Object.keys(jumps) as AssetId[]) {
     if (s.assets[id].delistedUntil !== null) continue;
-    const r = (jumps[id] ?? 0) * (0.7 + rand(s) * 0.6);
+    const r = k * (jumps[id] ?? 0) * (0.7 + rand(s) * 0.6);
     s.assets[id] = { ...s.assets[id], price: s.assets[id].price * Math.exp(r) };
     moves.push(moveOf(s, id, Math.exp(r) - 1));
   }
-  moves.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+  return moves.sort((a, b) => Math.abs(b.r) - Math.abs(a.r));
+}
+
+export function applyWorldEvent(s: GameState, e: WorldEvent, k = 1) {
+  const moves = jolt(s, e, k);
   if (e.fx) s.macro.fx *= 1 + e.fx * (0.7 + rand(s) * 0.6);
   if (e.inflation) s.macro.inflation += e.inflation;
   if (e.impact) s.impacts = [...s.impacts, { ...e.impact }];
@@ -92,8 +99,9 @@ function stepWorldNews(s: GameState) {
   for (const r of s.rumors.filter((x) => x.day <= s.day)) {
     const e = WORLD_EVENTS.find((x) => x.id === r.eventId);
     if (!e) continue;
-    if (r.real) applyWorldEvent(s, e);
-    else addNews(s, { title: 'Söylenti boş çıktı', body: `“${e.rumor}” iddiası yalanlandı.`, tone: 'notr', kind: 'soylenti' });
+    // Söylenti etkinin yarısını önceden fiyata yazmıştı: doğruysa kalanı gelir, yanlışsa geri alınır
+    if (r.real) applyWorldEvent(s, e, r.priced ? 0.5 : 1);
+    else addNews(s, { title: 'Söylenti boş çıktı', body: `“${e.rumor}” iddiası yalanlandı.`, tone: 'notr', kind: 'soylenti', moves: r.priced ? jolt(s, e, -0.5).slice(0, 5) : [] });
   }
   s.rumors = s.rumors.filter((x) => x.day > s.day);
 
@@ -105,8 +113,8 @@ function stepWorldNews(s: GameState) {
   let roll = rand(s) * w.reduce((a, b) => a + b, 0);
   const e = pool[Math.max(0, w.findIndex((x) => (roll -= x) < 0))];
   if (e.rumor && chance(s, 0.65)) {
-    s.rumors = [...s.rumors, { day: s.day + 5 + Math.floor(rand(s) * 9), eventId: e.id, real: chance(s, 0.66) }];
-    addNews(s, { title: e.rumor, body: 'Doğrulanmamış bilgi. İnanmak ya da beklemek size kalmış.', tone: 'notr', kind: 'soylenti' });
+    s.rumors = [...s.rumors, { day: s.day + 5 + Math.floor(rand(s) * 9), eventId: e.id, real: chance(s, 0.66), priced: true }];
+    addNews(s, { title: e.rumor, body: 'Doğrulanmamış bilgi; piyasa yarısını şimdiden fiyatladı. Yalan çıkarsa geri alır.', tone: 'notr', kind: 'soylenti', moves: jolt(s, e, 0.5).slice(0, 5) });
   } else applyWorldEvent(s, e);
 }
 
@@ -130,6 +138,7 @@ export function stepEconomy(s: GameState) {
   m.fx *= Math.exp((m.inflation - 0.025) / DAYS_PER_YEAR + Math.log(ppp / m.fx) * 0.0016 + normal(s) * fxVol);
 
   stepWorldNews(s);
+  stepScenario(s);
 
   const riskShock = normal(s) * (chance(s, 0.02) ? 2.5 : 1);
   const oilShock = normal(s) * (chance(s, 0.02) ? 2.2 : 1);
@@ -139,13 +148,18 @@ export function stepEconomy(s: GameState) {
     const cur = assets[id];
     if (cur.delistedUntil !== null) {
       if (s.day >= cur.delistedUntil) {
-        const p = trend(s, id) * 0.5;
+        const p = a.meme ? a.base * s.macro.usCpi : trend(s, id) * 0.5;
         assets[id] = { price: p, hist: [p], delistedUntil: null };
-        addNews(s, { title: `${a.name} yeniden borsada`, body: 'Şirket yeni ortaklarla yapılandırıldı. Eski paylar değersizdi.', tone: 'notr', kind: 'piyasa' });
+        if (a.meme) addNews(s, { title: `${a.name} yeniden çıkarıldı`, body: 'Aynı ad, yeni kurucular, aynı vaatler. Eskisiyle ilgisi yok.', tone: 'notr', kind: 'borsa', moves: [{ id, r: 0, p }] });
+        else addNews(s, { title: `${a.name} yeniden borsada`, body: 'Şirket yeni ortaklarla yapılandırıldı. Eski paylar değersizdi.', tone: 'notr', kind: 'piyasa' });
       }
       continue;
     }
     if (id === 'usd') continue;
+    if (a.meme) {
+      assets[id] = stepMeme(s, id, cur);
+      continue;
+    }
     const own = Math.sqrt(Math.max(0, 1 - a.risk ** 2 - a.oil ** 2));
     let r =
       (a.vol * (m.regime === 'kriz' ? 1.5 : 1) / Math.sqrt(DAYS_PER_YEAR)) * (a.risk * riskShock + a.oil * oilShock + own * normal(s)) +
@@ -164,6 +178,7 @@ export function stepEconomy(s: GameState) {
       if (held) {
         s.positions = { ...s.positions };
         delete s.positions[id];
+        s.stats = { ...s.stats, tradeProfit: s.stats.tradeProfit - held.cost };
       }
       addNews(s, { title: `${a.name} iflas etti`, body: held ? 'Elinizdeki paylar değersiz kaldı.' : 'Hisse borsadan çıkarıldı; yatırımcılar her şeyini kaybetti.', tone: 'kotu', kind: 'piyasa' });
     }

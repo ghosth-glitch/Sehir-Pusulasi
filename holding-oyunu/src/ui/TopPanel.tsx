@@ -4,11 +4,14 @@ import Animated, { FadeIn } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { create } from 'zustand';
 
+import { financeValue } from '@/game/finance';
+import { sitesValue } from '@/game/sites';
+import { groupValue } from '@/game/group';
 import { ASSETS } from '@/game/data';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
 import { rankIn } from '@/game/rich';
 import type { GameState } from '@/game/types';
-import { creditLimit, firmsValue, investmentsValue, netWorthUsd } from '@/game/wealth';
+import { creditLimit, debtOf, firmsValue, investmentsValue, netWorthUsd, termsValue } from '@/game/wealth';
 import { play } from '@/sound';
 
 import { Row, Sym } from './kit';
@@ -70,7 +73,10 @@ export function Detail({ s, width }: { s: GameState; width: number }) {
   const parts: [string, number, string][] = [
     ['Şirketler', firmsValue(s), '#FFC42E'],
     ['Yatırımlar', investmentsValue(s), '#5EC5B4'],
-    ['Mevduat', s.deposit, '#8FB8F0'],
+    ['Grup', groupValue(s), '#D98E5F'],
+    ['Siteler', sitesValue(s), '#B07CD8'],
+    ['Finans', Math.max(0, financeValue(s)), '#6FCF97'],
+    ['Mevduat', s.deposit + termsValue(s), '#8FB8F0'],
     ['Kasa', Math.max(0, s.cash), '#E8F1EE'],
   ];
   const total = parts.reduce((n, [, v]) => n + v, 0) || 1;
@@ -79,8 +85,8 @@ export function Detail({ s, width }: { s: GameState; width: number }) {
   const cells: [string, string, string?][] = [
     ['Bu ayki ciro', tl(m.revenue)],
     ['Bu ayki kâr', signedTl(earned), toneOnDark(earned)],
-    ['Kredi borcu', tl(s.loan), s.loan > 0 ? C.downOnDark : undefined],
-    ['Kalan kredi hakkı', tl(Math.max(0, creditLimit(s) - s.loan))],
+    ['Kredi borcu', tl(debtOf(s)), debtOf(s) > 0 ? C.downOnDark : undefined],
+    ['Kalan kredi hakkı', tl(Math.max(0, creditLimit(s) - debtOf(s)))],
     ['Şirket / mağaza', `${s.firms.length} / ${shops}`],
     ['Çalışan', num(workers)],
     ['Enflasyon', pct(s.macro.inflation)],

@@ -1,5 +1,5 @@
 import { CAMPAIGN_IDS, COUNTRY_IDS, SECTOR_IDS, STAGES, UPGRADE_IDS } from '@/game/data';
-import { advanceDay, answerChoice, borrow, createGame, enterCountry, growFirm, openFirm, repay, startCampaign, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
+import { advanceDay, answerChoice, borrow, createGame, enterCountry, giveBonus, growFirm, maintainFirm, openFirm, renewProducts, repay, startCampaign, tuneFirm, upgradeFirm, type Result } from '@/game/engine';
 import { branchCost, campaignCost, forecastMonth, setupCost, stageUpCost, storeUpCost, upgradeCost } from '@/game/firm';
 import { salesTips } from '@/game/sales';
 import type { Firm, GameState, SectorId } from '@/game/types';
@@ -29,7 +29,7 @@ export function playBot(seed: number, sector: SectorId, years: number, onYear?: 
         }
       }
     }
-    take(tuneFirm(s, id, { marketing: best.marketing, price: best.price, staffing: best.staffing }));
+    take(tuneFirm(s, id, { marketing: best.marketing, price: best.price, staffing: best.staffing, wage: 1 }));
   };
 
   for (let d = 1; d <= years * 360 && !s.bankrupt; d++) {
@@ -41,6 +41,9 @@ export function playBot(seed: number, sector: SectorId, years: number, onYear?: 
 
     for (const { id } of s.firms) {
       const cur = () => s.firms.find((f) => f.id === id) as Firm;
+      if (cur().slump > 0) take(giveBonus(s, id));
+      if (cur().cond < 70) take(maintainFirm(s, id));
+      if (cur().fresh < 70) take(renewProducts(s, id));
       tune(id, cur());
       const reserve = setupCost(cur().sector, cur().stage, s.macro.cpi) * 0.08;
       const next = STAGES[cur().stage + 1];

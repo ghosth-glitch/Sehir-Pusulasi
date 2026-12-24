@@ -1,17 +1,18 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { clockText, dayPart, SPEED_MS } from '@/clock';
 import { DAYS_PER_MONTH, REGIMES } from '@/game/data';
 import { DISTRESS_LIMIT } from '@/game/engine';
 import { date, tl, usd } from '@/game/format';
 import { netWorth, netWorthUsd } from '@/game/wealth';
 import { PACES, useReduced, useSettings } from '@/settings';
 import { buzz, play } from '@/sound';
-import { SPEED_MS, useGame, useGameState, type Speed } from '@/store';
+import { useGame, useGameState, type Speed } from '@/store';
 
 import { FlyingCash } from './fx/FlyingCash';
 import { AnimatedNumber, Bounce, Pulse } from './fx/motion';
@@ -37,12 +38,23 @@ function MonthFill({ day, speed, color }: { day: number; speed: Speed; color: st
   const from = (day % DAYS_PER_MONTH) / DAYS_PER_MONTH;
   const t = useSharedValue(from);
   useEffect(() => {
-    t.set(from);
-    if (speed && !reduced) t.set(withTiming(from + 1 / DAYS_PER_MONTH, { duration: SPEED_MS[speed] * PACES[pace], easing: Easing.linear }));
+    const part = dayPart();
+    t.set(from + part / DAYS_PER_MONTH);
+    if (speed && !reduced) t.set(withTiming(from + 1 / DAYS_PER_MONTH, { duration: SPEED_MS[speed] * PACES[pace] * (1 - part), easing: Easing.linear }));
     return () => cancelAnimation(t);
   }, [from, speed, pace, reduced, t]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateX: `${(t.get() - 1) * 100}%` }] }));
   return <Animated.View style={[st.monthFill, { backgroundColor: color }, style]} />;
+}
+
+/** Oyun içi saat; yalnızca kendini yeniler */
+function Clock() {
+  const [text, setText] = useState(() => clockText(dayPart()));
+  useEffect(() => {
+    const t = setInterval(() => setText(clockText(dayPart())), 250);
+    return () => clearInterval(t);
+  }, []);
+  return <>{text}</>;
 }
 
 export function TopBar({ back, settings = true }: { back?: string; settings?: boolean }) {
@@ -100,7 +112,7 @@ export function TopBar({ back, settings = true }: { back?: string; settings?: bo
             ) : crisis ? (
               <Pulse><Text numberOfLines={1} style={[st.caption, { color: C.sign }]}>Ekonomik kriz</Text></Pulse>
             ) : (
-              <Text numberOfLines={1} style={st.caption}>Ekonomi: {REGIMES[s.macro.regime].label}</Text>
+              <Text numberOfLines={1} style={st.caption}><Clock /> · {REGIMES[s.macro.regime].label}</Text>
             )}
           </View>
           <TutorialTarget id="hiz"><Row style={st.speeds}>

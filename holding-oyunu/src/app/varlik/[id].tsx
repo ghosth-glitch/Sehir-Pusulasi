@@ -4,8 +4,9 @@ import { Pressable, View } from 'react-native';
 
 import { ASSETS } from '@/game/data';
 import { priceTry } from '@/game/economy';
-import { buyAsset, sellAsset } from '@/game/engine';
-import { num, price, signedPct, signedTl, tl } from '@/game/format';
+import { buyAsset, sellAsset, setOrder } from '@/game/engine';
+import { num, pct, price, signedPct, signedTl, tl } from '@/game/format';
+import { feeOf, impactOf, lockedQty, sellableQty } from '@/game/market';
 import { isStock } from '@/game/stocks';
 import type { AssetId } from '@/game/types';
 import { positionValue } from '@/game/wealth';
@@ -15,11 +16,13 @@ import { LineChart } from '@/ui/Chart';
 import { CompanyCard } from '@/ui/CompanyCard';
 import { change, quoteHist, quoteNow, quoteSign } from '@/ui/change';
 import { AmountPicker, Btn, Card, Row, Section, T } from '@/ui/kit';
-import { NewsRow } from '@/ui/News';
+import { Chips, NewsRow } from '@/ui/News';
 import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
 import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 
+const STOPS = [0, 0.1, 0.25, 0.5].map((x) => ({ id: String(x), label: x ? `−%${x * 100}` : 'Kapalı' }));
+const TAKES = [0, 0.25, 0.5, 1, 3].map((x) => ({ id: String(x), label: x ? `+%${x * 100}` : 'Kapalı' }));
 const RANGES = [{ d: 30, label: '1 ay' }, { d: 90, label: '3 ay' }, { d: 179, label: '6 ay' }];
 
 export default function AssetScreen() {
@@ -35,6 +38,9 @@ export default function AssetScreen() {
   const ch = change(hist, days);
   const pos = s.positions[id];
   const value = positionValue(s, id);
+  const locked = lockedQty(s, id);
+  const free = sellableQty(s, id) > 1e-9;
+  const slip = s.cash > 0 && !dead ? impactOf(s, id, s.cash) / s.cash : 0;
   const news = s.news.filter((n) => n.moves?.some((m) => m.id === id)).slice(0, 6);
   return (
     <View style={{ flex: 1 }}>
@@ -74,15 +80,26 @@ export default function AssetScreen() {
                 </View>
               </Row>
               <Row style={{ gap: 8 }}>
-                {[0.25, 0.5, 1].map((p) => <Btn key={p} kind="plain" small style={{ flex: 1 }} label={p === 1 ? 'Hepsini sat' : `%${p * 100} sat`} onPress={() => act((g) => sellAsset(g, id, p))} />)}
+                {[0.25, 0.5, 1].map((p) => <Btn key={p} kind="plain" small style={{ flex: 1 }} label={p === 1 ? 'Hepsini sat' : `%${p * 100} sat`} disabled={!free} onPress={() => act((g) => sellAsset(g, id, p))} />)}
               </Row>
+              {locked > 0 ? <T v="small" c={C.ink}>{free ? `${tl((value * locked) / pos.qty)} değerindeki bugünkü alımın` : 'Bugünkü alımın'} yarın satılabilir.</T> : null}
+              <View style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
+                <T v="label">Zarar şuna varırsa kendiliğinden sat</T>
+                <Chips items={STOPS} value={String(pos.stop ?? 0)} onChange={(v) => void act((g) => setOrder(g, id, { stop: Number(v) || undefined }))} />
+                <T v="label">Kâr şuna varırsa kendiliğinden sat</T>
+                <Chips items={TAKES} value={String(pos.take ?? 0)} onChange={(v) => void act((g) => setOrder(g, id, { take: Number(v) || undefined }))} />
+                <T v="small">Emir gün sonu fiyatından çalışır. Fiyat bir gecede çakılırsa sınırından daha kötüye satabilir.</T>
+              </View>
             </Card>
           </Section>
         ) : null}
 
         {dead ? null : (
           <Section title="Satın al" aside={`Kasada ${tl(s.cash)}`}>
-            <TutorialTarget id="satin-al"><Card><AmountPicker max={s.cash} actions={[{ label: 'Al', onPress: (x) => act((g) => buyAsset(g, id, x)) }]} /></Card></TutorialTarget>
+            <TutorialTarget id="satin-al"><Card>
+              <AmountPicker max={s.cash} actions={[{ label: 'Al', onPress: (x) => act((g) => buyAsset(g, id, x)) }]} />
+              <T v="small">Komisyon {pct(feeOf(id))}. Aldığını ertesi gün satabilirsin.{slip > 0.005 ? ` Piyasası dar: bütün kasanla alırsan fiyatı kendin yükseltir, ${pct(slip, 0)} kaybedersin.` : ''}</T>
+            </Card></TutorialTarget>
           </Section>
         )}
         {isStock(id) && !dead ? <CompanyCard id={id} /> : null}

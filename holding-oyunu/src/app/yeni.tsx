@@ -65,6 +65,7 @@ export default function NewFirm() {
             );
           })}
         </TutorialTarget>
+        {s.tutorial === null ? <Btn label="Ya da internet sitesi kur" icon="web" kind="plain" onPress={() => router.push('/siteler')} /> : null}
       </GuideScreen>
     </View>
   );

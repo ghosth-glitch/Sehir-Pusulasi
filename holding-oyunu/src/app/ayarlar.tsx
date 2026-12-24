@@ -2,9 +2,10 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
+import { SPEED_MS } from '@/clock';
 import { num } from '@/game/format';
 import { PACES, useReduced, useSettings, type Pace } from '@/settings';
-import { SPEED_MS, useGame, useGameState } from '@/store';
+import { useGame, useGameState } from '@/store';
 import { Btn, Card, ConfirmBtn, Screen, Section, T, Toggle } from '@/ui/kit';
 import { Chips } from '@/ui/News';
 import { TopBar } from '@/ui/TopBar';
@@ -38,7 +39,7 @@ export default function SettingsScreen() {
         <Section title="Oyun temposu">
           <Card>
             <Chips items={PACE} value={pace} onChange={(p) => change({ pace: p })} />
-            <T v="small">Normal hızda bir gün {num((SPEED_MS[1] * PACES[pace]) / 1000, 1)} saniye, bir ay yaklaşık {num((SPEED_MS[1] * PACES[pace] * 30) / 1000)} saniye sürer.</T>
+            <T v="small">Normal hızda bir gün {num((SPEED_MS[1] * PACES[pace]) / 1000)} saniye sürer. Hızlı düğmesi iki, çok hızlı düğmesi dört kat hızlandırır.</T>
           </Card>
         </Section>
         <Section title="Ses ve titreşim">

@@ -1,7 +1,8 @@
 import {
   ASSETS, CAMPAIGNS, CAMPAIGN_IDS, COUNTRIES, COUNTRY_IDS, EXPORT_STAGE, MARKETING, SECTORS, STAGES, STORE_SIZES,
 } from './data';
-import { enterCountry, growStore, openBranch, startCampaign, tuneFirm, TUNING_RANGE, upgradeFirm, type Result } from './engine';
+import { isStale, maintainCost, renewCost } from './care';
+import { bonusCost, bonusesLeft, enterCountry, giveBonus, growStore, maintainFirm, openBranch, relabel, renewProducts, startCampaign, tuneFirm, TUNING_RANGE, upgradeFirm, type Result } from './engine';
 import {
   branchCost, brandTarget, campaignCost, campaignWait, exportEntryCost, firmDay, forecastMonth, materialIndex, maxBranches, maxLevel, moraleTarget,
   qualityTarget, storeUpCost, upgradeCost, workersNeeded,
@@ -55,6 +56,33 @@ export function salesTips(s: GameState, f: Firm): SalesTip[] {
   const floor = S.price * S.cap * STAGES[f.stage].mult * cpi * 30 * 0.01;
   const add = (t: SalesTip, rank = t.gain ?? 0) => void tips.push({ ...t, rank });
   const managed = f.manager?.auto === true;
+
+  if (!managed && isStale(f)) {
+    const gain = Math.max(floor * 1.2, forecastMonth(s, { ...f, price: f.priceGoal, wage: f.wageGoal }).profit - now);
+    add({
+      id: 'etiket', tone: 'uyari', title: 'Etiketler eski kaldı', gain,
+      body: `Her şey pahalandı, sen aynı fiyattan satıyorsun. Fiyatın piyasanın ${pct(f.price, 0)}, maaşların ${pct(f.wage, 0)} düzeyine indi.`,
+      action: { label: 'Fiyat ve maaşı güncelle', run: (x) => relabel(x, f.id) },
+    });
+  }
+  for (const [id, score, ok, title, body, label, cost, run] of [
+    ['bakim', f.cond, 65, 'Bakım zamanı geldi', 'Bakımsız tesis yavaşlar, sonunda durur. Arızanın onarımı daha pahalıdır.', 'Bakım yaptır', maintainCost(f, cpi), maintainFirm],
+    ['yenilik', f.fresh, 65, 'Raflar tanıdık geliyor', 'Aynı ürünü gören müşteri uğramaz olur.', 'Ürün yenile', renewCost(f, cpi), renewProducts],
+  ] as const) {
+    if (score >= ok) continue;
+    const gain = Math.max(floor, forecastMonth(s, { ...f, cond: id === 'bakim' ? 100 : f.cond, fresh: id === 'yenilik' ? 100 : f.fresh }).profit - now);
+    add({ id, tone: score < 40 ? 'kotu' : 'uyari', title, body: `${body} Şu an ${Math.round(score)} puan.`, gain, ...(s.cash >= cost ? { action: { label: `${label} (${tl(cost)})`, run: (x: GameState) => run(x, f.id) } } : {}) });
+  }
+
+  if ((f.slump > 0 || f.morale < 42) && bonusesLeft(s, f) > 0) {
+    const cost = bonusCost(s, f);
+    const gain = Math.max(floor, forecastMonth(s, { ...f, slump: 0, morale: Math.min(100, f.morale + 18) }).profit - now);
+    add({
+      id: 'ikramiye', tone: 'uyari', title: f.slump > 0 ? 'Motivasyon düştü' : 'Ekip yorgun', gain,
+      body: `Herkes ağırdan alıyor. Yarım maaş ikramiye havayı değiştirir; bu yıl ${bonusesLeft(s, f)} hakkın var.`,
+      ...(s.cash >= cost ? { action: { label: `İkramiye ver (${tl(cost)})`, run: (x: GameState) => giveBonus(x, f.id) } } : {}),
+    });
+  }
 
   if (f.closedDays > 0) {
     add({

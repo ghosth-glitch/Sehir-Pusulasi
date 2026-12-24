@@ -3,11 +3,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { advice } from '@/game/advice';
 import { COUNTRIES, COUNTRY_IDS, EXPORT_STAGE, IPO_STAGE, MARKETING, SECTORS, STAGES, UPGRADES, UPGRADE_IDS } from '@/game/data';
-import { enterCountry, fireManager, hireManager, setManagerAuto, goPublic, growFirm, IPO_SHARE, MIN_OWNERSHIP, sellFirm, tuneFirm, TUNING_RANGE, upgradeFirm, type FirmTuning } from '@/game/engine';
+import { bonusCost, bonusesLeft, enterCountry, fireManager, giveBonus, hireManager, setManagerAuto, goPublic, growFirm, maintainFirm, relabel, renewProducts, IPO_SHARE, MIN_OWNERSHIP, sellFirm, tuneFirm, TUNING_RANGE, upgradeFirm, type FirmTuning } from '@/game/engine';
 import {
   exportDemand, exportEntryCost, exportUnitPrice, firmValue, forecastMonth, materialIndex, maxLevel, monthlyWage, qualityTarget, brandTarget, moraleTarget,
   sectorDemand, stageUpCost, upgradeCost, workersNeeded,
 } from '@/game/firm';
+import { isStale, maintainCost, renewCost } from '@/game/care';
+import { fleetMonth } from '@/game/fleet';
 import { managerCandidates, managerCost, marketShares, prestige, rivalFactor, SKILLS } from '@/game/people';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
 import type { Firm } from '@/game/types';
@@ -40,7 +42,7 @@ export default function FirmScreen() {
   const need = workersNeeded(f);
   const step = (key: keyof FirmTuning, by: number) => (dir: -1 | 1) => void act((g) => tuneFirm(g, f.id, { [key]: f[key] + dir * by }));
   const range = (key: keyof FirmTuning) => ({ canDown: !(boss?.auto && key !== 'wage') && f[key] > TUNING_RANGE[key][0] + 0.001, canUp: !(boss?.auto && key !== 'wage') && f[key] < TUNING_RANGE[key][1] - 0.001 });
-  const costs: [string, number][] = [['Hammadde', m.material], ['Maaşlar', m.wages], ['Enerji', m.energy], ['Kira', m.rent], ['Reklam', m.marketing], ['Nakliye ve gümrük', m.logistics], ['Genel müdür', m.management]];
+  const costs: [string, number][] = [['Hammadde', m.material], ['Maaşlar', m.wages], ['Enerji', m.energy], ['Kira', m.rent], ['Reklam', m.marketing], ['Nakliye ve gümrük', m.logistics], ['Müdür ve kilit ekip', m.management]];
 
   return (
     <View style={{ flex: 1 }}>
@@ -87,9 +89,11 @@ export default function FirmScreen() {
           <Card>
             {boss?.auto ? <T v="small">Fiyat, kadro ve reklamı {boss.name} yönetiyor. Karışmak için aşağıdan yetkiyi geri alın.</T> : null}
             <TutorialTarget id="karar-fiyat"><Stepper label="Satış fiyatı" hint={`${tl(S.price * cpi * f.price)} / ${S.unit}, piyasaya göre`} value={`%${Math.round(f.price * 100)}`} {...range('price')} onStep={step('price', 0.05)} /></TutorialTarget>
-            <Stepper label="Kadro" hint={`${num(f.workers)} işçi, tam kadro ${num(need)}`} value={`%${Math.round(f.staffing * 100)}`} {...range('staffing')} onStep={step('staffing', 0.05)} />
+            <Stepper label="Kadro" hint={`${num(f.workers)} işçi${f.rookies >= 1 ? `, ${num(f.rookies)} acemi` : ''}, tam kadro ${num(need)}`} value={`%${Math.round(f.staffing * 100)}`} {...range('staffing')} onStep={step('staffing', 0.05)} />
             <Stepper label="Maaş" hint={`${tl(monthlyWage(f, cpi))} / kişi, piyasaya göre`} value={`%${Math.round(f.wage * 100)}`} {...range('wage')} onStep={step('wage', 0.05)} />
             <TutorialTarget id="karar-reklam"><Stepper label="Reklam" hint={m.marketing > 0 ? `Ayda ${tl(m.marketing)}` : 'Marka gücü zamanla erir'} value={MARKETING[f.marketing].label} {...range('marketing')} onStep={step('marketing', 1)} /></TutorialTarget>
+            <Btn small kind="plain" icon="gift" label={bonusesLeft(s, f) > 0 ? `İkramiye ver · ${tl(bonusCost(s, f))} · yılda ${bonusesLeft(s, f)} hak` : 'Bu yılın iki ikramiyesi verildi'} disabled={bonusesLeft(s, f) <= 0 || s.cash < bonusCost(s, f)} onPress={() => act((g) => giveBonus(g, f.id))} />
+            {f.slump > 0 ? <T v="small" c={C.down}>Motivasyon düştü: üretim %12 yavaş, kendiliğinden {f.slump} günde geçer.</T> : f.cheer > 0 ? <T v="small" c={C.up}>İkramiyenin neşesi {f.cheer} gün daha sürer.</T> : null}
             <Row style={{ gap: 12, alignItems: 'flex-start', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 12 }}>
               <Meter label="Kalite" value={f.quality} color={C.petrol} mark={next?.minQuality} note={trendNote(f.quality, qualityTarget(f))} />
               <Meter label="Marka" value={f.brand} color={S.color} note={trendNote(f.brand, brandTarget(f, prestige(s)))} />
@@ -97,6 +101,28 @@ export default function FirmScreen() {
             </Row>
           </Card>
         </Section>
+
+        <Section title="İşletmenin hâli">
+          <Card>
+            <Row style={{ gap: 12, alignItems: 'flex-start' }}>
+              <Meter label="Bakım" value={f.cond} color={f.cond < 50 ? C.down : C.petrol} note={f.cond < 40 ? 'Arıza kapıda' : f.cond < 70 ? 'Üretim yavaşladı' : 'Sorunsuz çalışıyor'} />
+              <Meter label="Ürün yeniliği" value={f.fresh} color={f.fresh < 50 ? C.down : S.color} note={f.fresh < 70 ? 'Müşteri sıkılıyor' : 'İlgi canlı'} />
+            </Row>
+            <Row style={{ gap: 8 }}>
+              <Btn small kind="plain" style={{ flex: 1 }} label={f.cond > 95 ? 'Bakım yeni' : `Bakım · ${tl(maintainCost(f, cpi))}`} disabled={f.cond > 95 || s.cash < maintainCost(f, cpi)} onPress={() => act((g) => maintainFirm(g, f.id))} />
+              <Btn small kind="plain" style={{ flex: 1 }} label={f.fresh > 95 ? 'Ürünler yeni' : `Yenile · ${tl(renewCost(f, cpi))}`} disabled={f.fresh > 95 || s.cash < renewCost(f, cpi)} onPress={() => act((g) => renewProducts(g, f.id))} />
+            </Row>
+            {isStale(f) ? (
+              <>
+                <T>Fiyat ve maaşların enflasyonun gerisinde: fiyat %{Math.round(f.price * 100)}, maaş %{Math.round(f.wage * 100)}.</T>
+                <Btn label="Etiketleri ve maaşları güncelle" icon="tag-edit" onPress={() => act((g) => relabel(g, f.id))} />
+              </>
+            ) : <T v="small">Enflasyon {pct(s.macro.inflation)}: etiketin ve maaşların her gün biraz geride kalır, arada güncelle.</T>}
+          </Card>
+        </Section>
+
+        {f.sector === 'lojistik' ? <Btn label={f.fleet.length ? `Filo · ayda ${signedTl(fleetMonth(s, f).profit)}` : 'Filo kur: araç al ya da kirala'} icon={f.stage >= 4 ? 'airplane' : 'truck'} onPress={() => router.push(`/filo/${f.id}`)} /> : null}
+        <Btn label={`Ekip ve işe alım${f.team.length ? ` · ${f.team.length}/4 kilit eleman` : ''}`} icon="account-group" kind="plain" onPress={() => router.push(`/ekip/${f.id}`)} />
 
         <Section title="Rakipler" aside="İç pazar payı">
           <Card style={{ gap: 10 }}>
@@ -113,6 +139,7 @@ export default function FirmScreen() {
               </View>
             ))}
             <T v="small">{Math.abs(rivalFactor(s, f.sector) - 1) < 0.005 ? 'Rakipler şu an talebinizi etkilemiyor.' : `Rakiplerin hamleleri talebinizi şu an ${signedPct(rivalFactor(s, f.sector) - 1, 0)} etkiliyor.`} Firmaların tamamı hayalîdir.</T>
+            <Btn small kind="plain" label="Rakibini satın al" onPress={() => router.push('/grup')} />
           </Card>
         </Section>
 
@@ -124,7 +151,7 @@ export default function FirmScreen() {
               <T>Kapasite yaklaşık {num(next.mult / STAGES[f.stage].mult, 0)} katına çıkar, kadro ve gider de büyür.{f.stage + 1 === EXPORT_STAGE ? ' Dünyaya açılırsın.' : ''}{f.stage + 1 === IPO_STAGE ? ' Halka arz hakkı gelir.' : ''}</T>
               <Check ok={f.quality >= next.minQuality} text={`Kalite en az ${next.minQuality} (şu an ${num(Math.floor(f.quality * 10) / 10, 1)})`} />
               <Check ok={s.cash >= growCost} text={`Kasada ${tl(growCost)}`} />
-              <Btn label={`${tl(growCost)} yatır ve büyü`} icon="arrow-up-bold" disabled={s.cash < growCost || f.quality < next.minQuality} onPress={() => act((g) => growFirm(g, f.id))} />
+              <Btn label={`${tl(growCost)} yatır ve büyü`} icon="arrow-up-bold" disabled={s.cash < growCost || f.quality < next.minQuality} onPress={() => { if (act((g) => growFirm(g, f.id)) && f.sector === 'lojistik') router.push(`/filo/${f.id}?tur=${f.stage + 1 >= 4 ? 'hava' : 'kara'}`); }} />
             </Card>
           </Section>
         ) : null}

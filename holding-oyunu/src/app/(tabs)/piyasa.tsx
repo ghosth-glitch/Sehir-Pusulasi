@@ -17,9 +17,9 @@ import { Breaking, Chips } from '@/ui/News';
 import { C, LIFT, tone } from '@/ui/theme';
 import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 
-type Tab = 'Borsa' | 'Fon ve tahvil' | 'Döviz ve kripto' | 'Emtia';
-const TABS: { id: Tab; label: string }[] = [{ id: 'Borsa', label: 'Hisseler' }, { id: 'Fon ve tahvil', label: 'Fon ve tahvil' }, { id: 'Döviz ve kripto', label: 'Döviz ve kripto' }, { id: 'Emtia', label: 'Emtia' }];
-const HUE: Record<Tab, string> = { Borsa: C.sign, 'Fon ve tahvil': '#5EC5B4', 'Döviz ve kripto': '#6E93D6', Emtia: '#C98A4A' };
+type Tab = 'Borsa' | 'Fon ve tahvil' | 'Kripto' | 'Döviz' | 'Emtia';
+const TABS: { id: Tab; label: string }[] = [{ id: 'Borsa', label: 'Hisseler' }, { id: 'Fon ve tahvil', label: 'Fon ve tahvil' }, { id: 'Kripto', label: 'Kripto' }, { id: 'Döviz', label: 'Döviz' }, { id: 'Emtia', label: 'Emtia' }];
+const HUE: Record<Tab, string> = { Borsa: C.sign, 'Fon ve tahvil': '#5EC5B4', Kripto: '#B07CD8', Döviz: '#6E93D6', Emtia: '#C98A4A' };
 
 export default function Market() {
   const s = useGameState();
@@ -75,10 +75,13 @@ export default function Market() {
             {STOCK_IDS.filter((id) => STOCKS[id].field === f).map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}
           </Card>
         )) : (
+          <>
+          {tab === 'Kripto' ? <T>Küçük coinler bir günde on katına çıkabilir, bir gecede sıfırlanabilir. Çoğu zaman kaybettirir; ancak kaybetmeyi göze aldığın kadar koy.</T> : null}
           <Card style={{ padding: 0, gap: 0 }}>{ASSET_IDS.filter((id) => ASSETS[id].group === tab).map((id, i) => <AssetRow key={id} id={id} first={i === 0} />)}</Card>
+          </>
         )}
       </Section>
-      <T v="small">Alım satım komisyonu {pct(COMMISSION)}. Fiyatlar oyuna özel bir ekonomi modelinden gelir, gerçek piyasa verisi değildir; şirketler hayalîdir.</T>
+      <T v="small">Alım satım komisyonu {pct(COMMISSION)}, küçük coinlerde {pct(0.015)}. Bugün alınan yatırım ertesi gün satılabilir. Fiyatlar oyuna özel bir ekonomi modelinden gelir, gerçek piyasa verisi değildir; şirketler hayalîdir.</T>
     </GuideScreen>
   );
 }

@@ -16,18 +16,27 @@ npm run lint
 
 ## Oyun
 
-- **12 sektör:** gıda, tekstil, mobilya, elektronik, otomotiv, kozmetik, tarım, yapı malzemesi, taşımacılık, turizm, restoran, yazılım. Her birinin hammadde bağımlılığı, mevsimi, fiyat esnekliği ve kriz duyarlılığı farklıdır.
+- **12 sektör ve internet siteleri:** gıda, tekstil, mobilya, elektronik, otomotiv, kozmetik, tarım, yapı malzemesi, taşımacılık, turizm, restoran, yazılım. Her birinin hammadde bağımlılığı, mevsimi, fiyat esnekliği ve kriz duyarlılığı farklıdır.
 - **6 aşama:** dükkân → imalathane → fabrika → entegre tesis → sanayi grubu → küresel marka. İhracat fabrikada, halka arz entegre tesiste açılır.
 - **İçeri gir:** her sektörün dört boy mağazası ve üç boy üretim yeri vardır. Müşteriler gezer, kasada öder ya da nedenini söyleyip çıkar; bantlar gerçek doluluğa göre hızlanır.
 - **Mağaza, şube, kampanya:** mağaza aşamadan bağımsız büyür; şube ve beş kampanya iç talebi artırır.
 - **Günlük satış raporu:** ciro, müşteri, kaçan satış ve kazancı hesaplanmış, tek dokunuşla uygulanan öneriler.
 - **Kayıt:** otomatik kayda ek olarak üç yuva.
 - **Ekonomi:** büyüme/durgunluk/kriz döngüsü, enflasyon, merkez bankası faizi, dolar kuru, navlun.
-- **37 yatırım aracı:** 7 sektöre dağılmış 22 hayalî hisse, emtia, döviz, kripto, endeks fonu, dünya fonu ve devlet tahvili. Tekil hisseler tamamen batabilir.
+- **43 yatırım aracı:** 7 sektöre dağılmış 22 hayalî hisse, emtia, döviz, büyük kriptolar ve beş küçük coin, endeks fonu, dünya fonu ve devlet tahvili. Tekil hisseler tamamen batabilir.
 - **Finans haberleri:** şirketler üç ayda bir bilanço açıklar, temettü dağıtır, fabrika kurar, ihaleye girer, ürün çıkarır, soruşturma geçirir, birleşir. Süren işler haftalar sonra iyi ya da kötü sonuçlanır; her haber fiyatı ne kadar oynattığını gösterir ve kalıcı kısmı şirketin değerine işler.
-- **Tempo:** normal hızda bir gün 2,5 saniye sürer; Ayarlar'dan sakin ya da hızlı seçilir.
+- **Hile kapıları:** bugün alınan yatırım ertesi gün satılır; büyük emir sığ piyasada kendi fiyatını bozar; küçük coinin beklenen getirisi her durumda eksidir (`memes.ts`); söylenti fiyata önceden yansır; yuvadan yükleme geleceği yeniden karar. Boş duran zarar eder: etiket ve maaş enflasyona yenilir, tesis yıpranır, ürün eskir, patronun geçim gideri işler.
+- **İşe alım:** işçi zamanla bulunur, acemi başlar, mutsuzsa ayrılır. Dört kilit koltuk için her ay üç aday; özgeçmiş yanıltabilir, görüşme gerçeği gösterir. Yılda en çok iki ikramiye.
+- **Bankalar:** dört banka, farklı kredi ve mevduat faizi, kredi notu, sabit taksitli kredi, 1–12 ay vadeli hesap.
+- **Çatı holding:** üç farklı işten sonra açılır; Yönetim merkezinden toplu bakım, yenileme, etiket ve ikramiye.
+- **Grup:** Türkiye 100 şirketlerinden ve sektör rakiplerinden %25, %50, %100 pay; Rekabet Kurulu onayı ve kuruluş stratejisi.
+- **Finans şirketi:** $3 milyar net servette açılır; faiz, politika, mevduat, geciken alacak, yapılandırma ve icra.
+- **İnternet siteleri:** altı tür; sunucu, ekip, tanıtım, reklam yoğunluğu ve yeni özellik kararları.
+- **Filo:** taşımacılıkta altı kara aracı, hava kargo aşamasında dört uçak; satın alma ya da kiralama.
+- **Dünya gündemi:** savaş, salgın, enerji krizi, ticaret savaşı, finans krizi, kıtlık, yapay zekâ furyası; aylarca sürer, sektörleri ve hisseleri ayrı yönlere iter.
+- **Tempo:** normal hızda bir gün 12 saniye sürer (sakin 15, hızlı 10); Ayarlar'dan sakin ya da hızlı seçilir.
 - **Haberler ve söylentiler:** söylentilerin yaklaşık üçte ikisi gerçekleşir.
-- **24 karar kartı, 72 dünya haberi:** grev, yangın, vergi incelemesi, siber saldırı, bavulla gelen ortak…
+- **27 karar kartı, 72 dünya haberi:** grev, yangın, vergi incelemesi, siber saldırı, bavulla gelen ortak…
 - **Rakipler:** her sektörde fiyat kıran, reklam atağına geçen ve batabilen üç hayalî firma.
 - **Genel müdür:** üretimci, satışçı ya da maliyetçi; yetki verilirse şirketi kendisi yönetir.
 - **Yaşam tarzı:** klasik otomobilden futbol kulübüne yedi prestij varlığı; marka gücü verir, bakım ister.
@@ -35,7 +44,7 @@ npm run lint
 - **Öğretici:** Nermin Usta ilk ayı 14 adımda birlikte oynatır, gereken ekrana kendisi götürür; Ayarlar'dan yeniden başlatılır.
 - **İflas:** kasa 90 gün ekside kalırsa haciz gelir.
 
-Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve zenginler listesindeki holdingler hayal ürünüdür.
+Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve listelerdeki holdingler hayal ürünüdür; Dünya 100'ün adları gerçek devleri çağrıştırır, büyüklükleri Aralık 2026 piyasa değerlerine yakındır (`world.ts`).
 
 ## Kod
 
@@ -48,6 +57,11 @@ Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve
 | `src/game/engine.ts` | `advanceDay` ve oyuncu hamleleri (saf fonksiyonlar) |
 | `src/game/choices.ts`, `newsEvents.ts` | Karar kartları ve dünya olayları |
 | `src/game/sales.ts` | Satış önerileri |
+| `src/game/market.ts`, `memes.ts`, `scenarios.ts` | Alım satım sürtünmesi, küçük coinler, dünya gündemi |
+| `src/game/staff.ts`, `care.ts` | İşe alım ve kilit ekip; bakım, yenilik, etiket erimesi |
+| `src/game/banks.ts`, `bank.ts`, `finance.ts` | Bankalar ve kredi notu; vadeli hesap ve taksit; oyuncunun finans şirketi |
+| `src/game/group.ts`, `fleet.ts`, `sites.ts`, `world.ts` | Grup şirketleri, taşımacılık filosu, internet siteleri, Dünya 100 |
+| `src/clock.ts` | Oyun saati: gün içi an duraklatınca korunur |
 | `src/ui/sim/` | İçeri girme simülasyonu: `plan.ts` ziyaretçi yolu, `ShopFloor`, `PlantFloor`; oda koordinatları `rooms-*.json` |
 | `src/store.ts` | zustand deposu, otomatik kayıt |
 | `src/ui/`, `src/app/` | Arayüz ve Expo Router ekranları |
@@ -57,7 +71,7 @@ Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve
 | `src/ui/sceneArt.ts`, `artFiles.ts` | Üretilmiş görsel listesi (`tools/gorsel/kayit.py` yazar) |
 | `src/__tests__/bot.ts` | Oyunu oynayan bot; denge testi bununla yapılır |
 
-Rastgelelik durumu kayıtta tutulur: aynı kayıt ve aynı hamleler aynı sonucu verir. Kayıt yapısı değişirse `engine.ts` içindeki `SAVE_VERSION` artırılır ve göç adımı yazılır; eski kayıtlar korunur (v1, v2 ve v3 → v4 testleri var). Depolama anahtarları ve `app.json` içindeki kimlikler oyunun eski adını (Sıfırdan Holding) taşır; kayıtlar kaybolmasın diye değiştirilmez.
+Rastgelelik durumu kayıtta tutulur: aynı kayıt ve aynı hamleler aynı sonucu verir. Kayıt yapısı değişirse `engine.ts` içindeki `SAVE_VERSION` artırılır ve göç adımı yazılır; eski kayıtlar korunur (v1–v4 → v5 testleri var). Depolama anahtarları ve `app.json` içindeki kimlikler oyunun eski adını (Sıfırdan Holding) taşır; kayıtlar kaybolmasın diye değiştirilmez.
 
 ## Görseller ve sesler
 

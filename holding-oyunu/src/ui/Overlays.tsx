@@ -49,7 +49,7 @@ export function ChoiceModal() {
         <Pop from={70} scale={0.9} style={st.sheet}>
           <ScrollView bounces={false}>
             <View style={st.stage}>
-              <Pop from={0} scale={0.6} delay={120}><Art name={`olay-${c.id}`} fallback={c.icon} size={196} /></Pop>
+              <Pop from={0} scale={0.6} delay={120}><Art name={c.art ?? `olay-${c.id}`} fallback={c.icon} size={196} /></Pop>
             </View>
             <View style={{ padding: 18, gap: 12 }}>
               <T v="title" style={{ fontSize: 25, lineHeight: 29 }}>{c.title(f)}</T>

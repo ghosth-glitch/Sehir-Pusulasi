@@ -11,9 +11,10 @@ import { ActivityIndicator, AppState, View } from 'react-native';
 import { ReducedMotionConfig, ReduceMotion } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { advanceClock, SPEED_MS } from '@/clock';
 import { PACES, useReduced, useSettings } from '@/settings';
 import { startAudio } from '@/sound';
-import { SPEED_MS, useGame } from '@/store';
+import { useGame } from '@/store';
 import { Celebration } from '@/ui/fx/Celebration';
 import { watchGame } from '@/ui/fx/watch';
 import { BankruptModal, ChoiceModal, Toast } from '@/ui/Overlays';
@@ -27,7 +28,12 @@ function useClock() {
   const pace = useSettings((s) => s.pace);
   useEffect(() => {
     if (speed === 0) return;
-    const t = setInterval(() => useGame.getState().tick(), SPEED_MS[speed] * PACES[pace]);
+    let last = Date.now();
+    const t = setInterval(() => {
+      const now = Date.now();
+      if (advanceClock(now - last, SPEED_MS[speed] * PACES[pace])) useGame.getState().tick();
+      last = now;
+    }, 200);
     return () => clearInterval(t);
   }, [speed, pace]);
   useEffect(() => {
@@ -69,6 +75,13 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="yeni" />
           <Stack.Screen name="sirket/[id]" />
+          <Stack.Screen name="ekip/[id]" />
+          <Stack.Screen name="filo/[id]" />
+          <Stack.Screen name="finans" />
+          <Stack.Screen name="grup" />
+          <Stack.Screen name="site/[id]" />
+          <Stack.Screen name="siteler" />
+          <Stack.Screen name="yonetim" />
           <Stack.Screen name="icerisi/[id]" />
           <Stack.Screen name="rapor" />
           <Stack.Screen name="kayit" />

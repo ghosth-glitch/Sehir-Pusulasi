@@ -2,6 +2,8 @@ import { SECTORS, UPGRADES } from './data';
 import { monthlyWage, setupCost, workersNeeded } from './firm';
 import { tl } from './format';
 import { chance, clamp, rand } from './rng';
+import { CONTROL } from './group';
+import { restless, ROLES, staffPay } from './staff';
 import type { Firm, GameState } from './types';
 
 export interface ChoiceOption {
@@ -12,6 +14,8 @@ export interface ChoiceOption {
 export interface Choice {
   id: string;
   icon: string;
+  /** Kendi görseli yoksa kullanılacak görsel */
+  art?: string;
   needsFirm: boolean;
   when?: (s: GameState, f: Firm | null) => boolean;
   amount: (s: GameState, f: Firm) => number;
@@ -26,7 +30,47 @@ const pay = (s: GameState, x: number) => void (s.cash -= x);
 const morale = (f: Firm, x: number) => void (f.morale = clamp(f.morale + x, 5, 100));
 const brand = (f: Firm, x: number) => void (f.brand = clamp(f.brand + x, 0, 100));
 
+/** Yönetimi oyuncuda olan en büyük grup şirketi */
+const flagship = (s: GameState) => s.group.filter((x) => x.share >= CONTROL).sort((a, b) => b.worth - a.worth)[0];
+const revalue = (s: GameState, k: number) => { const x = flagship(s); if (x) s.group = s.group.map((g) => (g === x ? { ...g, worth: g.worth * k } : g)); return x?.name ?? 'Grup şirketi'; };
+
 export const CHOICES: Choice[] = [
+  {
+    // Rastgele çıkmaz: üç farklı iş kurulunca motor kendisi açar
+    id: 'cati', icon: 'home-roof', art: 'olay-anlasma', needsFirm: false,
+    when: () => false,
+    amount: () => 0,
+    title: () => 'Çatı holding olma vakti',
+    body: (a) => `Üç ayrı işin oldu; her birini ayrı ayrı kovalamak zorlaşıyor. ${tl(a)} kuruluş gideriyle hepsini tek çatı altında toplayabilirsin: tek panel, toplu bakım ve ikramiye, %2 ucuz hammadde.`,
+    options: [
+      { label: 'Çatı holdinge geç', run: (s, _f, a) => { pay(s, a); s.roof = s.day; return `${s.holdingName} artık çatı holding. Yönetim merkezi ana sayfada.`; } },
+      { label: 'Şimdi değil', run: () => 'Eskisi gibi devam. İstediğinde Yönetim merkezinden geçebilirsin.' },
+    ],
+  },
+  {
+    id: 'grup', icon: 'domain', art: 'olay-vergi', needsFirm: false,
+    when: (s) => !!flagship(s),
+    amount: (s) => { const x = flagship(s); return x ? x.worth * s.macro.fx * 0.05 : 0; },
+    title: () => 'Grup şirketin yardım istiyor',
+    body: (a) => `En büyük kuruluşunun kasası daraldı. Yönetim, holdingden ${tl(a)} sermaye bekliyor.`,
+    options: [
+      { label: 'Sermaye koy', run: (s, _f, a) => { pay(s, a); return `${revalue(s, 1.07)} toparlandı, piyasa hamleyi beğendi.`; } },
+      { label: 'Kemer sıkmasını iste', run: (s) => `${revalue(s, 0.93)} küçüldü ama ayakta kaldı.` },
+      { label: 'Kendi hâline bırak', run: (s) => (chance(s, 0.4) ? `${revalue(s, 1)} kendi yağıyla kavruldu.` : `${revalue(s, 0.75)} büyük müşterilerini kaybetti, değeri eridi.`) },
+    ],
+  },
+  {
+    id: 'zam', icon: 'cash-plus', art: 'olay-mudur', needsFirm: true,
+    when: (_s, f) => !!f && f.team.length > 0,
+    amount: (s, f) => { const x = restless(f); return x ? staffPay(f, x, s.macro.cpi) * 0.18 : 0; },
+    title: (f) => `${restless(f)?.name ?? 'Kilit eleman'} zam istiyor`,
+    body: (a, f) => `${ROLES[restless(f)?.role ?? 'usta'].name} kapıyı çaldı: rakipten teklif almış. Kalmak için ayda ${tl(a)} fazlasını istiyor.`,
+    options: [
+      { label: 'Zammı ver', run: (_s, f) => { const x = restless(f); if (!x) return 'Konu kapandı.'; f.team = f.team.map((e) => (e === x ? { ...e, pay: e.pay * 1.18, loyalty: Math.min(95, e.loyalty + 30) } : e)); return `${x.name} yeni maaşıyla masasına döndü.`; } },
+      { label: 'Bir defalık ikramiye öner', run: (s, f, a) => { const x = restless(f); if (!x) return 'Konu kapandı.'; pay(s, a * 2); f.team = f.team.map((e) => (e === x ? { ...e, loyalty: Math.min(95, e.loyalty + 12) } : e)); return `${x.name} ikramiyeyi aldı, şimdilik kalıyor.`; } },
+      { label: 'Reddet', run: (s, f) => { const x = restless(f); if (!x) return 'Konu kapandı.'; if (chance(s, x.trait === 'sadik' ? 0.15 : 0.5)) { f.team = f.team.filter((e) => e !== x); return `${x.name} istifa etti. Koltuğu boş.`; } f.team = f.team.map((e) => (e === x ? { ...e, loyalty: Math.max(5, e.loyalty - 15) } : e)); return `${x.name} kaldı ama gönlü kırıldı.`; } },
+    ],
+  },
   {
     id: 'buyuk_siparis', icon: 'truck-delivery', needsFirm: true,
     amount: (s, f) => cost(f, s, 0.08),

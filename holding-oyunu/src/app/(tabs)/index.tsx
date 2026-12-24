@@ -41,6 +41,7 @@ export default function Companies() {
             </Row>
           </Card>
         ) : null}
+        {s.firms.length + s.sites.length > 0 ? <Btn label={s.roof === null ? 'Yönetim merkezi' : 'Çatı holding: yönetim merkezi'} icon="view-dashboard" kind={s.roof === null ? 'plain' : 'main'} onPress={() => router.push('/yonetim')} /> : null}
         {s.firms.map((f, i) => {
           const month = forecastMonth(s, f);
           const tip = advice(s, f);
@@ -72,6 +73,7 @@ export default function Companies() {
             </TutorialTarget>
           );
         })}
+        {s.firms.length ? <Btn label={s.sites.length ? `İnternet siteleri · ${s.sites.length}` : 'İnternet sitesi kur'} icon="web" kind="plain" onPress={() => router.push('/siteler')} /> : null}
         {s.firms.length < SECTOR_IDS.length ? (
           <TutorialTarget id="ilk-isletme"><Btn label={s.firms.length ? 'Yeni sektöre gir' : 'İlk işletmeni aç'} icon="store-plus" kind={s.firms.length ? 'plain' : 'main'} onPress={() => router.push('/yeni')} /></TutorialTarget>
         ) : null}

@@ -73,7 +73,9 @@ test('petrol şoku petrole bağlı şirketin kârını düşürür', () => {
 test('altın al-sat yalnızca komisyon kaybettirir', () => {
   const s = withShop();
   const bought = ok(buyAsset(s, 'altin', 100_000));
-  const sold = ok(sellAsset(bought, 'altin', 1));
+  // Takas: bugün alınan bugün satılamaz
+  expect(sellAsset(bought, 'altin', 1).ok).toBe(false);
+  const sold = ok(sellAsset({ ...bought, day: bought.day + 1 }, 'altin', 1));
   expect(sold.positions.altin).toBeUndefined();
   expect(s.cash - sold.cash).toBeGreaterThan(0);
   expect(s.cash - sold.cash).toBeLessThan(1_000);

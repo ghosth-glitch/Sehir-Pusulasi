@@ -1,4 +1,5 @@
 import { BASE_WAGE, MARKETING, SECTORS, SECTOR_IDS } from './data';
+import { maintainCost, renewCost } from './care';
 import { addNews } from './economy';
 import { baseRevenue, brandTarget, forecastMonth, workersNeeded } from './firm';
 import { chance, clamp, normal, pick, rand, type HasRng } from './rng';
@@ -65,7 +66,7 @@ export function stepRivals(s: GameState) {
       if (old.goneUntil !== null) {
         if (s.day < old.goneUntil) return old;
         const used = s.rivals[id].map((r) => r.name);
-        const name = pick(s, RIVAL_NAMES[id].filter((n) => !used.includes(n)));
+        const name = pick(s, RIVAL_NAMES[id].filter((n) => !used.includes(n) && !s.group.some((x) => x.name === n)));
         if (mine) addNews(s, { title: `${name} piyasaya girdi`, body: `${SECTORS[id].name} sektöründe yeni bir rakibiniz var.`, tone: 'notr', kind: 'rakip' });
         return { ...old, name, strength: 0.8, goneUntil: null };
       }
@@ -130,7 +131,11 @@ export function managerWork(s: GameState, f: Firm) {
     }
   }
   const toward = (from: number, to: number) => Math.round((from + clamp(to - from, -0.05, 0.05)) * 100) / 100;
+  // İşi ayakta tutar ama ucuza getirmez: bakım ve yenileme patronun yaptırdığından pahalıdır
+  if (s.cash > 0 && f.cond < 55) { s.cash -= maintainCost(f, s.macro.cpi) * 1.3; f.cond = 100; }
+  if (s.cash > 0 && f.fresh < 55) { s.cash -= renewCost(f, s.macro.cpi) * 1.3; f.fresh = 90; }
   f.price = toward(f.price, goal.price);
+  f.priceGoal = f.price;
   f.staffing = toward(f.staffing, goal.staffing);
   // Reklamın karşılığı marka yerleşince gelir: her kademe, varacağı marka gücüyle tartılır
   const worth = (marketing: number) => forecastMonth(s, { ...calm, ...goal, marketing, workers: Math.max(1, Math.round(crew * goal.staffing)), brand: brandTarget({ ...calm, marketing }, prestige(s)) }).profit;
@@ -138,7 +143,8 @@ export function managerWork(s: GameState, f: Firm) {
   let ads = 0;
   for (let k = 1; k <= top; k++) if (worth(k) > worth(ads)) ads = k;
   f.marketing = clamp(f.marketing + Math.sign(ads - f.marketing), 0, MARKETING.length - 1);
-  if (f.morale < 48 && f.wage < 1.1) f.wage = Math.round((f.wage + 0.05) * 100) / 100;
+  if (f.wage < Math.min(1.1, f.wageGoal) - 0.03) f.wage = Math.min(1.1, f.wageGoal);
+  else if (f.morale < 48 && f.wage < 1.1) f.wage = Math.round((f.wage + 0.05) * 100) / 100;
 }
 
 /* --------------------------------------------------------- Prestij yaşamı */
