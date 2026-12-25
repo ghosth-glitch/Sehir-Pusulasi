@@ -94,10 +94,10 @@ export default function AssetScreen() {
         {tip ? (
           <Card style={{ borderLeftWidth: 5, borderLeftColor: tip.side === 'al' ? C.up : C.down }}>
             <Row style={{ justifyContent: 'space-between' }}>
-              <T v="label">Masanın tavsiyesi: {tip.side === 'al' ? 'al' : 'sat'}</T>
+              <T v="label">Masanın raporu: görünüm {tip.side === 'al' ? 'olumlu' : 'olumsuz'}</T>
               <T v="num" c={tone(tipGain(s, tip))}>{signedPct(tipGain(s, tip))}</T>
             </Row>
-            <T v="small">{tip.why.join('. ')}. Hedef {quoteSign(id)}{price(tip.target)}, sınır {quoteSign(id)}{price(tip.stop)}.</T>
+            <T v="small">{tip.why.join('. ')}.{tip.con ? ` Karşı görüş: ${tip.con}.` : ''} Rapor sık sık yanılır.</T>
           </Card>
         ) : null}
 

@@ -220,6 +220,8 @@ export interface Tip {
   /** Masanın kendine güveni, 1–5 */
   conf: number;
   why: string[];
+  /** Karşı görüş: raporun yanılabileceği yer */
+  con?: string;
   due: number;
   /** Sonuçlandıysa tavsiye yönündeki getiri */
   result?: number;

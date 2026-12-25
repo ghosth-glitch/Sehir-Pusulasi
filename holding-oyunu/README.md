@@ -27,7 +27,7 @@ npm run lint
 - **Kur bandı:** dolar ₺45 ile ₺55 arasında gezer (`economy.ts › nudgeFx`); enflasyon da buna uygun düşüktür.
 - **Balina:** büyük emir fiyatı iter; kalabalık peşine takılabilir ya da oyun ters tepebilir. Hissede Kurul incelemesi, ceza ve alım yasağı vardır (`whale.ts`).
 - **Emirler:** zarar kes, kâr al, iz süren, limit alış/satış ve düzenli alım (`orders.ts`).
-- **Yatırım masası:** dört kademe analist ekibi haberi, bilançoyu ve değerlemeyi okuyup gerekçeli al/sat tavsiyesi verir; isabeti %55–60 dolayındadır, istenirse kendi bütçesiyle uygular (`desk.ts`).
+- **Yatırım masası:** dört kademe analist ekibi haberi, bilançoyu ve değerlemeyi okuyup karşı görüşüyle birlikte olumlu/olumsuz rapor yazar, portföydeki yığılmayı uyarır; raporları körü körüne izlemek ortalamada endeks fonundan belirgin iyi değildir, istenirse kendi bütçesiyle uygular (`desk.ts`).
 - **Vadeli işlem:** 2, 3 ve 5 kat kaldıraç, yükselişe ya da düşüşe (`futures.ts`).
 - **Kendi coinin:** havuz, reklam, borsa listesi, güven ve kurucu payı (`coin.ts`).
 - **Finans haberleri:** şirketler üç ayda bir bilanço açıklar, temettü dağıtır, fabrika kurar, ihaleye girer, ürün çıkarır, soruşturma geçirir, birleşir. Süren işler haftalar sonra iyi ya da kötü sonuçlanır; her haber fiyatı ne kadar oynattığını gösterir ve kalıcı kısmı şirketin değerine işler.

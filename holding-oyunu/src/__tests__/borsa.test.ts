@@ -1,6 +1,6 @@
 import { adCoin, burnCoin, closeCoin, coinPrice, crowdOf, launchCoin, listCoin, sellTreasury, SUPPLY } from '@/game/coin';
 import { ASSETS, ASSET_IDS, FX_HIGH, FX_LOW } from '@/game/data';
-import { deskWage, fundDesk, hireDesk, shrinkDesk } from '@/game/desk';
+import { checkup, deskWage, fundDesk, hireDesk, modestBuy, shrinkDesk } from '@/game/desk';
 import { priceTry } from '@/game/economy';
 import { addLimit, advanceDay, buyAsset, cancelLimit, createGame, migrate, sellAsset, setBuyPlan, setOrder, type Result } from '@/game/engine';
 import { parseAmount, tidyAmount } from '@/game/format';
@@ -248,6 +248,29 @@ describe('yatırım masası', () => {
       expect(t.why.every((w) => w.length > 5)).toBe(true);
     }
     expect(JSON.stringify(s.positions)).toBe(mine);
+  });
+  test('tek yatırıma yığılmayı uyarır, ölçülü dağılımı onaylar; her raporda karşı görüş vardır', () => {
+    let s = rich(3, 1e8);
+    expect(checkup(s, netWorth(s))).toHaveLength(0);
+    const all = ok(buyAsset(s, 'btc', 5e7));
+    const warn = checkup(all, netWorth(all));
+    expect(warn[0]).toMatchObject({ tone: 'uyari', asset: 'btc' });
+    expect(warn.some((x) => x.title.startsWith('Kripto'))).toBe(true);
+    const calm = ok(buyAsset(s, 'altin', 5e6));
+    expect(checkup(calm, netWorth(calm))[0].tone).toBe('iyi');
+    s = ok(hireDesk(s, 1));
+    for (let d = 0; d < 200; d++) s = day(s);
+    expect(s.desk.tips.length).toBeGreaterThan(3);
+    for (const t of s.desk.tips) expect(t.con).toBeTruthy();
+  });
+  test('önerilen tutar fiyatı oynatmaz, servet payını aşmaz', () => {
+    for (const cash of [1e6, 1e9, 1e12]) for (const id of ['oto', 'otel', 'altin'] as const) {
+      const s = rich(1, cash);
+      const x = modestBuy(s, id, cash);
+      expect(x).toBeGreaterThan(0);
+      expect(x).toBeLessThanOrEqual(cash * 0.15);
+      expect(quoteBuy(s, id, x).move).toBeLessThanOrEqual(0.02);
+    }
   });
   test('kapatınca masanın parası kasaya döner', () => {
     const s = ok(fundDesk(ok(hireDesk(rich(1, 1e8), 1)), 1e6));

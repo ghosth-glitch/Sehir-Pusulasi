@@ -1,14 +1,14 @@
 import { ASSETS, ASSET_IDS, DAYS_PER_YEAR } from './data';
 import { addNews, trend } from './economy';
-import { tl } from './format';
-import { quoteBuy, quoteSell } from './market';
+import { pct, tl } from './format';
+import { positionValue, quoteBuy, quoteSell } from './market';
 import { RIPPLES, WORLD_EVENTS } from './newsEvents';
 import { clamp, normal, rand } from './rng';
 import { isStock, STOCKS } from './stocks';
 import { logFill } from './orders';
 import type { AssetId, Desk, GameState, Tip } from './types';
 
-/* Yatırım masası: şirketleri, haberleri ve ekonomiyi okuyup al/sat tavsiyesi verir.
+/* Yatırım masası: şirketleri, haberleri ve ekonomiyi okuyup karşı görüşüyle rapor yazar, portföydeki yığılmayı uyarır.
    Tavsiye gerçek işaretlere dayanır ama her analistin yanılma payı vardır; seviye arttıkça gürültü azalır, sıfırlanmaz. */
 
 export interface DeskLevel { name: string; note: string; hire: number; wage: number; noise: number; every: number; open: number; max: number }
@@ -59,7 +59,7 @@ function signals(s: GameState, id: AssetId): [number, string, string][] {
     const e = WORLD_EVENTS.find((x) => x.id === r.eventId);
     const jump = (e?.jump?.[id] ?? 0) + (RIPPLES[r.eventId]?.[id] ?? 0);
     // Deneyimli ekip söylentinin aslını araştırır; genç analist çoğunluğa uyar
-    const sure = s.desk.level >= 3 ? (r.real ? 0.35 : -0.35) : 0.12;
+    const sure = s.desk.level >= 3 ? (r.real ? 0.2 : -0.2) : 0.1;
     add(jump * sure, 'Piyasadaki söylenti bu yöne işaret ediyor', 'Piyasadaki söylenti aşağıyı gösteriyor');
   }
   const pushed = s.push[id] ?? 0;
@@ -80,6 +80,41 @@ const CHART: [string[], string[]] = [
   ['Grafikte direnci aşamadı, satıcılar güçleniyor', 'Yükselirken işlem hacmi azalıyor'],
 ];
 
+const DOUBT = ['Tek bir kötü haber bu görüşü bozabilir', 'Piyasa bunu zaten fiyatlamış olabilir', 'Geçmişte benzer işaretler boşa çıktı', 'Büyük oyuncular ters yönde olabilir'];
+
+/** Yatırımın oynaklığına göre risk: 1 düşük, 2 orta, 3 yüksek, 4 çok yüksek */
+export const riskOf = (id: AssetId): 1 | 2 | 3 | 4 => (ASSETS[id].meme ? 4 : ASSETS[id].vol >= 0.45 ? 3 : ASSETS[id].vol >= 0.22 ? 2 : 1);
+export const RISK_LABEL = { 1: 'Düşük', 2: 'Orta', 3: 'Yüksek', 4: 'Çok yüksek' } as const;
+/** Tek bir yatırıma servetin en çok ne kadarı konmalı; fonlar ve dolar zaten dağılmış ya da sakindir */
+export const safeShare = (id: AssetId) => (['endeks', 'dunya', 'tahvil', 'usd'].includes(id) ? 0.3 : { 1: 0.15, 2: 0.08, 3: 0.04, 4: 0.01 }[riskOf(id)]);
+
+/** Bu yatırıma ölçülü girilecek tutar: servet payını, kasayı ve fiyatı en çok %2 oynatma sınırını aşmaz */
+export function modestBuy(s: GameState, id: AssetId, worth: number): number {
+  let x = Math.min(s.cash, Math.max(0, worth) * safeShare(id));
+  for (let i = 0; i < 60 && x >= 1000 && quoteBuy(s, id, x).move > 0.02; i++) x *= 0.75;
+  return Math.max(0, Math.floor(x));
+}
+
+export interface Check { tone: 'iyi' | 'uyari'; title: string; body: string; asset?: AssetId }
+/** Portföyün sağlığı: nereye fazla yüklenildiğini söyler. `worth` net servettir */
+export function checkup(s: GameState, worth: number): Check[] {
+  const held = (Object.keys(s.positions) as AssetId[]).map((id) => ({ id, v: positionValue(s, id) })).sort((a, b) => b.v - a.v);
+  const total = held.reduce((n, x) => n + x.v, 0);
+  const out: Check[] = [];
+  if (!(worth > 0) || !(total > 0)) return out;
+  for (const { id, v } of held) {
+    const cap = safeShare(id);
+    const p = s.positions[id];
+    if (v <= worth * cap * 1.5) continue;
+    out.push({ tone: 'uyari', asset: id, title: `${ASSETS[id].name} payı büyük`, body: `Servetinin ${pct(v / worth, 0)} kadarı burada; riski ${RISK_LABEL[riskOf(id)].toLocaleLowerCase('tr-TR')} bir yatırım için ${pct(cap, 0)} yeter.${p?.stop || p?.trail ? '' : ' Zarar kes emri de yok.'}` });
+  }
+  const crypto = held.filter((x) => ASSETS[x.id].group === 'Kripto').reduce((n, x) => n + x.v, 0);
+  if (crypto > worth * 0.1) out.push({ tone: 'uyari', title: 'Kripto ağırlığı yüksek', body: `Servetinin ${pct(crypto / worth, 0)} kadarı kriptoda. Bir gecede yarıya inebilir.` });
+  if (s.loan > 0 && total > worth * 0.2) out.push({ tone: 'uyari', title: 'Borçla yatırım yapıyorsun', body: 'Kredi faizi her ay işler; yatırım beklerken borç büyür. Önce krediyi azalt.' });
+  if (!out.length) out.push({ tone: 'iyi', title: 'Dağılım dengeli', body: 'Tek bir yatırım çakılsa bile servetin sarsılmaz.' });
+  return out.slice(0, 4);
+}
+
 function newTip(s: GameState): Tip | null {
   const L = DESK[s.desk.level];
   const busy = new Set(s.desk.tips.filter((t) => t.result === undefined).map((t) => t.asset));
@@ -98,12 +133,14 @@ function newTip(s: GameState): Tip | null {
   const up = score > 0;
   const why = list.filter((x) => x[0] > 0 === up).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0])).slice(0, 2).map((x) => x[up ? 1 : 2]);
   if (why.length < 2) why.push(CHART[up ? 0 : 1][Math.floor(rand(s) * 2)]);
+  const against = list.filter((x) => x[0] > 0 !== up).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0];
+  const con = against ? against[up ? 2 : 1] : DOUBT[Math.floor(rand(s) * DOUBT.length)];
   const price = quote(s, id);
   const reach = clamp((ASSETS[id].meme ? 1 : ASSETS[id].vol) * Math.sqrt(TIP_DAYS / DAYS_PER_YEAR) * 0.8, 0.03, 0.35);
   return {
     id: s.day * 10, day: s.day, asset: id, side: up ? 'al' : 'sat', price,
     target: price * (up ? 1 + reach : 1 - reach), stop: price * (up ? 1 - reach : 1 + reach),
-    conf: clamp(Math.round(Math.abs(score) / 0.05), 1, 5), why, due: s.day + TIP_DAYS,
+    conf: clamp(Math.round(Math.abs(score) / 0.05), 1, 5), why, con, due: s.day + TIP_DAYS,
   };
 }
 
@@ -149,7 +186,7 @@ export function stepDesk(s: GameState) {
   if (!t) return;
   s.desk = { ...s.desk, tips: [t, ...s.desk.tips].slice(0, 40) };
   const { name } = ASSETS[t.asset];
-  if (t.conf >= 4 || s.positions[t.asset]) addNews(s, { title: `Yatırım masası: ${name} için “${t.side}”`, body: `${t.why[0]}. Kesin bilgi değildir; masa da yanılır.`, tone: t.side === 'al' ? 'iyi' : 'kotu', kind: 'sirket' });
+  if (t.conf >= 4 || s.positions[t.asset]) addNews(s, { title: `Yatırım masası: ${name} görünümü ${t.side === 'al' ? 'olumlu' : 'olumsuz'}`, body: `${t.why[0]}. Karşı görüş: ${(t.con ?? DOUBT[0]).toLocaleLowerCase('tr-TR')}.`, tone: t.side === 'al' ? 'iyi' : 'kotu', kind: 'sirket' });
   if (!s.desk.auto) return;
   if (t.side === 'al' && t.conf >= 2) deskBuy(s, t);
   else if (t.side === 'sat') deskSell(s, t.asset);
@@ -165,7 +202,7 @@ export function hireDesk(prev: GameState, level: number): Result {
   if (prev.cash < price) return fail('Kasada yeterli nakit yok.');
   const s = { ...prev, cash: prev.cash - price, desk: { ...prev.desk, level, since: prev.day, nextTip: prev.day + 2 } };
   addNews(s, { title: level === 1 ? 'Yatırım masası kuruldu' : `Yatırım masası büyüdü: ${DESK[level].name}`, body: DESK[level].note, tone: 'iyi', kind: 'sirket' });
-  return { ok: true, state: s, message: `${DESK[level].name} işe başladı. İlk tavsiye iki gün içinde.` };
+  return { ok: true, state: s, message: `${DESK[level].name} işe başladı. İlk rapor iki gün içinde.` };
 }
 /** Masayı bir kademe küçültür; en alttaysa kapatır ve bütçeyi kasaya döndürür */
 export function shrinkDesk(prev: GameState): Result {
@@ -188,5 +225,5 @@ export function fundDesk(prev: GameState, amount: number): Result {
   return { ok: true, state: { ...prev, cash: prev.cash - x, desk: { ...prev.desk, budget: prev.desk.budget + x, auto: x > 0 ? true : prev.desk.auto } }, message: x > 0 ? `${tl(x)} masanın bütçesine eklendi.` : `${tl(-x)} kasaya döndü.` };
 }
 export function setDeskAuto(prev: GameState, auto: boolean): Result {
-  return { ok: true, state: { ...prev, desk: { ...prev.desk, auto } }, message: auto ? 'Masa tavsiyelerini kendi bütçesiyle uygular.' : 'Masa yalnız tavsiye verir.' };
+  return { ok: true, state: { ...prev, desk: { ...prev.desk, auto } }, message: auto ? 'Masa raporlarını kendi bütçesiyle uygular.' : 'Masa yalnız rapor yazar.' };
 }

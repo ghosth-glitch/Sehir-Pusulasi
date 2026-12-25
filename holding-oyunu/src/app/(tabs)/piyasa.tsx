@@ -98,7 +98,7 @@ function Tools() {
   const tips = s.desk.tips.filter((t) => t.result === undefined).length;
   const orders = s.limits.length + s.plans.length + ASSET_IDS.filter((id) => { const p = s.positions[id]; return p && (p.stop || p.take || p.trail); }).length;
   const items: { to: Href; icon: string; title: string; sub: string }[] = [
-    { to: '/masa', icon: 'account-tie', title: 'Yatırım masası', sub: s.desk.level ? `${tips} açık tavsiye` : 'Analist tut, tavsiye al' },
+    { to: '/masa', icon: 'account-tie', title: 'Yatırım masası', sub: s.desk.level ? `${tips} açık rapor` : 'Risk danışmanın' },
     { to: '/emirler', icon: 'clipboard-clock-outline', title: 'Emirler', sub: orders ? `${orders} emir bekliyor` : 'Otomatik al ve sat' },
     { to: '/vadeli', icon: 'swap-vertical-bold', title: 'Vadeli işlem', sub: s.futures.length ? `${s.futures.length} açık pozisyon` : 'Düşüşten de kazan' },
     { to: '/coin', icon: 'rocket-launch-outline', title: s.coin?.name ?? 'Kendi coinin', sub: s.coin ? `Güven ${Math.round(s.coin.trust)}, ilgi ${Math.round(s.coin.hype)}` : 'Kripto paranı çıkar' },
