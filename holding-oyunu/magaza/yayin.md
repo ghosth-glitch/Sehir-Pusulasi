@@ -30,7 +30,7 @@
 **Açıklama:**
 Küçük bir dükkânın kepengini aç, ilk siftahını yap. Fiyatını, ekibini ve reklamını kendin ayarla; dükkânı fabrikaya, fabrikayı dünya markasına çevir.
 
-- 13 sektör ve 6 tür internet sitesi
+- 13 sektör ve 6 tür internet sitesi; siteni dünyaya aç, yabancı ajans ve ünlülerle anlaş
 - Kamyondan kargo uçağına kendi filon
 - Hisse, altın, döviz ve bir gecede çakılıp bir sabah dirilen coinler
 - Kendi analist ekibin, otomatik emirlerin ve kendi coinin

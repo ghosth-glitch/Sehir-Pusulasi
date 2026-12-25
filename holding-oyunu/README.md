@@ -37,7 +37,7 @@ npm run lint
 - **Çatı holding:** üç farklı işten sonra açılır; Yönetim merkezinden toplu bakım, yenileme, etiket ve ikramiye.
 - **Grup:** Türkiye 100 şirketlerinden ve sektör rakiplerinden %25, %50, %100 pay; Rekabet Kurulu onayı ve kuruluş stratejisi.
 - **Finans şirketi:** $3 milyar net servette açılır; faiz, politika, mevduat, geciken alacak, yapılandırma ve icra.
-- **İnternet siteleri:** altı tür; sunucu, ekip, tanıtım, reklam yoğunluğu ve yeni özellik kararları.
+- **İnternet siteleri:** altı tür; sunucu, ekip, tanıtım, reklam yoğunluğu ve yeni özellik kararları. Ziyaretçinin gördüğü sayfa canlı vitrinde izlenir (`src/ui/SitePreview.tsx`). Altı bölgeye yerel ekiple ya da makine çevirisiyle açılma, üç yabancı reklam ajansı, on iki hayalî yabancı ünlü, ücretli üyelik ve kullanıcı plaketleri `src/game/global.ts` içindedir.
 - **Filo:** taşımacılıkta altı kara aracı, hava kargo aşamasında dört uçak; satın alma ya da kiralama.
 - **Dünya gündemi:** savaş, salgın, enerji krizi, ticaret savaşı, finans krizi, kıtlık, yapay zekâ furyası; aylarca sürer, sektörleri ve hisseleri ayrı yönlere iter.
 - **Tempo:** normal hızda bir gün 12 saniye sürer (sakin 15, hızlı 10); Ayarlar'dan sakin ya da hızlı seçilir.
@@ -66,7 +66,7 @@ Fiyatlar canlı piyasadan değil, oyunun ekonomi modelinden gelir. Şirketler ve
 | `src/game/market.ts`, `memes.ts`, `scenarios.ts` | Alım satım sürtünmesi, küçük coinler, dünya gündemi |
 | `src/game/staff.ts`, `care.ts` | İşe alım ve kilit ekip; bakım, yenilik, etiket erimesi |
 | `src/game/banks.ts`, `bank.ts`, `finance.ts` | Bankalar ve kredi notu; vadeli hesap ve taksit; oyuncunun finans şirketi |
-| `src/game/group.ts`, `fleet.ts`, `sites.ts`, `world.ts` | Grup şirketleri, taşımacılık filosu, internet siteleri, Dünya 100 |
+| `src/game/group.ts`, `fleet.ts`, `sites.ts`, `global.ts`, `world.ts` | Grup şirketleri, taşımacılık filosu, internet siteleri ve yurt dışı, Dünya 100 |
 | `src/clock.ts` | Oyun saati: gün içi an duraklatınca korunur |
 | `src/ui/sim/` | İçeri girme simülasyonu: `plan.ts` ziyaretçi yolu, `ShopFloor`, `PlantFloor`; oda koordinatları `rooms-*.json` |
 | `src/store.ts` | zustand deposu, otomatik kayıt |

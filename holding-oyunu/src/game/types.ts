@@ -400,6 +400,10 @@ export interface FinanceCo {
   last: { lent: number; paid: number; late: number; recovered: number; loss: number; interest: number; fundCost: number; cost: number } | null;
 }
 export type SiteKind = 'forum' | 'haber' | 'pazar' | 'oyun' | 'video' | 'sosyal';
+export type RegionId = 'avrupa' | 'amerika' | 'latin' | 'korfez' | 'hint' | 'dogu';
+export type AgencyId = 'fjord' | 'lotus' | 'brodvey';
+export type StarId = 'marin' | 'brandt' | 'vey' | 'cole' | 'bravo' | 'paloma' | 'selim' | 'zola' | 'meera' | 'tara' | 'neon' | 'kaito';
+export interface Presence { since: number; /** Tanınırlık, 0–100 */ reach: number; /** Yerel ekip; yoksa makine çevirisi */ native: boolean; star?: { id: StarId; until: number } }
 export interface Site {
   id: string;
   kind: SiteKind;
@@ -418,6 +422,15 @@ export interface Site {
   monthProfit: number;
   profitEma: number;
   hist: number[];
+  /** Vitrin rengi (LOOKS sırası) */
+  look?: number;
+  /** Yurt dışında açık bölgeler */
+  world?: Partial<Record<RegionId, Presence>>;
+  agency?: { id: AgencyId; until: number };
+  /** Ücretli üyelik açık mı */
+  premium?: boolean;
+  /** Alınan plaket sayısı */
+  medals?: number;
 }
 export type VehicleId = 'panelvan' | 'kamyonet' | 'kamyon' | 'agir' | 'tir' | 'mega' | 'pervane' | 'orta' | 'jumbo' | 'yeni';
 export interface Vehicle { model: VehicleId; n: number; leased: boolean; born: number }
