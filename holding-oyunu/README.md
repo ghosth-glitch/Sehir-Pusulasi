@@ -37,6 +37,7 @@ npm run lint
 - **Çatı holding:** üç farklı işten sonra açılır; Yönetim merkezinden toplu bakım, yenileme, etiket ve ikramiye.
 - **Grup:** Türkiye 100 şirketlerinden ve sektör rakiplerinden %25, %50, %100 pay; Rekabet Kurulu onayı ve kuruluş stratejisi.
 - **Finans şirketi:** $3 milyar net servette açılır; faiz, politika, mevduat, geciken alacak, yapılandırma ve icra.
+- **Fon grubu:** oyuncunun verdiği parayı dört masa gerçek oyun fiyatlarından işletir (`src/game/fund.ts`, ekran `src/app/fon.tsx`). Pay sistemi, yönetim ücreti ve prim, üç yönetim tarzı, izne bağlı fiyat şişirme operasyonları ve Kurul cezası vardır.
 - **İnternet siteleri:** altı tür; sunucu, ekip, tanıtım, reklam yoğunluğu ve yeni özellik kararları. Ziyaretçinin gördüğü sayfa canlı vitrinde izlenir (`src/ui/SitePreview.tsx`). Altı bölgeye yerel ekiple ya da makine çevirisiyle açılma, üç yabancı reklam ajansı, on iki hayalî yabancı ünlü, ücretli üyelik ve kullanıcı plaketleri `src/game/global.ts` içindedir.
 - **Filo:** taşımacılıkta altı kara aracı, hava kargo aşamasında dört uçak; satın alma ya da kiralama.
 - **Dünya gündemi:** savaş, salgın, enerji krizi, ticaret savaşı, finans krizi, kıtlık, yapay zekâ furyası; aylarca sürer, sektörleri ve hisseleri ayrı yönlere iter.

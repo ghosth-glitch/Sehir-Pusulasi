@@ -26,6 +26,7 @@ import { runOrders } from './orders';
 import { newDesk, closeDesk, stepDesk } from './desk';
 import { stepCoin } from './coin';
 import { futuresValue, stepFutures } from './futures';
+import { seizeFund, stepFund } from './fund';
 import { stepWhales } from './whale';
 import { clamp, normal, pick, rand } from './rng';
 import { candidates, firePay, hireFee, interviewFee, stepCrew, stepTeam } from './staff';
@@ -292,6 +293,7 @@ function stepDistress(s: GameState) {
     s.futures = [];
     s.cash += s.desk.budget;
     s.desk = { ...s.desk, budget: 0, auto: false };
+    if (s.cash < 0) seizeFund(s);
   }
   for (const id of ASSET_IDS) {
     if (s.cash >= 0) break;
@@ -366,6 +368,7 @@ export function advanceDay(prev: GameState): GameState {
   runOrders(s, prev);
   stepFutures(s);
   stepDesk(s);
+  stepFund(s);
   stepCoin(s);
   if (s.day % DAYS_PER_YEAR === 0) newYearWages(s);
   for (const f of s.firms) {

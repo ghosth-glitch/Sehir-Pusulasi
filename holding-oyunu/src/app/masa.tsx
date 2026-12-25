@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { ASSETS } from '@/game/data';
 import { bookValue, checkup, DESK, deskHire, deskMax, deskValue, deskWage, fundDesk, hireDesk, modestBuy, RISK_LABEL, riskOf, safeShare, setDeskAuto, shrinkDesk, tipGain } from '@/game/desk';
+import { fundValue, moveDeskToFund, unitPrice } from '@/game/fund';
 import { buyAsset, sellAsset, setOrder } from '@/game/engine';
 import { pct, price, signedPct, signedTl, tl } from '@/game/format';
 import type { AssetId, Tip } from '@/game/types';
@@ -10,7 +11,7 @@ import { netWorth } from '@/game/wealth';
 import { useGame, useGameState } from '@/store';
 import { Art } from '@/ui/art';
 import { quoteSign } from '@/ui/change';
-import { AmountPicker, Btn, Card, ConfirmBtn, Row, Screen, Section, Sym, T, Toggle } from '@/ui/kit';
+import { Btn, Card, ConfirmBtn, Row, Screen, Section, Sym, T, Toggle } from '@/ui/kit';
 import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
 
@@ -53,6 +54,20 @@ export default function DeskScreen() {
         </Card>
 
         {d.level ? (
+          <Section title="Fon grubu">
+            <Card>
+              <Row style={{ gap: 10 }}>
+                <Art name="olay-fon_oda" size={112} fallback="briefcase-account" />
+                <View style={{ flex: 1, gap: 2 }}>
+                  {s.fund ? <><T v="small">Fonun değeri</T><T v="big">{tl(fundValue(s))}</T><T v="num" c={tone(unitPrice(s) - 1)}>{signedPct(unitPrice(s) - 1)}</T></> : <T>Paranı ekibe ver, kendileri işletsin. Kazandıkları ay da olur, kaybettikleri de.</T>}
+                </View>
+              </Row>
+              <Btn label={s.fund ? 'Fonu yönet' : 'Fon kur'} onPress={() => router.push('/fon')} />
+            </Card>
+          </Section>
+        ) : null}
+
+        {d.level ? (
           <Section title="Portföyünün sağlığı">
             <Card>
               {checks.length ? checks.map((x) => (
@@ -72,7 +87,7 @@ export default function DeskScreen() {
           </Section>
         ) : null}
 
-        {d.level ? (
+        {d.level && (d.budget >= 1 || book.length) ? (
           <Section title="Masanın kendi parası" aside={`Toplam ${tl(deskValue(s))}`}>
             <Card>
               <Toggle label="Raporları kendisi uygulasın" hint={`Yalnız bu bütçeyle; tek işlemde en çok ${tl(deskMax(s))}`} value={d.auto} onChange={(v) => void act((g) => setDeskAuto(g, v))} />
@@ -83,7 +98,8 @@ export default function DeskScreen() {
               {book.map((id) => { const b = d.book[id]; const v = bookValue(s, id); return b ? (
                 <Row key={id} style={{ gap: 10 }}><Art name={`varlik-${id}`} fallback={ASSETS[id].icon} size={36} /><T v="label" style={{ flex: 1 }}>{ASSETS[id].name}</T><View style={{ alignItems: 'flex-end' }}><T v="num">{tl(v)}</T><T v="small" c={tone(v - b.cost)}>{signedPct(v / b.cost - 1)}</T></View></Row>
               ) : null; })}
-              <AmountPicker max={Math.max(s.cash, d.budget)} actions={[{ label: 'Para ver', onPress: (x) => act((g) => fundDesk(g, x)) }, { label: 'Geri al', kind: 'plain', disabled: d.budget < 1, onPress: (x) => act((g) => fundDesk(g, -x)) }]} />
+              <Btn small label="Hepsini fon grubuna taşı" onPress={() => void act(moveDeskToFund)} />
+              <Btn small kind="plain" label={d.budget >= 1 ? `Boştaki ${tl(d.budget)} kasaya dönsün` : 'Boşta para yok'} disabled={d.budget < 1} onPress={() => void act((g) => fundDesk(g, -g.desk.budget))} />
             </Card>
           </Section>
         ) : null}

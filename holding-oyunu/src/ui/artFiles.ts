@@ -20,6 +20,8 @@ export const ART: Record<string, [Src, Src]> = {
   'olay-cirak': [require('../../assets/olay/olay-cirak.webp'), require('../../assets/olay/olay-cirak-sabit.webp')],
   'olay-dayanisma': [require('../../assets/olay/olay-dayanisma.webp'), require('../../assets/olay/olay-dayanisma-sabit.webp')],
   'olay-firtina': [require('../../assets/olay/olay-firtina.webp'), require('../../assets/olay/olay-firtina-sabit.webp')],
+  'olay-fon_oda': [require('../../assets/olay/olay-fon_oda.webp'), require('../../assets/olay/olay-fon_oda-sabit.webp')],
+  'olay-fon_tahta': [require('../../assets/olay/olay-fon_tahta.webp'), require('../../assets/olay/olay-fon_tahta-sabit.webp')],
   'olay-fuar': [require('../../assets/olay/olay-fuar.webp'), require('../../assets/olay/olay-fuar-sabit.webp')],
   'olay-girisim': [require('../../assets/olay/olay-girisim.webp'), require('../../assets/olay/olay-girisim-sabit.webp')],
   'olay-grev': [require('../../assets/olay/olay-grev.webp'), require('../../assets/olay/olay-grev-sabit.webp')],

@@ -8,6 +8,7 @@ import { firmValue } from './firm';
 import { positionValue } from './market';
 import { coinValue } from './coin';
 import { deskValue } from './desk';
+import { fundValue } from './fund';
 import { futuresValue } from './futures';
 import { clamp } from './rng';
 import type { GameState } from './types';
@@ -16,8 +17,8 @@ export { positionValue };
 export const investmentsValue = (s: GameState) => ASSET_IDS.reduce((n, id) => n + positionValue(s, id), 0);
 export const firmsValue = (s: GameState) => s.firms.reduce((n, f) => n + firmValue(s, f) * f.ownership, 0);
 export const termsValue = (s: GameState) => s.terms.reduce((n, t) => n + t.amount, 0);
-/** Portföy, vadeli pozisyonlar, masanın parası ve kendi coinin */
-export const tradesValue = (s: GameState) => investmentsValue(s) + futuresValue(s) + deskValue(s) + coinValue(s);
+/** Portföy, vadeli pozisyonlar, masanın ve fon grubunun parası ve kendi coinin */
+export const tradesValue = (s: GameState) => investmentsValue(s) + futuresValue(s) + deskValue(s) + fundValue(s) + coinValue(s);
 /** Değişken ve taksitli kredilerin toplam ana parası */
 export const debtOf = (s: GameState) => s.loan + s.credits.reduce((n, c) => n + c.left, 0);
 export const netWorth = (s: GameState) => s.cash + s.deposit + tradesValue(s) + firmsValue(s) + luxuryValue(s) + groupValue(s) + termsValue(s) + sitesValue(s) + financeValue(s) - debtOf(s);

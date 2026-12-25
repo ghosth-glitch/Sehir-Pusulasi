@@ -115,6 +115,12 @@ export function checkup(s: GameState, worth: number): Check[] {
   return out.slice(0, 4);
 }
 
+/** Ekibin bir yatırıma bakışı: gerçek işaretler ile seviyeye göre azalan yanılma payı */
+export function deskScore(s: GameState, id: AssetId, blur = 1): number {
+  const vol = ASSETS[id].meme ? 1.3 : Math.max(0.06, ASSETS[id].vol);
+  return (signals(s, id).reduce((n, x) => n + x[0], 0) + normal(s) * DESK[s.desk.level].noise * blur * Math.min(1, vol * 1.6)) / Math.sqrt(vol);
+}
+
 function newTip(s: GameState): Tip | null {
   const L = DESK[s.desk.level];
   const busy = new Set(s.desk.tips.filter((t) => t.result === undefined).map((t) => t.asset));
@@ -165,6 +171,14 @@ function deskSell(s: GameState, id: AssetId) {
   logFill(s, { asset: id, kind: 'masa satış', amount: got, pl: got - b.cost });
 }
 
+/** Masanın bütün parasını nakde çevirip dışarı verir */
+export function cashOutDesk(s: GameState): number {
+  for (const id of Object.keys(s.desk.book) as AssetId[]) deskSell(s, id);
+  const x = s.desk.budget;
+  s.desk = { ...s.desk, budget: 0, auto: false };
+  return x;
+}
+
 export function stepDesk(s: GameState) {
   if (s.desk.level === 0) return;
   for (const t of s.desk.tips) {
@@ -207,6 +221,7 @@ export function hireDesk(prev: GameState, level: number): Result {
 /** Masayı bir kademe küçültür; en alttaysa kapatır ve bütçeyi kasaya döndürür */
 export function shrinkDesk(prev: GameState): Result {
   if (prev.desk.level === 0) return fail('Yatırım masası yok.');
+  if (prev.fund && prev.desk.level === 1) return fail('Önce fon grubunu kapat; parayı bu ekip yönetiyor.');
   const pay = deskWage(prev) * 2;
   const s = { ...prev, cash: prev.cash - pay };
   if (prev.desk.level > 1) {

@@ -18,12 +18,12 @@ export const BAN_DAYS = 90;
 export const noticeAt = (id: AssetId) => (ASSETS[id].meme ? 0.12 : 0.06);
 
 /** Oyuncunun işlemi fiyatı iter; aynı günkü işlemler birbirini götürür */
-export function applyPush(s: GameState, id: AssetId, move: number) {
+export function applyPush(s: GameState, id: AssetId, move: number, fund = false) {
   if (!(Math.abs(move) > 1e-7)) return;
   s.assets = { ...s.assets, [id]: { ...s.assets[id], price: s.assets[id].price * Math.exp(move) } };
   s.push = { ...s.push, [id]: (s.push[id] ?? 0) + move * FADES };
   const today = s.ops.find((x) => x.asset === id && x.day === s.day);
-  s.ops = today ? s.ops.map((x) => (x === today ? { ...x, size: x.size + move } : x)) : [...s.ops, { asset: id, day: s.day, size: move, done: false }];
+  s.ops = today ? s.ops.map((x) => (x === today ? { ...x, size: x.size + move } : x)) : [...s.ops, { asset: id, day: s.day, size: move, done: false, ...(fund ? { fund: true as const } : {}) }];
 }
 
 /** İtme her gün biraz söner; dönen sayı o günkü log düzeltmedir */
@@ -76,8 +76,8 @@ export function stepWhales(s: GameState) {
     }
     if (stock && !s.probe.cases.some((c) => c.asset === id) && chance(s, 0.3)) {
       const fine = Math.abs(size) * s.assets[id].price * STOCKS[id].shares * 1e9 * 0.03;
-      s.probe = { ...s.probe, cases: [...s.probe.cases, { asset: id, due: s.day + 20 + Math.floor(rand(s) * 20), fine }] };
-      addNews(s, { title: `Kurul ${name} işlemlerini inceliyor`, body: `Olağan dışı ${size > 0 ? 'alımların' : 'satışların'} arkasında ${s.holdingName} olup olmadığına bakılıyor. Karar bir ay içinde çıkar.`, tone: 'kotu', kind: 'sirket' });
+      s.probe = { ...s.probe, cases: [...s.probe.cases, { asset: id, due: s.day + 20 + Math.floor(rand(s) * 20), fine, ...(op.fund ? { fund: true as const } : {}) }] };
+      addNews(s, { title: `Kurul ${name} işlemlerini inceliyor`, body: `Olağan dışı ${size > 0 ? 'alımların' : 'satışların'} arkasında ${op.fund ? `${s.holdingName} fon grubu` : s.holdingName} olup olmadığına bakılıyor. Karar bir ay içinde çıkar.`, tone: 'kotu', kind: 'sirket' });
     }
   }
   if (old.length || s.ops.some((x) => s.day - x.day >= MEMORY)) {
@@ -93,9 +93,12 @@ export function stepWhales(s: GameState) {
         addNews(s, { title: `${name} incelemesi kapandı`, body: 'Kurul, işlemlerinde kasıt bulmadı.', tone: 'iyi', kind: 'sirket' });
         continue;
       }
-      s.cash -= c.fine;
+      // Fonun işlediği suçu önce fon öder, yetmezse holding tamamlar
+      const own = c.fund && s.fund ? Math.min(c.fine, s.fund.cash) : 0;
+      if (own > 0 && s.fund) s.fund = { ...s.fund, cash: s.fund.cash - own, pl: { ...s.fund.pl, tahta: s.fund.pl.tahta - own } };
+      s.cash -= c.fine - own;
       s.probe = { ...s.probe, banUntil: s.day + BAN_DAYS };
-      addNews(s, { title: `${name} için manipülasyon cezası`, body: `Kurul ${tl(c.fine)} ceza kesti; ${BAN_DAYS} gün borsadan hisse alamazsın. Elindekini satabilirsin.`, tone: 'kotu', kind: 'sirket' });
+      addNews(s, { title: `${name} için manipülasyon cezası`, body: `Kurul ${c.fund ? 'fon grubuna ' : ''}${tl(c.fine)} ceza kesti; ${BAN_DAYS} gün borsadan hisse ${c.fund ? 'almak sana da fona da yasak' : 'alamazsın'}. Elindekini satabilirsin.`, tone: 'kotu', kind: 'sirket' });
     }
   }
 

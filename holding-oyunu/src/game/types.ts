@@ -204,8 +204,8 @@ export interface BuyPlan { asset: AssetId; amount: number; every: number; next: 
 export interface Fill { day: number; asset: AssetId; kind: 'zarar kes' | 'kâr al' | 'iz süren' | 'limit alış' | 'limit satış' | 'düzenli alım' | 'masa alış' | 'masa satış'; amount: number; pl?: number }
 
 /** Büyük işlemin ertesi gün piyasada uyandıracağı yankı; `size` fiyatı itme (log), sonuçlanan kayıt sabıka olarak kalır */
-export interface WhaleOp { asset: AssetId; day: number; size: number; done: boolean }
-export interface ProbeCase { asset: AssetId; due: number; fine: number }
+export interface WhaleOp { asset: AssetId; day: number; size: number; done: boolean; /** Fon grubunun işi */ fund?: true }
+export interface ProbeCase { asset: AssetId; due: number; fine: number; fund?: true }
 
 export type TipSide = 'al' | 'sat';
 /** Yatırım masasının tavsiyesi; fiyatlar kotasyon birimindedir */
@@ -241,6 +241,37 @@ export interface Desk {
   /** Masanın kendi aldığı paylar ve toplam sonucu */
   book: Partial<Record<AssetId, { qty: number; cost: number; tip: number }>>;
   profit: number;
+}
+
+export type FundDeskId = 'hazine' | 'borsa' | 'emtia' | 'tahta';
+export type FundStyle = 'temkinli' | 'dengeli' | 'atak';
+export interface FundHold { asset: AssetId; qty: number; cost: number; by: FundDeskId; day: number; due: number; stop: number }
+/** Fiyat şişirme operasyonu: sessizce topla, bir günde patlat, kalabalığa boşalt */
+export interface FundOp { asset: AssetId; step: 'topla' | 'patlat' | 'bosalt'; day: number; left: number; qty: number; whole: number; cost: number; got: number; budget: number }
+/** Fon grubu; tutarlar ₺, getiri pay fiyatıyla izlenir */
+export interface Fund {
+  since: number;
+  style: FundStyle;
+  /** Fiyatla oynama izni */
+  rig: boolean;
+  cash: number;
+  units: number;
+  /** Primin hesaplandığı en yüksek pay fiyatı ve ay başındaki fiyat */
+  high: number;
+  open: number;
+  in: number;
+  out: number;
+  holds: FundHold[];
+  op: FundOp | null;
+  opRest: number;
+  hist: number[];
+  months: { day: number; r: number }[];
+  pl: Record<FundDeskId, number>;
+  log: { day: number; by: FundDeskId | null; text: string; pl?: number }[];
+  exit: { amount: number; due: number; all: boolean } | null;
+  fees: number;
+  /** Kuruluş günündeki fiyat düzeyi */
+  cpi: number;
 }
 
 /** Kaldıraçlı vadeli işlem; `dir` 1 yükselişe, −1 düşüşe oynar */
@@ -486,6 +517,8 @@ export interface GameState {
   fills: Fill[];
   futures: Future[];
   desk: Desk;
+  /** Fon grubu; kurulmadıysa yok */
+  fund?: Fund;
   coin: OwnCoin | null;
   /** Yeni coin çıkarabileceği ilk gün */
   coinRest: number;

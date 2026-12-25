@@ -10,6 +10,8 @@ const TOPICS: [RegExp, string][] = [
   [/reklamlarını .* yönetecek/i, 'olay-site_ajans'],
   [/plaket/i, 'kupa'],
   [/gündeminde|ile anlaştı|yerel rakip/i, 'olay-site_dunya'],
+  [/fon grubu.*operasyon|manipülasyon|kurul .*incel/i, 'olay-fon_tahta'],
+  [/fon grubu/i, 'olay-fon_oda'],
   [/yatırım masası/i, 'mentor'],
   [/manipülasyon|inceliyor|incelemesi/i, 'olay-vergi'],
   [/salgın|hastane|hekim|grip/i, 'varlik-hastane'],
