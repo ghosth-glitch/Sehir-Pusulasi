@@ -11,6 +11,7 @@ import { ASSETS, REGIMES } from '@/game/data';
 import { num, pct, signedPct, signedTl, tl } from '@/game/format';
 import { rankIn } from '@/game/rich';
 import type { GameState } from '@/game/types';
+import { nationsValue } from '@/game/nations';
 import { creditLimit, debtOf, firmsValue, tradesValue, netWorth, netWorthUsd, termsValue } from '@/game/wealth';
 import { play } from '@/sound';
 
@@ -73,6 +74,7 @@ export function Detail({ s, width, ticker }: { s: GameState; width: number; tick
     ['Grup', groupValue(s), '#D98E5F'],
     ['Siteler', sitesValue(s), '#B07CD8'],
     ['Finans', Math.max(0, financeValue(s)), '#6FCF97'],
+    ['Devletler', nationsValue(s), '#F08A6C'],
     ['Mevduat', s.deposit + termsValue(s), '#8FB8F0'],
     ['Kasa', Math.max(0, s.cash), '#E8F1EE'],
   ];

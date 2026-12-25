@@ -9,6 +9,7 @@ import { positionValue } from './market';
 import { coinValue } from './coin';
 import { deskValue } from './desk';
 import { fundValue } from './fund';
+import { nationsValue } from './nations';
 import { futuresValue } from './futures';
 import { clamp } from './rng';
 import type { GameState } from './types';
@@ -21,7 +22,7 @@ export const termsValue = (s: GameState) => s.terms.reduce((n, t) => n + t.amoun
 export const tradesValue = (s: GameState) => investmentsValue(s) + futuresValue(s) + deskValue(s) + fundValue(s) + coinValue(s);
 /** Değişken ve taksitli kredilerin toplam ana parası */
 export const debtOf = (s: GameState) => s.loan + s.credits.reduce((n, c) => n + c.left, 0);
-export const netWorth = (s: GameState) => s.cash + s.deposit + tradesValue(s) + firmsValue(s) + luxuryValue(s) + groupValue(s) + termsValue(s) + sitesValue(s) + financeValue(s) - debtOf(s);
+export const netWorth = (s: GameState) => s.cash + s.deposit + tradesValue(s) + firmsValue(s) + luxuryValue(s) + groupValue(s) + termsValue(s) + sitesValue(s) + financeValue(s) + nationsValue(s) - debtOf(s);
 export const netWorthUsd = (s: GameState) => netWorth(s) / s.macro.fx;
 
 /** Banka küçük kriptoyu teminat saymaz */

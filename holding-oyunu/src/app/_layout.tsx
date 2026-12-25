@@ -89,6 +89,7 @@ export default function RootLayout() {
           <Stack.Screen name="emirler" />
           <Stack.Screen name="masa" />
           <Stack.Screen name="fon" />
+          <Stack.Screen name="devlet" />
           <Stack.Screen name="vadeli" />
           <Stack.Screen name="coin" />
           <Stack.Screen name="ayarlar" />

@@ -2,6 +2,9 @@ import type { NewsItem } from '@/game/types';
 
 /** İlk eşleşen konu kazanır */
 const TOPICS: [RegExp, string][] = [
+  [/barış|ateşkes|zirve(den|si| )/i, 'olay-devlet_baris'],
+  [/savaşa girdi|cepheyi yardı|ordusunu fonluyor|savaş bitti|iki orduyu|dış destek/i, 'olay-devlet_cephe'],
+  [/devletler kapını|kredi açtı|dost yönetim|yönetim değişti|borcunu öde|ödemelere yeniden|davası sonuç|verdiğin para battı|unvanın|sınır dışı|desteklediğin taraf|devlet alacak/i, 'olay-devlet_kredi'],
   [/savaş|cephe|ateşkes|yaptırım/i, 'varlik-savunma'],
   [/salgın|ikinci dalga|aşı bulundu/i, 'varlik-ilac'],
   [/arızayla/i, 'olay-yangin'],

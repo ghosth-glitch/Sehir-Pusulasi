@@ -27,6 +27,7 @@ import { newDesk, closeDesk, stepDesk } from './desk';
 import { stepCoin } from './coin';
 import { futuresValue, stepFutures } from './futures';
 import { seizeFund, stepFund } from './fund';
+import { closeNations, seizeNations, stepNations } from './nations';
 import { stepWhales } from './whale';
 import { clamp, normal, pick, rand } from './rng';
 import { candidates, firePay, hireFee, interviewFee, stepCrew, stepTeam } from './staff';
@@ -169,7 +170,7 @@ function stepFirm(s: GameState, f: Firm) {
 
 function closeMonth(s: GameState) {
   stepCredits(s);
-  const side = closeSites(s) + stepFinance(s) + closeDesk(s);
+  const side = closeSites(s) + stepFinance(s) + closeDesk(s) + closeNations(s);
   s.month.profit += side;
   let taxable = side - s.month.interest;
   for (const f of s.firms) {
@@ -294,6 +295,7 @@ function stepDistress(s: GameState) {
     s.cash += s.desk.budget;
     s.desk = { ...s.desk, budget: 0, auto: false };
     if (s.cash < 0) seizeFund(s);
+    if (s.cash < 0) seizeNations(s);
   }
   for (const id of ASSET_IDS) {
     if (s.cash >= 0) break;
@@ -369,6 +371,7 @@ export function advanceDay(prev: GameState): GameState {
   stepFutures(s);
   stepDesk(s);
   stepFund(s);
+  stepNations(s);
   stepCoin(s);
   if (s.day % DAYS_PER_YEAR === 0) newYearWages(s);
   for (const f of s.firms) {

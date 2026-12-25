@@ -10,6 +10,7 @@ import { forecastMonth } from '@/game/firm';
 import { fleetMonth } from '@/game/fleet';
 import { compact, num, signedTl, tl } from '@/game/format';
 import { CONTROL, groupValue, monthlyShare } from '@/game/group';
+import { mineCount, monthlyInterest, NATION, NATION_IDS, rankOf, tributeOf, worldPower } from '@/game/nations';
 import { siteAdvice, siteMonth } from '@/game/sites';
 import { useGame, useGameState } from '@/store';
 import { Btn, Card, Meter, Row, Screen, Section, Sym, T } from '@/ui/kit';
@@ -26,7 +27,8 @@ export default function Hub() {
   const sites = s.sites.map((x) => ({ x, tip: siteAdvice(x), profit: siteMonth(s, x).profit }));
   const bank = s.finance?.hist[s.finance.hist.length - 1] ?? 0;
   const shares = s.group.reduce((n, x) => n + monthlyShare(s, x), 0);
-  const total = firms.reduce((n, x) => n + x.profit, 0) + sites.reduce((n, x) => n + x.profit, 0) + bank + shares;
+  const states = (monthlyInterest(s) + NATION_IDS.reduce((n, id) => n + tributeOf(s, id), 0)) * s.macro.fx;
+  const total = firms.reduce((n, x) => n + x.profit, 0) + sites.reduce((n, x) => n + x.profit, 0) + bank + shares + states;
   const sum = (list: typeof s.firms, fn: (f: (typeof s.firms)[number]) => number) => list.reduce((n, f) => n + fn(f), 0);
   const worn = s.firms.filter((f) => f.cond <= 80);
   const old = s.firms.filter((f) => f.fresh <= 80);
@@ -87,6 +89,8 @@ export default function Hub() {
           <Card style={{ padding: 0, gap: 0 }}>
             {s.finance ? <Line first icon="hand-coin" title={s.finance.name} body={financeNote(s, s.finance).bad ? financeNote(s, s.finance).text : `${num(people(s, s.finance.book))} müşteri, özkaynak ${tl(financeValue(s))}`} bad={financeNote(s, s.finance).bad} profit={bank} to="/finans" />
               : <Line first icon="hand-coin" title="Finans şirketi" body="$3 milyar net servette açılır" to="/finans" />}
+            {s.nations ? <Line icon="earth" title="Devletler" body={s.nations.war ? `${NATION[s.nations.war.a].name} ile ${NATION[s.nations.war.b].name} savaşta` : `${rankOf(worldPower(s)).name}, ${s.nations.loans.length} kredi, ${mineCount(s)} dost yönetim`} bad={s.nations.loans.some((l) => l.late && !l.court)} profit={states} to="/devlet" />
+              : <Line icon="earth" title="Devletler" body="$2 milyar net servette açılır" to="/devlet" />}
             <Line icon="domain" title="Holding grubu" body={s.group.length ? `${s.group.length} ortaklık, ${s.group.filter((x) => x.share >= CONTROL).length} yönetim, ${tl(groupValue(s))}` : 'Rakip ya da büyük şirket satın al'} profit={s.group.length ? shares : undefined} to="/grup" />
           </Card>
         </Section>

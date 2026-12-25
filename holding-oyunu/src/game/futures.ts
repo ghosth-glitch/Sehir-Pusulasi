@@ -1,3 +1,4 @@
+import { insiderAssets } from './nations';
 import { ASSETS, DAYS_PER_YEAR } from './data';
 import { addNews } from './economy';
 import { pct, tl } from './format';
@@ -33,6 +34,7 @@ export const liquidAt = (f: Future) => f.open * (1 - (f.dir * Math.max(0, LIQUID
 
 export function openFuture(prev: GameState, asset: AssetId, dir: 1 | -1, lev: number, margin: number, worth: number, sl?: number, tp?: number): Result {
   if (!FUTURE_IDS.includes(asset) || !LEVERS.some((x) => x === lev)) return fail('Bu varlıkta vadeli işlem yok.');
+  if (insiderAssets(prev).includes(asset)) return fail('Bu piyasayı oynatan kararın içindesin. İş bitene kadar kaldıraç yasak.');
   if (!(margin >= 1000)) return fail('Teminat en az ₺1.000 olmalı.');
   if (margin > prev.cash) return fail('Kasada yeterli nakit yok.');
   if (prev.futures.length >= MAX_FUTURES) return fail(`En çok ${MAX_FUTURES} açık pozisyon olabilir.`);

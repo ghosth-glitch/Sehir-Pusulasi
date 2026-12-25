@@ -207,7 +207,9 @@ export function stepDesk(s: GameState) {
 }
 /** Aylık maaş; oyuncu ödeyemiyorsa ekip dağılmaz, kasa eksiye düşer */
 export function closeDesk(s: GameState): number {
-  return -deskWage(s);
+  const wage = deskWage(s);
+  s.cash -= wage;
+  return -wage;
 }
 
 export function hireDesk(prev: GameState, level: number): Result {

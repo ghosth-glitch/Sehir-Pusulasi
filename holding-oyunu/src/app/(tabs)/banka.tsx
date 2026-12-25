@@ -8,6 +8,7 @@ import { financeValue } from '@/game/finance';
 import { sitesValue } from '@/game/sites';
 import { groupValue } from '@/game/group';
 import { luxuryValue } from '@/game/people';
+import { nationsValue } from '@/game/nations';
 import { debtOf, depositRate, firmsValue, tradesValue, livingCost, loanRate, netWorth, termsValue } from '@/game/wealth';
 import { bankLock, bankRoom, breakTerm, closeCredit, CREDIT_MONTHS, creditRate, EARLY_FEE, instalment, openTerm, takeCredit, TERM_DAYS, setHomeBank, termRate } from '@/game/bank';
 import type { BankId, Regime } from '@/game/types';
@@ -80,7 +81,7 @@ export default function Bank() {
       <T v="small">Patronun ev ve geçim gideri ayda {tl(livingCost(s))}; her ay sonunda kasadan çıkar.</T>
       <Section title="Bilanço">
         <Card style={{ gap: 6 }}>
-          {([['Kasa', s.cash], ['Mevduat', s.deposit + termsValue(s)], ['Yatırımlar', tradesValue(s)], ['Şirketler', firmsValue(s)], ['Grup şirketleri', groupValue(s)], ['İnternet siteleri', sitesValue(s)], ['Finans şirketi', financeValue(s)], ['Prestij varlıkları', luxuryValue(s)], ['Kredi borcu', -debtOf(s)]] as const).map(([k, v]) => (
+          {([['Kasa', s.cash], ['Mevduat', s.deposit + termsValue(s)], ['Yatırımlar', tradesValue(s)], ['Şirketler', firmsValue(s)], ['Grup şirketleri', groupValue(s)], ['İnternet siteleri', sitesValue(s)], ['Finans şirketi', financeValue(s)], ['Devlet kredileri', nationsValue(s)], ['Prestij varlıkları', luxuryValue(s)], ['Kredi borcu', -debtOf(s)]] as const).map(([k, v]) => (
             <Row key={k} style={{ justifyContent: 'space-between' }}><T>{k}</T><T v="num">{tl(v)}</T></Row>
           ))}
           <Row style={{ justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line, paddingTop: 8 }}>

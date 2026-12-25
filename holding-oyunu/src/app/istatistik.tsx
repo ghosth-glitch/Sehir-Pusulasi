@@ -6,6 +6,7 @@ import { financeValue } from '@/game/finance';
 import { sitesValue } from '@/game/sites';
 import { groupValue } from '@/game/group';
 import { luxuryValue } from '@/game/people';
+import { nationsValue } from '@/game/nations';
 import { tradesValue, netWorthUsd, termsValue } from '@/game/wealth';
 import { useGameState } from '@/store';
 import { LineChart, ProfitBars } from '@/ui/Chart';
@@ -23,6 +24,7 @@ export default function Stats() {
     ['Grup şirketleri', groupValue(s)],
     ['İnternet siteleri', sitesValue(s)],
     ['Finans şirketi', financeValue(s)],
+    ['Devlet kredileri', nationsValue(s)],
     ['Kasa ve mevduat', Math.max(0, s.cash) + s.deposit + termsValue(s)],
     ['Prestij varlıkları', luxuryValue(s)],
   ];

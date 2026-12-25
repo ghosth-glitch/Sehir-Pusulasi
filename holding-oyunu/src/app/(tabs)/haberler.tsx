@@ -51,7 +51,7 @@ export default function News() {
   return (
     <GuideScreen>
       {lead ? <Headline n={lead} /> : null}
-      {saga ? <SagaCard name={saga.name} icon={saga.icon} hint={saga.hint} days={s.day - (s.saga?.from ?? s.day)} /> : null}
+      {saga ? <SagaCard name={saga.name} icon={saga.icon} hint={saga.hint} days={s.day - (s.saga?.from ?? s.day)} war={!!s.nations?.war} /> : null}
       <Section title="Haber akışı">
         <Chips items={FILTERS} value={filter} onChange={(f) => { setFilter(f); setShown(PAGE); }} />
         <Card style={{ gap: 0, paddingVertical: 2 }}>
@@ -84,13 +84,14 @@ export default function News() {
 }
 
 /** Süren dünya gündemi */
-function SagaCard({ name, icon, hint, days }: { name: string; icon: string; hint: string; days: number }) {
+function SagaCard({ name, icon, hint, days, war }: { name: string; icon: string; hint: string; days: number; war: boolean }) {
   return (
     <Card style={{ backgroundColor: C.sign }}>
       <Row style={{ gap: 12, alignItems: 'flex-start' }}>
         <Sym name={icon} size={30} color={C.ink} />
         <View style={{ flex: 1 }}><T v="label">Dünya gündemi: {name}</T><T v="small" c={C.ink}>{days < 1 ? 'Bugün başladı' : `${days} gündür sürüyor`}. Ne zaman biteceği belli değil.</T><T c={C.ink}>{hint}</T></View>
       </Row>
+      {war ? <Btn kind="plain" icon="sword-cross" label="Savaşın seyrini değiştir" onPress={() => router.push('/devlet')} /> : null}
     </Card>
   );
 }

@@ -83,7 +83,7 @@ function centralBank(s: GameState) {
 }
 
 /** Olayın fiyat etkisini `k` ağırlığıyla uygular */
-function jolt(s: GameState, e: WorldEvent, k: number): NonNullable<NewsItem['moves']> {
+export function jolt(s: GameState, e: WorldEvent, k: number): NonNullable<NewsItem['moves']> {
   s.assets = { ...s.assets };
   const jumps = { ...e.jump, ...RIPPLES[e.id] };
   const moves: NonNullable<NewsItem['moves']> = [];
@@ -104,9 +104,12 @@ export function applyWorldEvent(s: GameState, e: WorldEvent, k = 1) {
 }
 
 function stepWorldNews(s: GameState) {
-  for (const r of s.rumors.filter((x) => x.day <= s.day)) {
+  for (const x of s.rumors.filter((r) => r.day <= s.day)) {
+    const r = { ...x };
     const e = WORLD_EVENTS.find((x) => x.id === r.eventId);
     if (!e) continue;
+    // Savaş sürerken ateşkes söylentisi doğru çıkamaz
+    if (e.id === 'baris' && s.saga?.id === 'savas') r.real = false;
     // Söylenti etkinin yarısını önceden fiyata yazmıştı: doğruysa kalanı gelir, yanlışsa geri alınır
     if (r.real) applyWorldEvent(s, e, r.priced ? 0.5 : 1);
     else addNews(s, { title: 'Söylenti boş çıktı', body: `“${e.rumor}” iddiası yalanlandı.`, tone: 'notr', kind: 'soylenti', moves: r.priced ? jolt(s, e, -0.5).slice(0, 5) : [] });
@@ -115,7 +118,7 @@ function stepWorldNews(s: GameState) {
 
   if (!chance(s, 1 / 14)) return;
   const pool = WORLD_EVENTS.filter(
-    (e) => !s.rumors.some((r) => r.eventId === e.id) && !s.news.some((n) => n.title === e.title && s.day - n.day < 150),
+    (e) => !(e.id === 'baris' && s.saga?.id === 'savas') && !s.rumors.some((r) => r.eventId === e.id) && !s.news.some((n) => n.title === e.title && s.day - n.day < 150),
   );
   const w = pool.map((e) => (typeof e.weight === 'function' ? e.weight(s) : e.weight));
   let roll = rand(s) * w.reduce((a, b) => a + b, 0);

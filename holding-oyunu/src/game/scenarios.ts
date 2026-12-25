@@ -70,12 +70,25 @@ export const SCENARIOS: Scenario[] = [
 
 export const scenarioOf = (s: GameState) => (s.saga ? SCENARIOS.find((x) => x.id === s.saga?.id) : undefined);
 
+/** Gündemi bitirir; `k` bitişin henüz fiyatlanmamış payı */
+export function endSaga(s: GameState, title?: string, body?: string, k = 1) {
+  const x = scenarioOf(s);
+  if (!x || !s.saga) return;
+  applyWorldEvent(s, { ...x.end, id: `gundem-${x.id}`, weight: 0, ...(title ? { title } : {}), ...(body ? { body } : {}) }, k);
+  s.lastSaga = x.id;
+  s.saga = null;
+  // Devletlerle iş tutan oyuncu için dünya daha hareketlidir
+  s.sagaRest = s.day + (s.nations ? 120 : 200);
+}
+
 /** Gündemi bir gün ilerletir */
 export function stepScenario(s: GameState) {
   const apply = (id: string, b: Beat) => applyWorldEvent(s, { ...b, id: `gundem-${id}`, weight: 0 });
   if (!s.saga) {
-    if (s.day < 270 || s.day < s.sagaRest || !chance(s, 1 / 150)) return;
-    const x = pick(s, SCENARIOS.filter((c) => c.id !== s.lastSaga));
+    if (s.day < 270 || s.day < s.sagaRest || !chance(s, 1 / (s.nations ? 50 : 150))) return;
+    const all = !!s.nations && Object.values(s.nations.list).every((n) => n.mine > 0);
+    const war = SCENARIOS.find((c) => c.id === 'savas');
+    const x = s.nations && war && !all && (!s.nations.wars || (s.lastSaga !== 'savas' && chance(s, 0.6))) ? war : pick(s, SCENARIOS.filter((c) => c.id !== s.lastSaga && !(all && c.id === 'savas')));
     s.saga = { id: x.id, step: 0, from: s.day, next: s.day + 25 + Math.floor(rand(s) * 35) };
     apply(x.id, x.start);
     return;
@@ -87,8 +100,8 @@ export function stepScenario(s: GameState) {
     s.saga = { ...s.saga, step: s.saga.step + 1, next: s.day + 25 + Math.floor(rand(s) * 35) };
     return;
   }
-  if (x) apply(x.id, x.end);
-  s.lastSaga = s.saga.id;
-  s.saga = null;
-  s.sagaRest = s.day + 200;
+  // Tarafları belli savaşın sonunu cephe ve barış masası yazar
+  if (s.nations?.war) s.saga = { ...s.saga, next: s.day + 30 };
+  else if (x) endSaga(s);
+  else s.saga = null;
 }

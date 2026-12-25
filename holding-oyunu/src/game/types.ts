@@ -274,6 +274,63 @@ export interface Fund {
   cpi: number;
 }
 
+export type NationId = 'tunar' | 'karsova' | 'lirya' | 'selvanya' | 'meriden' | 'aldora' | 'vestin' | 'doruk';
+export interface Nation {
+  /** Yıllık ekonomi büyüklüğü ($, başlangıç fiyatlarıyla) */
+  gdp: number;
+  /** Gerginlik ve oyuncuya güven, 0–100 */
+  stress: number;
+  trust: number;
+  /** Medyadan gelen, zamanla sönen etki */
+  sway: number;
+  /** Dost yönetimin kurulduğu gün; yoksa 0 */
+  mine: number;
+  /** Oyuncunun ülkeye giremediği son gün */
+  ban: number;
+  /** Yeni sosyal yardımın ilk günü ve savaş yıkıntısının son günü */
+  aid: number;
+  ruin: number;
+}
+/** Devlete verilen kredi, $. `late` gecikmenin, `court` kararın günü; yoksa 0 */
+export interface NationLoan { id: number; to: NationId; why: 'butce' | 'altyapi' | 'imar' | 'savunma' | 'baris'; usd: number; rate: number; from: number; due: number; late: number; court: number; soft: boolean; got: number }
+export interface NationOp { to: NationId; op: 'secim' | 'hareket'; due: number }
+export interface War {
+  a: NationId;
+  b: NationId;
+  from: number;
+  /** +100 a kazanır, −100 b kazanır */
+  front: number;
+  peace: number;
+  skill: [number, number];
+  /** Oyuncunun silah parası verdiği taraflar */
+  armed: NationId[];
+  help: number;
+  /** Bitişin fiyatlara şimdiden yazılmış payı */
+  priced: number;
+  called: boolean;
+  exposed: boolean;
+}
+export interface Nations {
+  list: Record<NationId, Nation>;
+  loans: NationLoan[];
+  ops: NationOp[];
+  war: War | null;
+  summit: { due: number; saga: string } | null;
+  summitRest: number;
+  seq: number;
+  lent: number;
+  earned: number;
+  lost: number;
+  spent: number;
+  /** Bu ay batan, henüz vergiden düşülmemiş para */
+  owed: number;
+  wars: number;
+  /** Oyuncunun aracı olduğu barışlar */
+  peace: number;
+  rank: number;
+  log: { day: number; text: string; usd?: number }[];
+}
+
 /** Kaldıraçlı vadeli işlem; `dir` 1 yükselişe, −1 düşüşe oynar */
 export interface Future { id: number; asset: AssetId; dir: 1 | -1; lev: number; margin: number; open: number; day: number; paid: number; stop?: number; take?: number }
 
@@ -519,6 +576,8 @@ export interface GameState {
   desk: Desk;
   /** Fon grubu; kurulmadıysa yok */
   fund?: Fund;
+  /** Devletlerle ilişkiler; oyuncu yeterince büyüyünce açılır */
+  nations?: Nations;
   coin: OwnCoin | null;
   /** Yeni coin çıkarabileceği ilk gün */
   coinRest: number;
