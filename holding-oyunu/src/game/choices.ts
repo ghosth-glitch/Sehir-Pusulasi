@@ -1,6 +1,8 @@
 import { SECTORS, UPGRADES } from './data';
 import { monthlyWage, setupCost, workersNeeded } from './firm';
-import { tl } from './format';
+import { tl, usd } from './format';
+import { PLEA } from './nationData';
+import { NATION, solveLate, swapCover, swapRight } from './nations';
 import { chance, clamp, rand } from './rng';
 import { CONTROL } from './group';
 import { restless, ROLES, staffPay } from './staff';
@@ -9,7 +11,7 @@ import type { Firm, GameState } from './types';
 export interface ChoiceOption {
   label: string;
   /** Uygular ve sonucu tek cümleyle anlatır. s ve f taslaktır, doğrudan değiştirilir. */
-  run: (s: GameState, f: Firm, amount: number) => string;
+  run: (s: GameState, f: Firm, amount: number, ref?: number) => string;
 }
 export interface Choice {
   id: string;
@@ -19,8 +21,8 @@ export interface Choice {
   needsFirm: boolean;
   when?: (s: GameState, f: Firm | null) => boolean;
   amount: (s: GameState, f: Firm) => number;
-  title: (f: Firm) => string;
-  body: (amount: number, f: Firm) => string;
+  title: (f: Firm, s?: GameState) => string;
+  body: (amount: number, f: Firm, s?: GameState) => string;
   options: ChoiceOption[];
 }
 
@@ -34,6 +36,10 @@ const brand = (f: Firm, x: number) => void (f.brand = clamp(f.brand + x, 0, 100)
 const flagship = (s: GameState) => s.group.filter((x) => x.share >= CONTROL).sort((a, b) => b.worth - a.worth)[0];
 const revalue = (s: GameState, k: number) => { const x = flagship(s); if (x) s.group = s.group.map((g) => (g === x ? { ...g, worth: g.worth * k } : g)); return x?.name ?? 'Grup şirketi'; };
 
+const lateLoan = (s?: GameState) => s?.nations?.loans.find((l) => l.id === s.pending?.ref);
+/** Saf hamlenin sonucunu taslağa yazar */
+const apply = (s: GameState, r: { ok: true; state: GameState; message: string } | { ok: false; message: string }) => { if (r.ok) Object.assign(s, r.state); return r.message; };
+
 export const CHOICES: Choice[] = [
   {
     // Rastgele çıkmaz: üç farklı iş kurulunca motor kendisi açar
@@ -45,6 +51,24 @@ export const CHOICES: Choice[] = [
     options: [
       { label: 'Çatı holdinge geç', run: (s, _f, a) => { pay(s, a); s.roof = s.day; return `${s.holdingName} artık çatı holding. Yönetim merkezi ana sayfada.`; } },
       { label: 'Şimdi değil', run: () => 'Eskisi gibi devam. İstediğinde Yönetim merkezinden geçebilirsin.' },
+    ],
+  },
+  {
+    // Rastgele çıkmaz: büyük bir devlet kredisi gecikince motor açar
+    id: 'devlet_borc', icon: 'bank', art: 'olay-devlet_kredi', needsFirm: false,
+    when: () => false,
+    amount: () => 0,
+    title: (_f, s) => { const l = lateLoan(s); return l ? `${NATION[l.to].name} borcunu ödeyemiyor` : 'Bir ülke borcunu ödeyemiyor'; },
+    body: (a, _f, s) => {
+      const l = lateLoan(s);
+      if (!s || !l?.offer) return `${tl(a)} alacağın gecikti. Ülke, borcuna karşılık bir işletme hakkı öneriyor.`;
+      const { debt, worth } = swapCover(s, l, l.offer);
+      return `Devlet başkanı arıyor: “${usd(l.usd)} borcu ödeyemeyiz. ${PLEA[l.offer]}” Hakkın değeri ${usd(worth)}, süresi 30 yıl. ${debt < l.usd * 0.999 ? `Borcun ${usd(debt)} kadarı silinir, gerisi kalır.` : 'Borcun tamamı silinir.'}`;
+    },
+    options: [
+      { label: 'Hakkı devral', run: (s, _f, _a, ref) => { const l = s.nations?.loans.find((x) => x.id === ref); return l?.offer ? apply(s, swapRight(s, l.id, l.offer)) : 'Teklif geri çekildi.'; } },
+      { label: 'Borcu 1 yıl uzat', run: (s, _f, _a, ref) => (ref === undefined ? 'Görüşme ertelendi.' : apply(s, solveLate(s, ref, 'uzat'))) },
+      { label: 'Başka hak isteyeceğim', run: () => 'Devletler ekranında geciken krediden istediğin hakkı seçebilir ya da dava açabilirsin.' },
     ],
   },
   {

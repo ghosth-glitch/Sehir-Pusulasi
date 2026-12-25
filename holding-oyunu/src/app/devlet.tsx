@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { date, pct, tl, usd } from '@/game/format';
 import {
-  callSummit, callTruce, frontFor, gdpOf, gripOf, LOAN_MIN, lentTo, lendTo, loanRateFor, loanWorth, mineCount, monthlyInterest, NATION, NATION_IDS, NATIONS_UNLOCK_USD, opBlock, opCost, opOdds, OPS, PURPOSES,
-  purposesFor, RANKS, rankOf, roomOf, SELL_CUT, sellLoan, SETTLE, solveLate, startOp, SUMMIT_POWER, summitCost, TERMS, tributeOf, worldPower, type OpId, type Purpose,
+  buyRight, bulkOp, bulkPlan, callSummit, callTruce, freeRight, frontFor, gdpOf, gripOf, LOAN_MIN, lentTo, lendAll, lendTo, loanRateFor, loanWorth, mineCount, monthlyInterest, NATION, NATION_IDS, NATIONS_UNLOCK_USD, opBlock, opCost, opOdds, OPS, PURPOSES,
+  purposesFor, RANKS, RIGHT_IDS, RIGHT_PREMIUM, RIGHT_SALE, rightBlock, rightIncome, rightName, RIGHTS, rightsMonthly, rightWorth, sellRight, swapCover, swapRight, totalRoom, warOf, warsOf, rankOf, roomOf, SELL_CUT, sellLoan, SETTLE, solveLate, startOp, SUMMIT_POWER, summitCost, TERMS, tributeOf, worldPower, type BulkOp, type OpId, type Purpose,
 } from '@/game/nations';
+import { PLEA, REGIONS } from '@/game/nationData';
 import { scenarioOf } from '@/game/scenarios';
-import type { GameState, NationId, NationLoan, Nations, War } from '@/game/types';
+import type { GameState, NationId, NationLoan, NationRight, Nations, RightId, War } from '@/game/types';
 import { netWorthUsd } from '@/game/wealth';
 import { useGame, useGameState } from '@/store';
 import { Art } from '@/ui/art';
@@ -17,11 +18,7 @@ import { TopBar } from '@/ui/TopBar';
 import { C, tone } from '@/ui/theme';
 
 const Cell = ({ k, v, c, right }: { k: string; v: string; c?: string; right?: boolean }) => <View style={{ flex: 1, alignItems: right ? 'flex-end' : 'flex-start' }}><T v="small">{k}</T><T v="num" c={c}>{v}</T></View>;
-const Flag = ({ id, size = 30 }: { id: NationId; size?: number }) => (
-  <View style={{ width: size * 1.4, height: size, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', borderWidth: 1, borderColor: C.line }}>
-    <View style={{ flex: 1, backgroundColor: NATION[id].colors[0] }} /><View style={{ flex: 1, backgroundColor: NATION[id].colors[1] }} />
-  </View>
-);
+const Flag = ({ id }: { id: NationId }) => <Text accessibilityLabel={`${NATION[id].name} bayrağı`} style={{ fontSize: 30, lineHeight: 38, width: 40, textAlign: 'center' }}>{NATION[id].flag}</Text>;
 const TERM_CHIPS = TERMS.map((d) => ({ id: String(d), label: d === 180 ? '6 ay' : `${d / 360} yıl` }));
 const OP_ICON: Record<OpId, string> = { yardim: 'hand-heart', medya: 'television-classic', secim: 'vote', hareket: 'bullhorn' };
 
@@ -30,6 +27,9 @@ export default function NationsScreen() {
   const act = useGame((x) => x.act);
   const n = s.nations;
   const [open, setOpen] = useState<NationId | null>(null);
+  const [area, setArea] = useState('hepsi');
+  const [shown, setShown] = useState(10);
+  const [allLoans, setAllLoans] = useState(false);
   const worth = netWorthUsd(s);
 
   if (!n) {
@@ -40,7 +40,7 @@ export default function NationsScreen() {
           <Card>
             <View style={{ alignItems: 'center' }}><Art name="olay-devlet_kredi" size={220} fallback="bank" /></View>
             <T v="title">Ülkelere borç verecek kadar büyü</T>
-            <T>Bütçe açığını kapat, savaşta taraf tut ya da barışı fonla. Etkin arttıkça yönetimleri değiştirebilir, dünyada son sözü söyleyebilirsin.</T>
+            <T>Dünyanın 64 ülkesine kredi ver, savaşta taraf tut ya da barışı fonla. Ödeyemeyen devletin petrolünü, madenini, havayolunu, otoyolunu devral. Etkin arttıkça yönetimleri değiştirebilir, dünyada son sözü söyleyebilirsin.</T>
             <Row><Meter label={`Net servet: ${usd(worth)} / ${usd(NATIONS_UNLOCK_USD)}`} value={Math.min(100, (worth / NATIONS_UNLOCK_USD) * 100)} color={C.petrol} /></Row>
             {worth >= NATIONS_UNLOCK_USD ? <T v="small">Büyükelçiler yolda; birkaç gün içinde kapını çalacaklar.</T> : null}
           </Card>
@@ -56,6 +56,8 @@ export default function NationsScreen() {
   const saga = scenarioOf(s);
   const canSummit = saga && saga.id !== 'savas' && saga.id !== 'yapayzeka';
   const card = (id: NationId) => <NationCard key={id} s={s} n={n} id={id} open={open === id} toggle={() => setOpen(open === id ? null : id)} />;
+  const rights = [...(n.rights ?? [])].sort((a, b) => rightIncome(s, b) - rightIncome(s, a));
+  const list = NATION_IDS.filter((id) => !isAt(n, id) && (area === 'hepsi' || (area === 'dost' ? n.list[id].mine > 0 : area === 'borclu' ? lentTo(s, id) > 0 : NATION[id].region === area)));
   const loans = [...n.loans].sort((a, b) => Number(!!b.late && !b.court) - Number(!!a.late && !a.court) || a.due - b.due);
   return (
     <View style={{ flex: 1 }}>
@@ -64,13 +66,15 @@ export default function NationsScreen() {
         <Card>
           <Row style={{ gap: 10 }}>
             <Art name="olay-devlet_kredi" size={112} fallback="bank" />
-            <View style={{ flex: 1 }}><T v="small">Dünya gücün</T><T v="big">{Math.round(power)} / 100</T><T v="label">{rank.name}</T><T v="small">{mineCount(s)} / 8 ülkede dost yönetim</T></View>
+            <View style={{ flex: 1 }}><T v="small">Dünya gücün</T><T v="big">{Math.round(power)} / 100</T><T v="label">{rank.name}</T><T v="small">{mineCount(s)} / {NATION_IDS.length} ülkede dost yönetim</T></View>
           </Row>
           <Row><Meter label={next ? `${Math.round(next.at)} olunca: ${next.name}` : 'Zirvedesin'} value={power} mark={next?.at} color={C.petrol} /></Row>
-          <Row><Cell k="Alacağın" v={usd(n.loans.reduce((x, l) => x + l.usd, 0))} /><Cell k="Aylık gelir" v={usd(monthlyInterest(s) + tribute)} /><Cell k="Batan" v={usd(n.lost)} c={n.lost > 0 ? C.down : undefined} right /></Row>
+          <Row><Cell k="Alacağın" v={usd(n.loans.reduce((x, l) => x + l.usd, 0))} /><Cell k="Aylık gelir" v={usd(monthlyInterest(s) + tribute + rightsMonthly(s))} /><Cell k="Batan" v={usd(n.lost)} c={n.lost > 0 ? C.down : undefined} right /></Row>
         </Card>
 
-        {n.war ? <WarCard s={s} n={n} w={n.war}>{[n.war.a, n.war.b].map(card)}</WarCard> : null}
+        {warsOf(n).map((w) => <WarCard key={w.a} s={s} n={n} w={w}>{[w.a, w.b].map(card)}</WarCard>)}
+
+        <BulkCard s={s} />
 
         {power >= SUMMIT_POWER ? (
           <Section title="Dünya zirvesi">
@@ -82,10 +86,23 @@ export default function NationsScreen() {
           </Section>
         ) : null}
 
-        {loans.length ? <Section title="Verdiğin krediler" aside={`${loans.length}`}>{loans.map((l) => <LoanCard key={l.id} s={s} l={l} />)}</Section> : null}
+        {loans.length ? (
+          <Section title="Verdiğin krediler" aside={`${loans.length}`}>
+            {(allLoans ? loans : loans.filter((l, i) => i < 4 || (l.late && !l.court))).map((l) => <LoanCard key={l.id} s={s} l={l} />)}
+            {loans.length > 4 ? <Btn kind="plain" label={allLoans ? 'Kısalt' : `Hepsini göster (${loans.length})`} onPress={() => setAllLoans((x) => !x)} /> : null}
+          </Section>
+        ) : null}
+
+        {rights.length ? (
+          <Section title="İşletme hakların" aside={`Ayda ${usd(rightsMonthly(s))}`}>
+            {rights.map((r) => <RightCard key={r.id} s={s} r={r} />)}
+          </Section>
+        ) : null}
 
         <Section title="Ülkeler">
-          {NATION_IDS.filter((id) => !isAt(n, id)).map(card)}
+          <Chips items={AREAS} value={area} onChange={(x) => { setArea(x); setShown(10); }} />
+          {list.length ? list.slice(0, shown).map(card) : <Card><T>{area === 'dost' ? 'Henüz dost yönetimin yok.' : area === 'borclu' ? 'Sana borcu olan ülke yok.' : 'Bu bölgedeki bütün ülkeler savaşta.'}</T></Card>}
+          {list.length > shown ? <Btn kind="plain" label={`Daha fazla ülke (${list.length - shown})`} onPress={() => setShown((x) => x + 20)} /> : null}
         </Section>
 
         {n.log.length ? (
@@ -95,32 +112,125 @@ export default function NationsScreen() {
             </Card>
           </Section>
         ) : null}
-        <T v="small">Faizden ve imtiyazlardan {usd(n.earned)} kazandın, siyasete {usd(n.spent)} harcadın. Ülkelerin tamamı hayalîdir.</T>
+        <T v="small">Faizden ve imtiyazlardan {usd(n.earned)} kazandın, siyasete {usd(n.spent)} harcadın. Ülke adları gerçek, olaylar tamamen kurgudur.</T>
       </Screen>
     </View>
   );
 }
 
-const isAt = (n: Nations, id: NationId) => n.war?.a === id || n.war?.b === id;
+const isAt = (n: Nations, id: NationId) => !!warOf(n, id);
+const AREAS = [{ id: 'hepsi', label: 'Hepsi' }, { id: 'dost', label: 'Dostlarım' }, { id: 'borclu', label: 'Borçlular' }, ...REGIONS.map((r) => ({ id: r as string, label: r as string }))];
+
+const BULK: { op: BulkOp; label: string; idle: string }[] = [
+  { op: 'secim', label: 'Seçimlere gir', idle: 'Etkin 35’i geçen, seçime uygun ülke yok.' },
+  { op: 'medya', label: 'Medya al', idle: 'Uygun ülke yok ya da kasan yetmiyor.' },
+  { op: 'yardim', label: 'Dostlara yardım', idle: 'Yardım gereken dost ülke yok.' },
+];
+/** Büyük parayı tek tek uğraşmadan dağıtır */
+function BulkCard({ s }: { s: GameState }) {
+  const act = useGame((x) => x.act);
+  const [term, setTerm] = useState('360');
+  const room = totalRoom(s);
+  return (
+    <Section title="Toplu işlemler">
+      <Card>
+        <T v="label">Bütün dünyaya kredi</T>
+        <T v="small">Tutar, barıştaki ülkelere büyüklüklerine göre bölünür. Toplam {usd(room)} borçlanabilirler.</T>
+        <Chips items={TERM_CHIPS} value={term} onChange={setTerm} />
+        <AmountPicker max={Math.min(s.cash, room * s.macro.fx)} note={(a) => <T v="small">{usd(a / s.macro.fx)} eder.</T>} actions={[{ label: 'Hepsine dağıt', disabled: s.cash < 1 || room < LOAN_MIN, onPress: (a) => act((g) => lendAll(g, a, Number(term))) }]} />
+        {BULK.map(({ op, label, idle }) => {
+          const { ids, cost } = bulkPlan(s, op);
+          return (
+            <View key={op} style={{ gap: 6, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 10 }}>
+              <Row style={{ gap: 10 }}><Sym name={OP_ICON[op]} size={24} color={C.petrol} /><View style={{ flex: 1 }}><T v="label">{label}</T><T v="small">{ids.length ? `${ids.length} ülke, toplam ${usd(cost)}` : idle}</T></View></Row>
+              {ids.length ? <ConfirmBtn kind="plain" label={`${label} · ${usd(cost)}`} confirm={`${ids.length} ülkede ${tl(cost * s.macro.fx)} harcanır ve geri gelmez.`} onPress={() => void act((g) => bulkOp(g, op))} /> : null}
+            </View>
+          );
+        })}
+      </Card>
+    </Section>
+  );
+}
+
+function RightCard({ s, r }: { s: GameState; r: NationRight }) {
+  const act = useGame((x) => x.act);
+  const [open, setOpen] = useState(false);
+  const worth = rightWorth(s, r);
+  return (
+    <Card>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen((x) => !x)}>
+        <Row style={{ gap: 10 }}>
+          <Art name={RIGHTS[r.kind].art} fallback={RIGHTS[r.kind].icon} size={46} still />
+          <View style={{ flex: 1 }}><T v="label">{rightName(r.to, r.kind)}</T><T v="small">{r.part > 0.995 ? 'Tamamı' : `Payın ${pct(r.part, r.part < 0.1 ? 1 : 0)}`}, {Math.ceil((r.until - s.day) / 360)} yıl kaldı</T></View>
+          <View style={{ alignItems: 'flex-end' }}><T v="num" c={C.up}>+{usd(rightIncome(s, r))}</T><T v="small">ayda</T></View>
+        </Row>
+      </Pressable>
+      {open ? (
+        <>
+          <Row><Cell k="Bugünkü değeri" v={usd(worth)} /><Cell k="Kazandırdığı" v={usd(r.got)} right /></Row>
+          <T v="small">{RIGHTS[r.kind].note} Güven düşer, gerginlik artarsa ülke hakkı geri alabilir.</T>
+          <ConfirmBtn kind="plain" label={`Hakkı sat · ${usd(worth * RIGHT_SALE)}`} confirm="Değerinin altında satılır, aylık gelir kesilir." onPress={() => void act((g) => sellRight(g, r.id))} />
+        </>
+      ) : null}
+    </Card>
+  );
+}
+
+const rightChips = (s: GameState, id: NationId) => RIGHT_IDS.filter((k) => freeRight(s, id, k) > 0).map((k) => ({ id: k, label: RIGHTS[k].name }));
+
+/** Ödeyemeyen ülkenin teklifi ve oyuncunun isteyebileceği öteki haklar */
+function SwapBox({ s, l }: { s: GameState; l: NationLoan }) {
+  const act = useGame((x) => x.act);
+  const [picked, setPicked] = useState<RightId | null>(null);
+  const chips = rightChips(s, l.to);
+  if (!chips.length) return <T v="small">Bu ülkenin devredecek hakkı kalmadı.</T>;
+  const kind = [picked, l.offer].find((k) => k && chips.some((c) => c.id === k)) ?? chips[0].id;
+  const { debt, worth } = swapCover(s, l, kind);
+  return (
+    <View style={{ gap: 8, backgroundColor: '#F4EFE2', borderRadius: 10, padding: 14 }}>
+      <Row style={{ gap: 10 }}><Art name={RIGHTS[kind].art} fallback={RIGHTS[kind].icon} size={52} still /><T style={{ flex: 1 }}>{l.offer ? `“Borcu ödeyemeyiz. ${PLEA[l.offer]}”` : 'Borcuna karşılık bir hak isteyebilirsin.'}</T></Row>
+      <Chips items={chips} value={kind} onChange={setPicked} />
+      <T v="small">{rightName(l.to, kind)}: {usd(debt)} borç silinir, {usd(worth)} değerinde 30 yıllık hak alırsın.{debt < l.usd * 0.999 ? ` Geriye ${usd(l.usd - debt)} borç kalır.` : ''}{l.offer && kind !== l.offer ? ' Önermedikleri hakkı daha pahalıya verirler.' : ''}</T>
+      <Btn small label="Hakkı devral" onPress={() => void act((g) => swapRight(g, l.id, kind))} />
+    </View>
+  );
+}
+
+function BuyRights({ s, id }: { s: GameState; id: NationId }) {
+  const act = useGame((x) => x.act);
+  const [picked, setPicked] = useState<RightId | null>(null);
+  const chips = rightChips(s, id);
+  const block = rightBlock(s, id);
+  const kind = picked && chips.some((c) => c.id === picked) ? picked : chips[0]?.id;
+  if (!kind) return <T v="small">Bütün işletme hakları devredildi.</T>;
+  const all = freeRight(s, id, kind) * RIGHT_PREMIUM;
+  return (
+    <>
+      <Chips items={chips} value={kind} onChange={setPicked} />
+      <T v="small">{rightName(id, kind)}. Tamamı {usd(all)}, süresi 30 yıl. {RIGHTS[kind].note}</T>
+      {block ? <T v="small" c={C.down}>{block}</T> : <AmountPicker key={kind} max={Math.min(s.cash, all * s.macro.fx)} note={(a) => <T v="small">{usd(a / s.macro.fx)} eder, {pct(Math.min(1, a / s.macro.fx / all), 0)} pay alırsın.</T>} actions={[{ label: 'Hakkı satın al', disabled: s.cash < LOAN_MIN * s.macro.fx, onPress: (a) => act((g) => buyRight(g, id, kind, a)) }]} />}
+    </>
+  );
+}
 
 function WarCard({ s, n, w, children }: { s: GameState; n: Nations; w: War; children: ReactNode }) {
   const act = useGame((x) => x.act);
   const ahead = w.front > 0 ? w.a : w.b;
   const lead = Math.abs(w.front);
   const friend = !!(n.list[w.a].mine || n.list[w.b].mine);
-  const colorOf = (id: NationId) => NATION[id].colors[0];
+  const colorOf = (id: NationId) => NATION[id].color;
   return (
     <Section title={`${NATION[w.a].name} – ${NATION[w.b].name} savaşı`} aside={`${s.day - w.from}. gün`}>
       <Card style={{ backgroundColor: '#F4EFE2' }}>
-        <View style={{ alignItems: 'center' }}><Art name="olay-devlet_cephe" size={180} fallback="sword-cross" /></View>
+        <View style={{ alignItems: 'center' }}><Art name="olay-devlet_cephe" size={w === n.war ? 180 : 120} fallback="sword-cross" /></View>
         <T v="label">{lead < 15 ? 'Cephe başa baş' : lead < 50 ? `${NATION[ahead].name} ilerliyor` : lead < 80 ? `${NATION[ahead].name} üstün` : `${NATION[ahead].name} zafere çok yakın`}</T>
         <View accessible accessibilityLabel={`Cephe: ${NATION[ahead].name} ${Math.round(lead)} önde`} style={{ flexDirection: 'row', height: 18, borderRadius: 9, overflow: 'hidden' }}>
           <View style={{ flex: 100 + w.front, backgroundColor: colorOf(w.a) }} /><View style={{ width: 3, backgroundColor: '#FFFFFF' }} /><View style={{ flex: 100 - w.front, backgroundColor: colorOf(w.b) }} />
         </View>
-        <Row style={{ justifyContent: 'space-between' }}><T v="small">{NATION[w.a].name}</T><T v="small">{NATION[w.b].name}</T></Row>
+        <Row style={{ justifyContent: 'space-between' }}><T v="small">{NATION[w.a].flag} {NATION[w.a].name}</T><T v="small">{NATION[w.b].name} {NATION[w.b].flag}</T></Row>
         <Row><Meter label="Ateşkese yakınlık" value={w.peace} color={C.up} /></Row>
         <T v="small">Savunma kredisi cepheyi iter ama sonucu garanti etmez. Yenilen tarafa verdiğin para batar: savunma kredisinin tamamı, ötekilerin yarısı gider. İki orduyu birden fonlarsan haber sızabilir.</T>
-        {friend && !w.called ? <Btn icon="handshake" label="Dost yönetimden ateşkes iste" onPress={() => void act(callTruce)} /> : null}
+        {friend && !w.called ? <Btn icon="handshake" label="Dost yönetimden ateşkes iste" onPress={() => void act((g) => callTruce(g, w.a))} /> : null}
         <T v="label">Kredi vermek için bir taraf seç:</T>
       </Card>
       {children}
@@ -131,8 +241,8 @@ function WarCard({ s, n, w, children }: { s: GameState; n: Nations; w: War; chil
 function LoanCard({ s, l }: { s: GameState; l: NationLoan }) {
   const act = useGame((x) => x.act);
   const bad = !!l.late && !l.court;
-  const w = s.nations?.war;
-  const risky = w && (w.a === l.to || w.b === l.to) && frontFor(w, l.to) < -15;
+  const w = s.nations && warOf(s.nations, l.to);
+  const risky = w && frontFor(w, l.to) < -15;
   const worth = loanWorth(s, l);
   return (
     <Card style={bad || risky ? { borderLeftWidth: 5, borderLeftColor: C.down } : undefined}>
@@ -144,8 +254,9 @@ function LoanCard({ s, l }: { s: GameState; l: NationLoan }) {
       {risky && !l.court ? <T v="small" c={C.down}>Cephe kötüye gidiyor. Bu ülke yenilirse {l.why === 'savunma' ? 'paranın tamamı' : 'paranın yarısı'} batar.</T> : null}
       {bad ? (
         <>
+          <SwapBox s={s} l={l} />
           <Row style={{ gap: 8 }}>
-            <Btn small label="1 yıl uzat" disabled={l.soft} style={{ flex: 1 }} onPress={() => void act((g) => solveLate(g, l.id, 'uzat'))} />
+            <Btn small kind="plain" label="1 yıl uzat" disabled={l.soft} style={{ flex: 1 }} onPress={() => void act((g) => solveLate(g, l.id, 'uzat'))} />
             <Btn small kind="plain" label={`${usd(l.usd * SETTLE)} al, kapat`} style={{ flex: 1 }} onPress={() => void act((g) => solveLate(g, l.id, 'indirim'))} />
           </Row>
           <ConfirmBtn label="Dava aç" confirm="Karar 8 ay sürer; paranın dörtte biriyle dörtte üçü arası döner. Ülkenin sana güveni çöker." onPress={() => void act((g) => solveLate(g, l.id, 'dava'))} />
@@ -162,7 +273,7 @@ function NationCard({ s, n, id, open, toggle }: { s: GameState; n: Nations; id: 
   const x = n.list[id];
   const list = purposesFor(s, id);
   const why = picked && list.includes(picked) ? picked : list[0];
-  const room = roomOf(s, id);
+  const room = roomOf(s, id, why);
   const grip = gripOf(s, id);
   const rate = loanRateFor(s, id, why);
   const op = n.ops.find((o) => o.to === id);
@@ -181,7 +292,7 @@ function NationCard({ s, n, id, open, toggle }: { s: GameState; n: Nations; id: 
       </Pressable>
       {open ? (
         <>
-          <T>{NATION[id].note} Ekonomisi {usd(gdpOf(s, id))}.</T>
+          <T>{NATION[id].note} Bölge: {NATION[id].region}. Ekonomisi {usd(gdpOf(s, id))}.</T>
           <Row style={{ gap: 14 }}><Meter label="Gerginlik" value={x.stress} color={x.stress > 55 ? C.down : C.sign} /><Meter label="Sana güven" value={x.trust} color={C.up} /></Row>
           {x.mine ? <T v="small">İmtiyazlardan ayda {usd(tributeOf(s, id))} geliyor. Gerginlik yükselirse dost yönetim devrilebilir.</T> : null}
 
@@ -199,6 +310,9 @@ function NationCard({ s, n, id, open, toggle }: { s: GameState; n: Nations; id: 
               />
             </>
           )}
+
+          <T v="title">İşletme hakkı al</T>
+          <BuyRights s={s} id={id} />
 
           <T v="title">Yönetimi etkile</T>
           {op ? <Row style={{ gap: 8 }}><Sym name={OP_ICON[op.op]} size={22} color={C.petrol} /><T v="label" style={{ flex: 1 }}>{op.op === 'secim' ? 'Seçim kampanyası sürüyor' : 'Meydanlar hareketli'}, {Math.max(0, op.due - s.day)} gün kaldı. Şu anki şans {pct(opOdds(s, id, op.op), 0)}.</T></Row> : null}

@@ -40,6 +40,7 @@ export function ChoiceModal() {
   const firms = useGame((s) => s.game?.firms);
   const cash = useGame((s) => s.game?.cash ?? 0);
   const act = useGame((s) => s.act);
+  const s = useGame((x) => x.game) ?? undefined;
   const c = CHOICES.find((x) => x.id === pending?.id);
   const f = firms?.find((x) => x.id === pending?.firmId) ?? firms?.[0];
   if (!pending || !c || !f) return null;
@@ -52,13 +53,13 @@ export function ChoiceModal() {
               <Pop from={0} scale={0.6} delay={120}><Art name={c.art ?? `olay-${c.id}`} fallback={c.icon} size={196} /></Pop>
             </View>
             <View style={{ padding: 18, gap: 12 }}>
-              <T v="title" style={{ fontSize: 25, lineHeight: 29 }}>{c.title(f)}</T>
-              <T>{c.body(pending.amount, f)}</T>
-              <T v="small" c={cash < pending.amount ? C.down : undefined}>
+              <T v="title" style={{ fontSize: 25, lineHeight: 29 }}>{c.title(f, s)}</T>
+              <T>{c.body(pending.amount, f, s)}</T>
+              {pending.ref === undefined ? <T v="small" c={cash < pending.amount ? C.down : undefined}>
                 Kasada {tl(cash)}.{cash < pending.amount ? ' Bu tutarı karşılamıyor; öderseniz kasa eksiye düşer.' : ''}
-              </T>
+              </T> : null}
               <View style={{ gap: 8 }}>
-                {c.options.map((o, i) => <Btn key={o.label} kind="plain" label={o.label} onPress={() => act((s) => answerChoice(s, i))} />)}
+                {c.options.map((o, i) => <Btn key={o.label} kind="plain" label={o.label} onPress={() => act((g) => answerChoice(g, i))} />)}
               </View>
             </View>
           </ScrollView>

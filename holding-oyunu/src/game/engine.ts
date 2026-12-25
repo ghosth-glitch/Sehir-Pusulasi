@@ -27,7 +27,7 @@ import { newDesk, closeDesk, stepDesk } from './desk';
 import { stepCoin } from './coin';
 import { futuresValue, stepFutures } from './futures';
 import { seizeFund, stepFund } from './fund';
-import { closeNations, seizeNations, stepNations } from './nations';
+import { closeNations, fillNations, seizeNations, stepNations } from './nations';
 import { stepWhales } from './whale';
 import { clamp, normal, pick, rand } from './rng';
 import { candidates, firePay, hireFee, interviewFee, stepCrew, stepTeam } from './staff';
@@ -805,8 +805,9 @@ export function answerChoice(prev: GameState, option: number): Result {
   s.pending = null;
   s.stats.decisions += 1;
   const f = s.firms.find((x) => x.id === p.firmId) ?? s.firms[0];
-  const message = c.options[option].run(s, f, p.amount);
-  addNews(s, { title: c.title(f), body: message, tone: 'notr', kind: 'sirket' });
+  const title = c.title(f, prev);
+  const message = c.options[option].run(s, f, p.amount, p.ref);
+  addNews(s, { title, body: message, tone: 'notr', kind: 'sirket' });
   return { ok: true, state: s, message };
 }
 
@@ -998,6 +999,7 @@ export function migrate(raw: unknown): GameState | null {
     if (old.version < 4) s = fromV3(s);
     if (old.version < 5) s = fromV4(s);
     if (old.version < 6) s = { ...fromV5(s), version: SAVE_VERSION };
+    s = fillNations(s);
     if (old.version < 2) {
       s.stats.peakUsd = Math.max(netWorthUsd(s), ...s.worthHist);
       s.yearStart = yearSnapshot(s);

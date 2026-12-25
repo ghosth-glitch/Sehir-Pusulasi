@@ -274,7 +274,14 @@ export interface Fund {
   cpi: number;
 }
 
-export type NationId = 'tunar' | 'karsova' | 'lirya' | 'selvanya' | 'meriden' | 'aldora' | 'vestin' | 'doruk';
+export type NationId =
+  | 'abd' | 'cin' | 'almanya' | 'japonya' | 'hindistan' | 'ingiltere' | 'fransa' | 'italya' | 'kanada' | 'brezilya'
+  | 'rusya' | 'meksika' | 'avustralya' | 'guneykore' | 'ispanya' | 'endonezya' | 'hollanda' | 'suudi' | 'isvicre' | 'polonya'
+  | 'belcika' | 'arjantin' | 'isvec' | 'singapur' | 'bae' | 'avusturya' | 'tayland' | 'norvec' | 'vietnam' | 'filipinler'
+  | 'danimarka' | 'kolombiya' | 'malezya' | 'guneyafrika' | 'misir' | 'romanya' | 'cekya' | 'sili' | 'finlandiya' | 'kazakistan'
+  | 'peru' | 'irak' | 'cezayir' | 'yunanistan' | 'macaristan' | 'katar' | 'nijerya' | 'kuveyt' | 'fas' | 'kenya'
+  | 'ozbekistan' | 'bulgaristan' | 'angola' | 'hirvatistan' | 'fildisi' | 'gana' | 'tanzanya' | 'kongo' | 'tunus' | 'urdun'
+  | 'zambiya' | 'mogolistan' | 'botsvana' | 'kirgizistan';
 export interface Nation {
   /** Yıllık ekonomi büyüklüğü ($, başlangıç fiyatlarıyla) */
   gdp: number;
@@ -292,7 +299,10 @@ export interface Nation {
   ruin: number;
 }
 /** Devlete verilen kredi, $. `late` gecikmenin, `court` kararın günü; yoksa 0 */
-export interface NationLoan { id: number; to: NationId; why: 'butce' | 'altyapi' | 'imar' | 'savunma' | 'baris'; usd: number; rate: number; from: number; due: number; late: number; court: number; soft: boolean; got: number }
+export interface NationLoan { id: number; to: NationId; why: 'butce' | 'altyapi' | 'imar' | 'savunma' | 'baris'; usd: number; rate: number; from: number; due: number; late: number; court: number; soft: boolean; got: number; /** Ödeyemeyen ülkenin borca karşılık önerdiği hak */ offer?: RightId }
+export type RightId = 'petrol' | 'gaz' | 'maden' | 'elektrik' | 'otoyol' | 'telekom' | 'liman' | 'havayolu';
+/** İşletme hakkı: `part` ülkedeki varlığın payı, `size` hakkın ilk değeri ($, başlangıç fiyatlarıyla) */
+export interface NationRight { id: number; to: NationId; kind: RightId; part: number; size: number; from: number; until: number; got: number }
 export interface NationOp { to: NationId; op: 'secim' | 'hareket'; due: number }
 export interface War {
   a: NationId;
@@ -314,7 +324,10 @@ export interface Nations {
   list: Record<NationId, Nation>;
   loans: NationLoan[];
   ops: NationOp[];
+  rights?: NationRight[];
+  /** Dünya gündemini belirleyen büyük savaş ve bölgesel çatışmalar */
   war: War | null;
+  fronts?: War[];
   summit: { due: number; saga: string } | null;
   summitRest: number;
   seq: number;
@@ -423,6 +436,8 @@ export interface Pending {
   id: string;
   firmId: string | null;
   amount: number;
+  /** Kararın ilgili olduğu devlet kredisi */
+  ref?: number;
 }
 
 export interface Rich {
