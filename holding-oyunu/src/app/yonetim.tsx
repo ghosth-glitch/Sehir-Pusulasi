@@ -89,8 +89,8 @@ export default function Hub() {
           <Card style={{ padding: 0, gap: 0 }}>
             {s.finance ? <Line first icon="hand-coin" title={s.finance.name} body={financeNote(s, s.finance).bad ? financeNote(s, s.finance).text : `${num(people(s, s.finance.book))} müşteri, özkaynak ${tl(financeValue(s))}`} bad={financeNote(s, s.finance).bad} profit={bank} to="/finans" />
               : <Line first icon="hand-coin" title="Finans şirketi" body="$3 milyar net servette açılır" to="/finans" />}
-            {s.nations ? <Line icon="earth" title="Devletler" body={warsOf(s.nations).length ? `${warsOf(s.nations).length} savaş sürüyor, ${mineCount(s)} dost yönetim` : `${rankOf(worldPower(s)).name}, ${s.nations.loans.length} kredi, ${mineCount(s)} dost yönetim`} bad={s.nations.loans.some((l) => l.late && !l.court)} profit={states} to="/devlet" />
-              : <Line icon="earth" title="Devletler" body="$2 milyar net servette açılır" to="/devlet" />}
+            {s.nations ? <Line icon="earth" title="Ülkeler" body={warsOf(s.nations).length ? `${warsOf(s.nations).length} savaş sürüyor, ${mineCount(s)} dost yönetim` : `${rankOf(worldPower(s)).name}, ${s.nations.loans.length} kredi, ${mineCount(s)} dost yönetim`} bad={s.nations.loans.some((l) => l.late && !l.court)} profit={states} to="/devlet" />
+              : <Line icon="earth" title="Ülkeler" body="$2 milyar net servette açılır" to="/devlet" />}
             <Line icon="domain" title="Holding grubu" body={s.group.length ? `${s.group.length} ortaklık, ${s.group.filter((x) => x.share >= CONTROL).length} yönetim, ${tl(groupValue(s))}` : 'Rakip ya da büyük şirket satın al'} profit={s.group.length ? shares : undefined} to="/grup" />
           </Card>
         </Section>
@@ -101,7 +101,7 @@ export default function Hub() {
 
 function Line({ icon, title, body, bad, profit, to, first }: { icon: string; title: string; body: string; bad?: boolean; profit?: number; to: Href; first?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(to)} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }, pressed && { backgroundColor: C.soft }]}>
+    <Pressable accessibilityRole="button" onPress={() => (to === '/devlet' ? router.dismissTo(to) : router.push(to))} style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingHorizontal: 14, paddingVertical: 8, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }, pressed && { backgroundColor: C.soft }]}>
       <Sym name={icon} size={24} color={C.petrol} />
       <View style={{ flex: 1 }}><T v="label">{title}</T><T v="small" c={bad ? C.down : undefined}>{body}</T></View>
       {profit === undefined ? null : <T v="num" c={tone(profit)}>{signedTl(profit)}</T>}

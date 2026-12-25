@@ -31,6 +31,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Şirketler', tabBarIcon: icon('factory', 'sekme-sirketler') }} />
       <Tabs.Screen name="piyasa" options={{ title: 'Piyasa', tabBarIcon: icon('chart-line', 'sekme-piyasa') }} />
       <Tabs.Screen name="banka" options={{ title: 'Banka', tabBarIcon: icon('bank', 'sekme-banka') }} />
+      <Tabs.Screen name="devlet" options={{ title: 'Ülkeler', tabBarIcon: icon('earth', 'sekme-ulkeler') }} />
       <Tabs.Screen name="haberler" options={{ title: 'Haberler', tabBarIcon: icon('newspaper-variant', 'sekme-haberler') }} />
       <Tabs.Screen name="zirve" options={{ title: 'Zirve', tabBarIcon: icon('trophy', 'sekme-zirve') }} />
     </Tabs>

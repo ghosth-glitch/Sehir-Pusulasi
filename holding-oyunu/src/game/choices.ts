@@ -68,7 +68,7 @@ export const CHOICES: Choice[] = [
     options: [
       { label: 'Hakkı devral', run: (s, _f, _a, ref) => { const l = s.nations?.loans.find((x) => x.id === ref); return l?.offer ? apply(s, swapRight(s, l.id, l.offer)) : 'Teklif geri çekildi.'; } },
       { label: 'Borcu 1 yıl uzat', run: (s, _f, _a, ref) => (ref === undefined ? 'Görüşme ertelendi.' : apply(s, solveLate(s, ref, 'uzat'))) },
-      { label: 'Başka hak isteyeceğim', run: () => 'Devletler ekranında geciken krediden istediğin hakkı seçebilir ya da dava açabilirsin.' },
+      { label: 'Başka hak isteyeceğim', run: () => 'Ülkeler sekmesinde, Krediler bölümünde istediğin hakkı seçebilir ya da dava açabilirsin.' },
     ],
   },
   {

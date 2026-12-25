@@ -503,7 +503,7 @@ function open(s: GameState) {
     loans: [], ops: [], war: null, summit: null, summitRest: 0, seq: 0, lent: 0, earned: 0, lost: 0, spent: 0, owed: 0, wars: 0, peace: 0, rank: 0, log: [],
   };
   if (!s.saga) s.sagaRest = Math.min(s.sagaRest, s.day + 20);
-  addNews(s, { title: 'Devletler kapını çalıyor', body: `${s.holdingName} artık ülkelere borç verecek kadar büyük. Yönetim merkezinden Devletler ekranına gir.`, tone: 'iyi', kind: 'sirket' });
+  addNews(s, { title: 'Devletler kapını çalıyor', body: `${s.holdingName} artık ülkelere borç verecek kadar büyük. Alt menüden Ülkeler sekmesine gir.`, tone: 'iyi', kind: 'sirket' });
 }
 
 /** Kimin kiminle savaşacağını belirler; `main` dünya gündemi olan büyük savaştır */
@@ -520,7 +520,7 @@ function startWar(s: GameState, n: Nations, main: boolean) {
   else n.fronts = [...(n.fronts ?? []), w];
   n.wars += 1;
   for (const id of [a, b]) touch(n, id, { stress: n.list[id].stress + 12 });
-  addNews(s, { title: `${NATION[a].name} ile ${NATION[b].name} savaşa girdi`, body: main ? 'İki taraf da para arıyor. Devletler ekranından birini fonlayabilir ya da barışı destekleyebilirsin.' : 'Bölgesel bir çatışma; piyasalar şimdilik sakin. İki taraf da para arıyor.', tone: 'kotu', kind: 'piyasa' });
+  addNews(s, { title: `${NATION[a].name} ile ${NATION[b].name} savaşa girdi`, body: main ? 'İki taraf da para arıyor. Ülkeler sekmesinden birini fonlayabilir ya da barışı destekleyebilirsin.' : 'Bölgesel bir çatışma; piyasalar şimdilik sakin. İki taraf da para arıyor.', tone: 'kotu', kind: 'piyasa' });
   return true;
 }
 

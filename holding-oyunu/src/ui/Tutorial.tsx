@@ -18,7 +18,7 @@ import { C } from './theme';
 const useTarget = create<{ id: string | null }>(() => ({ id: null }));
 /** Yönlendirme yalnız adım değişince çalışsın; bulunulan ekran etkiyi yeniden tetiklemesin */
 const usePathNow = create<{ path: string }>(() => ({ path: '/' }));
-const TAB_PATHS = ['/', '/piyasa', '/banka', '/haberler', '/zirve'];
+const TAB_PATHS = ['/', '/piyasa', '/banka', '/devlet', '/haberler', '/zirve'];
 
 /* ------------------------------------------------------------ Kaydırma */
 

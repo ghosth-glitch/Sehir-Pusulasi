@@ -12,6 +12,7 @@ import type { NewsItem } from '@/game/types';
 import { useGameState } from '@/store';
 import { change, quoteHist } from '@/ui/change';
 import { Btn, Card, Row, Section, Sym, T } from '@/ui/kit';
+import { useNationView } from '@/ui/nationView';
 import { Chips, Headline, NewsRow } from '@/ui/News';
 import { C, tone } from '@/ui/theme';
 import { GuideScreen } from '@/ui/Tutorial';
@@ -91,7 +92,7 @@ function SagaCard({ name, icon, hint, days, war }: { name: string; icon: string;
         <Sym name={icon} size={30} color={C.ink} />
         <View style={{ flex: 1 }}><T v="label">Dünya gündemi: {name}</T><T v="small" c={C.ink}>{days < 1 ? 'Bugün başladı' : `${days} gündür sürüyor`}. Ne zaman biteceği belli değil.</T><T c={C.ink}>{hint}</T></View>
       </Row>
-      {war ? <Btn kind="plain" icon="sword-cross" label="Savaşın seyrini değiştir" onPress={() => router.push('/devlet')} /> : null}
+      {war ? <Btn kind="plain" icon="sword-cross" label="Savaşın seyrini değiştir" onPress={() => { useNationView.getState().show('savas'); router.navigate('/devlet'); }} /> : null}
     </Card>
   );
 }

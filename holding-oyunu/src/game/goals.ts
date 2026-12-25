@@ -38,7 +38,7 @@ export const GOALS: Goal[] = [
   { id: 'milyar', title: 'Dolar milyarderi ol', hint: 'Net servet 1 milyar dolar.', done: (s) => netWorthUsd(s) >= 1e9 },
   { id: 'grup', title: 'Üç alt şirketli holding ol', hint: 'Tamamı senin olan üç kuruluş gerekir.', done: (s) => s.group.filter((x) => x.share >= 1).length >= 3 },
   { id: 'finans', title: 'Kendi finans şirketini aç', hint: '$3 milyar net servetle lisans alınır.', done: (s) => s.finance !== null },
-  { id: 'devlet', title: 'Bir devlete kredi ver', hint: '$2 milyar net servette Devletler ekranı açılır.', done: (s) => (s.nations?.lent ?? 0) > 0 },
+  { id: 'devlet', title: 'Bir devlete kredi ver', hint: '$2 milyar net servette Ülkeler sekmesi açılır.', done: (s) => (s.nations?.lent ?? 0) > 0 },
   { id: 'yonetim', title: 'Bir ülkenin yönetimini değiştir', hint: 'Kredi ve medyayla etki kazan, seçimde aday destekle.', done: (s) => mineCount(s) > 0 },
   { id: 'dunya', title: 'Dünya 100 listesine gir', hint: 'Dünya devleri çok büyük. Tutan bir sosyal ağ ya da video sitesi yolu kısaltır.', done: (s) => rankIn(s.rich.world, netWorthUsd(s)) !== null },
   { id: 'hakim', title: 'Dünyanın hâkimi ol', hint: 'Dünya gücünü 95’e çıkar: süper güçler dâhil büyük ülkelerde dost yönetim kur.', done: (s) => worldPower(s) >= 95 },
