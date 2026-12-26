@@ -4,7 +4,8 @@ import { View } from 'react-native';
 
 import { compact, pct, signedTl, tl } from '@/game/format';
 import { LOOKS, MEDAL_AT, MEDAL_NAMES, medalOf, MEDALS } from '@/game/global';
-import { addFeature, ADS, CREW, FEATURE_ODDS, featureCost, sellSite, SERVERS, setLook, siteAdvice, siteCeiling, siteHappy, siteMonth, SITES, siteValue, tuneSite } from '@/game/sites';
+import { addFeature, ADS, CREW, FEATURE_ODDS, featureCost, sellSite, serverNeeded, serverRent, SERVERS, setLook, siteAdvice, siteCeiling, siteHappy, siteMonth, SITES, siteValue, tuneSite } from '@/game/sites';
+import { adWait } from '@/game/worldAd';
 import { useGame, useGameState } from '@/store';
 import { Art } from '@/ui/art';
 import { LineChart } from '@/ui/Chart';
@@ -32,6 +33,7 @@ export default function SiteScreen() {
   const srv = SERVERS[x.server];
   const load = (x.users / srv.cap) * 100;
   const cost = featureCost(s, x);
+  const bigger = serverNeeded(x);
   const step = (key: 'crew' | 'promo' | 'server', top: number) => ({
     canDown: x[key] > 0, canUp: x[key] < top, onStep: (d: -1 | 1) => void act((g) => tuneSite(g, x.id, { [key]: x[key] + d })),
   });
@@ -58,6 +60,7 @@ export default function SiteScreen() {
             <T v="small" style={{ flex: 1 }}>{medal < MEDALS.length ? `${MEDAL_NAMES[medal]} için ${MEDAL_AT[medal]} kullanıcı` : 'Bütün plaketler senin'}</T>
           </Row>
           <Row style={{ gap: 6 }}><Sym name={tip.bad ? 'alert-circle' : 'lightbulb-on-outline'} size={18} color={tip.bad ? C.down : C.petrol} /><T v="label" c={tip.bad ? C.down : C.ink} style={{ flex: 1 }}>{tip.text}</T></Row>
+          {bigger === null ? null : <Btn icon="server-plus" label={`${SERVERS[bigger].name} · ayda ${tl(serverRent({ ...x, server: bigger }, s.macro.cpi))}`} onPress={() => void act((g) => tuneSite(g, x.id, { server: bigger }))} />}
           <Row style={{ gap: 12, alignItems: 'flex-start' }}>
             <Meter label="Memnuniyet" value={siteHappy(x)} color={siteHappy(x) < 40 ? C.down : C.up} />
             <Meter label="Sunucu doluluğu" value={Math.min(100, load)} color={load > 90 ? C.down : C.petrol} />
@@ -79,6 +82,12 @@ export default function SiteScreen() {
             <T v="label">Reklam yoğunluğu</T>
             <Chips items={ADS.map((label, i) => ({ id: String(i), label }))} value={String(x.ads)} onChange={(v) => void act((g) => tuneSite(g, x.id, { ads: Number(v) }))} />
             <T v="small">Çok reklam bugün kazandırır, kullanıcıyı kaçırır.</T>
+          </Card>
+        </Section>
+        <Section title="Dünya reklamı">
+          <Card>
+            <T>{adWait(s) > 0 ? `Yılda bir kez verilir; ${adWait(s)} gün sonra yeniden hazır.` : 'Yılda bir kez bütün dünyaya reklam ver, büyük bir kitle bir günde gelsin.'}</T>
+            <Btn icon="bullhorn" kind={adWait(s) > 0 ? 'plain' : 'main'} label={adWait(s) > 0 ? 'Son reklama bak' : 'Dünyaya reklam ver'} onPress={() => router.push('/reklam?hedef=site')} />
           </Card>
         </Section>
         <Section title="Yeni özellik">

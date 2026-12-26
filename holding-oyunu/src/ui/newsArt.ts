@@ -12,6 +12,7 @@ const TOPICS: [RegExp, string][] = [
   [/skandal/i, 'olay-site_oyuncu'],
   [/pazarına girdi|ekibini kurdu/i, 'olay-site_ofis'],
   [/reklamlarını .* yönetecek/i, 'olay-site_ajans'],
+  [/dünya reklamı|bütün dünyada reklamda/i, 'olay-site_dunya'],
   [/plaket/i, 'kupa'],
   [/gündeminde|ile anlaştı|yerel rakip/i, 'olay-site_dunya'],
   [/fon grubu.*operasyon|manipülasyon|kurul .*incel/i, 'olay-fon_tahta'],

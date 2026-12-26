@@ -1,6 +1,6 @@
 import { advanceDay, createGame, type Result } from '@/game/engine';
 import { AGENCIES, AGENCY_DAYS, CHEAP_CAP, crowdBy, domainOf, LAUNCHES, MEDALS, REGION_IDS, REGIONS, STAR_DAYS, STAR_IDS, STARS, worldBoost } from '@/game/global';
-import { addFeature, closeSites, enterRegion, launchCost, leaveFee, leaveRegion, openSite, regionCost, setPremium, signAgency, signStar, siteCeiling, siteCost, siteHappy, siteMonth, starCost, stepSites, tuneSite } from '@/game/sites';
+import { addFeature, closeSites, enterRegion, launchCost, leaveFee, leaveRegion, openSite, regionCost, serverNeeded, SERVERS, siteAdvice, setPremium, signAgency, signStar, siteCeiling, siteCost, siteHappy, siteMonth, starCost, stepSites, tuneSite, USERS_TOP } from '@/game/sites';
 import type { GameState, Site } from '@/game/types';
 
 const ok = (r: Result): GameState => {
@@ -159,4 +159,18 @@ test('adres üretimi Türkçe harfleri sadeleştirir', () => {
   expect(domainOf('Çığır Şöyle Ünlü')).toBe('cigirsoyleunlu.siftah');
   expect(domainOf('sahibi.com')).toBe('sahibi.siftah');
   expect(domainOf('!!!')).toBe('sitem.siftah');
+});
+
+test('kitle ne kadar büyürse büyüsün onu taşıyan bir sunucu paketi vardır', () => {
+  const s = big(12, { users: 4.26e9, server: 5, potential: 1 });
+  expect(siteAdvice(s.sites[0]).bad).toBe(true);
+  const up = serverNeeded(s.sites[0])!;
+  const x = ok(tuneSite(s, ID(s), { server: up })).sites[0];
+  expect(x.server).toBe(up);
+  expect(siteAdvice(x).text).not.toMatch(/Sunucu|özellik/);
+  expect(siteHappy(x)).toBeGreaterThan(siteHappy(s.sites[0]));
+  // En kalabalık günde bile son paket dolmaz, her kitle için öneri vardır
+  const top = SERVERS.length - 1;
+  expect(siteAdvice({ ...x, users: USERS_TOP, server: top }).text).not.toMatch(/Sunucu/);
+  for (let server = 0; server < top; server++) expect(serverNeeded({ ...x, server, users: SERVERS[server].cap * 1.01 })).toBeGreaterThan(server);
 });

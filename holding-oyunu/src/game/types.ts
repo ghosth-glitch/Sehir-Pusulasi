@@ -534,6 +534,8 @@ export interface Site {
   premium?: boolean;
   /** Alınan plaket sayısı */
   medals?: number;
+  /** Dünya reklamıyla gelip kalıcılığı henüz belli olmayanlar; değer hesabına yavaş yavaş girer */
+  rush?: number;
 }
 export type VehicleId = 'panelvan' | 'kamyonet' | 'kamyon' | 'agir' | 'tir' | 'mega' | 'pervane' | 'orta' | 'jumbo' | 'yeni';
 export interface Vehicle { model: VehicleId; n: number; leased: boolean; born: number }
@@ -593,6 +595,8 @@ export interface GameState {
   fund?: Fund;
   /** Devletlerle ilişkiler; oyuncu yeterince büyüyünce açılır */
   nations?: Nations;
+  /** Yılda bir verilen dünya reklamının sonuncusu */
+  worldAd?: { day: number; tier: number; users: number };
   coin: OwnCoin | null;
   /** Yeni coin çıkarabileceği ilk gün */
   coinRest: number;

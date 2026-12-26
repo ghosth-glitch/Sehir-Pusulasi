@@ -81,6 +81,7 @@ export default function RootLayout() {
           <Stack.Screen name="grup" />
           <Stack.Screen name="site/[id]" />
           <Stack.Screen name="siteler" />
+          <Stack.Screen name="reklam" />
           <Stack.Screen name="yonetim" />
           <Stack.Screen name="icerisi/[id]" />
           <Stack.Screen name="rapor" />

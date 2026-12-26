@@ -12,6 +12,7 @@ import { compact, num, signedTl, tl } from '@/game/format';
 import { CONTROL, groupValue, monthlyShare } from '@/game/group';
 import { mineCount, monthlyInterest, NATION_IDS, rankOf, rightsMonthly, tributeOf, warsOf, worldPower } from '@/game/nations';
 import { siteAdvice, siteMonth } from '@/game/sites';
+import { adWait } from '@/game/worldAd';
 import { useGame, useGameState } from '@/store';
 import { Btn, Card, Meter, Row, Screen, Section, Sym, T } from '@/ui/kit';
 import { TopBar } from '@/ui/TopBar';
@@ -79,6 +80,11 @@ export default function Hub() {
           </Card>
           <Btn kind="plain" icon="store-plus" label="Yeni sektöre gir" onPress={() => router.push('/yeni')} />
         </Section>
+        {s.firms.length + s.sites.length ? (
+          <Card style={{ padding: 0, gap: 0 }}>
+            <Line first icon="bullhorn" title="Dünya reklamı" body={adWait(s) > 0 ? `${adWait(s)} gün sonra yeniden hazır` : 'Hazır: yılda bir kez bütün dünyaya reklam ver'} to="/reklam" />
+          </Card>
+        ) : null}
         <Section title="Dijital işler">
           <Card style={{ padding: 0, gap: 0 }}>
             {sites.map(({ x, tip, profit }, i) => <Line key={x.id} first={i === 0} icon="web" title={x.name} body={tip.bad ? tip.text : `${compact(x.users)} kullanıcı`} bad={tip.bad} profit={profit} to={`/site/${x.id}`} />)}

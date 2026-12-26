@@ -40,6 +40,8 @@ export const SERVERS = [
   { name: 'Bulut bölgesi', cap: 5e7, rent: 2_000_000 },
   { name: 'Kıtalararası bulut', cap: 5e8, rent: 1.6e7 },
   { name: 'Kendi veri merkezlerin', cap: 4e9, rent: 1.3e8 },
+  // Son paket, bir sitenin çıkabileceği en çok kullanıcıyı (USERS_TOP) rahat taşımalı; yoksa uyarının çaresi kalmaz
+  { name: 'Dünya sunucu ağı', cap: 8e9, rent: 5e8 },
 ] as const;
 export const CREW = ['Tek kişi', 'Küçük ekip', 'Editör ve yazılımcı', 'Tam kadro', 'Dev ekip'] as const;
 export const ADS = ['Az reklam', 'Dengeli', 'Çok reklam'] as const;
@@ -50,6 +52,8 @@ const PREMIUM_PAIN = 6;
 export const PREMIUM_USERS = 1e6;
 /** Yeryüzünde bir siteyi kullanabilecek en çok kişi */
 const EARTH = 3.9e9;
+/** Patlama günlerinde tavanın kısa süre aşılabileceği sınır */
+export const USERS_TOP = EARTH * 1.1;
 
 /** Türün ulaşabileceği en çok kullanıcı: kendi hâlinde ve bütün bölgeler açıkken */
 export const siteMax = (kind: SiteKind, world: boolean) => Math.min(EARTH, SITES[kind].max * (world ? 2.4 : 1));
@@ -86,10 +90,18 @@ const overload = (x: Site) => Math.max(0, x.users / SERVERS[x.server].cap - 1);
 /** 0–100: sitenin kullanıcıyı elde tutma gücü */
 export const siteHappy = (x: Site) => clamp(x.quality - AD_PAIN[x.ads] - (agencyOf(x)?.pain ?? 0) - (x.premium ? PREMIUM_PAIN : 0) - Math.min(45, overload(x) * 90), 0, 100);
 export const siteCeiling = (x: Site) => Math.min(EARTH, SITES[x.kind].max * x.potential * (1 + worldBoost(x))) * Math.pow(clamp((siteHappy(x) - 15) / 65, 0.02, 1), 2);
+/** Bugünkü kitleyi rahat taşıyan en küçük paket; eldeki yetiyorsa null */
+export function serverNeeded(x: Site): number | null {
+  if (x.users <= SERVERS[x.server].cap * 0.8) return null;
+  const i = SERVERS.findIndex((v) => x.users <= v.cap * 0.8);
+  return i > x.server ? i : null;
+}
 export function siteAdvice(x: Site): { text: string; bad: boolean } {
-  if (overload(x) > 0) return { text: 'Sunucu yetmiyor, sayfalar açılmıyor. Büyük pakete geç.', bad: true };
+  if (overload(x) > 0) return { text: 'Sunucu yetmiyor, sayfalar geç açılıyor, kullanıcı kaçıyor. Büyük pakete geç.', bad: true };
   if (x.users > SERVERS[x.server].cap * 0.8) return { text: 'Sunucu dolmak üzere.', bad: false };
   if (x.quality < 40) return { text: 'İçerik zayıf, gelen geri dönmüyor. Ekibi büyüt.', bad: true };
+  if (x.users > EARTH * 0.95) return { text: 'Dünyada ulaşabileceğin herkes burada. Memnuniyeti koru, kitle kalsın.', bad: false };
+  if (x.users > siteCeiling(x) * 0.85 && x.potential >= 1) return { text: 'Bu türün sınırına yaklaştın. Yeni bir ülke ya da daha yüksek memnuniyet kitleyi büyütür.', bad: false };
   if (x.users > siteCeiling(x) * 0.85) return { text: 'Büyüme durdu. Yeni özellik ya da yeni bir ülke kitleyi büyütür.', bad: false };
   return { text: 'Kullanıcı sayısı artıyor.', bad: false };
 }
@@ -127,7 +139,8 @@ export function stepSites(s: GameState) {
       x.monthProfit -= fine;
       tell(`${x.name} ceza yedi`, `Denetim, kişisel verilerin iyi korunmadığını söyledi: ${tl(fine)}. Tam kadro bu riski kaldırır.`, 'kotu');
     }
-    x.users = Math.min(x.users, EARTH * 1.1);
+    x.users = Math.min(x.users, USERS_TOP);
+    if (x.rush) x.rush = x.rush < 100 ? 0 : x.rush * 0.988;
     if (old.users <= SERVERS[old.server].cap && x.users > SERVERS[x.server].cap) tell(`${x.name} sunucusu doldu`, 'Sayfalar geç açılıyor. Daha büyük paket kiralamazsan kullanıcı kaçar.', 'kotu');
     const medal = medalOf(x);
     if (medal > (x.medals ?? 0)) {
@@ -142,7 +155,11 @@ export function stepSites(s: GameState) {
 /** Ay sonu: sitelerin toplam kârını döner */
 export function closeSites(s: GameState): number {
   const total = s.sites.reduce((n, x) => n + x.monthProfit, 0);
-  s.sites = s.sites.map((x) => ({ ...x, profitEma: x.profitEma + (x.monthProfit - x.profitEma) * 0.2, monthProfit: 0 }));
+  // Reklamla gelen geçici kalabalık sitenin satış değerini şişirmez. Üs: gelir kitleden hızlı büyür (arpuOf)
+  s.sites = s.sites.map((x) => {
+    const lasting = x.monthProfit > 0 ? x.monthProfit * Math.pow(1 - Math.min(0.9, (x.rush ?? 0) / x.users), 1.6) : x.monthProfit;
+    return { ...x, profitEma: x.profitEma + (lasting - x.profitEma) * 0.2, monthProfit: 0 };
+  });
   return total;
 }
 

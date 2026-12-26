@@ -16,6 +16,7 @@ import { START_SCORE } from './banks';
 import { financeValue, stepFinance } from './finance';
 import { fleetMonth, leaseFee, mergeFleet, MODELS, slotsOf, usedSlots, vehiclePrice, vehicleValue } from './fleet';
 import { closeSites, siteValue, stepSites } from './sites';
+import { stepWorldAd } from './worldAd';
 import { approvalOdds, CONTROL, rivalPrice, stakePrice, stepDeals, stepGroup, subValue, takeStake } from './group';
 import {
   LUXURIES, luxuryPrice, luxuryUpkeep, makeRivals, managerCandidates, managerCost, managerWork, prestige, SKILLS, stepRivals,
@@ -380,6 +381,7 @@ export function advanceDay(prev: GameState): GameState {
   }
 
   stepSites(s);
+  stepWorldAd(s);
   if (s.loan > 0) {
     const i = (s.loan * loanRate(s)) / DAYS_PER_YEAR;
     s.cash -= i;
