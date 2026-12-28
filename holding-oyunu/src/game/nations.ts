@@ -4,7 +4,8 @@ import { hasRight, NATION, NATION_IDS, OLD_NATIONS, RIGHT_IDS, rightName, RIGHTS
 import { pct, usd } from './format';
 import { chance, clamp, normal, pick, rand } from './rng';
 import { endSaga, SCENARIOS, scenarioOf } from './scenarios';
-import type { AssetId, GameState, Nation, NationId, NationLoan, NationOp, NationRight, Nations, RightId, War } from './types';
+import { AUTO_CARE, BRIBES, crashOdds, MAX_LEVEL, MAX_RUN, newRun, runBooks, runWorth, seizeRisk, SHARES, wearOf, WORK } from './fields';
+import type { AssetId, GameState, Nation, NationId, NationLoan, NationOp, NationRight, Nations, RightId, RightRun, War } from './types';
 import { netWorth, netWorthUsd } from './wealth';
 
 /* Devletlere kredi, savaşın seyri ve yönetim değişikliği. Tutarlar $; ülke adları gerçek, olaylar kurgudur. */
@@ -20,7 +21,7 @@ const ROOM = 0.5;
 const WAR_ROOM = 1;
 export const LOAN_CAP = 300;
 
-export { NATION, NATION_IDS, RIGHT_IDS, RIGHTS, rightName };
+export { hasRight, NATION, NATION_IDS, RIGHT_IDS, RIGHTS, rightName };
 
 export type Purpose = NationLoan['why'];
 export const PURPOSES: Record<Purpose, { name: string; add: number; note: string }> = {
@@ -116,10 +117,17 @@ function rightPrice(s: GameState, kind: RightId): number {
   const rel = (id: 'petrol' | 'dogalgaz' | 'bakir') => s.assets[id].price / (ASSETS[id].base * s.macro.usCpi);
   return kind === 'petrol' ? clamp(rel('petrol'), 0.4, 2.2) : kind === 'gaz' ? clamp(rel('dogalgaz'), 0.4, 2.2) : kind === 'maden' ? clamp(rel('bakir'), 0.5, 1.8) : kind === 'havayolu' ? clamp(1.4 - 0.4 * rel('petrol'), 0.4, 1.3) : 1;
 }
+const priceNow = (s: GameState, r: NationRight) => rightPrice(s, r.kind) * (s.nations && inWar(s.nations, r.to) ? 0.4 : 1);
+/** Kendi yönettiğin işletmenin aylık tablosu, $ */
+export const fieldBooks = (s: GameState, r: NationRight, run: RightRun) => runBooks((r.size * s.macro.usCpi * YIELD) / 12, priceNow(s, r), run);
+export const fieldName = (r: NationRight) => r.run?.name ?? rightName(r.to, r.kind);
 /** Hakkın aylık geliri, $ */
-export const rightIncome = (s: GameState, r: NationRight) => (r.size * s.macro.usCpi * YIELD * rightPrice(s, r.kind) * (s.nations && inWar(s.nations, r.to) ? 0.4 : 1)) / 12;
+export const rightIncome = (s: GameState, r: NationRight) => {
+  if (r.run && !r.run.left) return fieldBooks(s, r, r.run).profit;
+  return ((r.size * s.macro.usCpi * YIELD) / 12) * priceNow(s, r) * (1 + 0.1 * (r.run?.gain ?? 0));
+};
 /** Kalan süreye göre bugünkü değer; fiyat dalgası değere yarım yansır */
-export const rightWorth = (s: GameState, r: NationRight) => r.size * s.macro.usCpi * clamp((r.until - s.day) / RIGHT_DAYS, 0, 1) * Math.sqrt(rightPrice(s, r.kind)) * (s.nations && inWar(s.nations, r.to) ? 0.7 : 1);
+export const rightWorth = (s: GameState, r: NationRight) => r.size * s.macro.usCpi * clamp((r.until - s.day) / RIGHT_DAYS, 0, 1) * Math.sqrt(rightPrice(s, r.kind)) * (s.nations && inWar(s.nations, r.to) ? 0.7 : 1) * runWorth(r.run);
 const takenPart = (n: Nations, id: NationId, kind: RightId) => (n.rights ?? []).reduce((x, r) => x + (r.to === id && r.kind === kind ? r.part : 0), 0);
 /** Ülkede henüz devredilmemiş hakkın değeri, $ */
 export function freeRight(s: GameState, id: NationId, kind: RightId): number {
@@ -278,7 +286,8 @@ function grant(s: GameState, n: Nations, id: NationId, kind: RightId, worth: num
   if (old) {
     // Aynı hakkın yeni payı eskisiyle birleşir; süre, toplam değer değişmeyecek biçimde ortalanır
     const until = Math.round((old.until * old.size + (s.day + RIGHT_DAYS) * size) / (old.size + size));
-    n.rights = n.rights?.map((r) => (r === old ? { ...old, part: old.part + part, size: old.size + size, until } : r));
+    const run = old.run && { ...old.run, gain: (old.run.gain * old.size) / (old.size + size) };
+    n.rights = n.rights?.map((r) => (r === old ? { ...old, part: old.part + part, size: old.size + size, until, ...(run ? { run } : {}) } : r));
     return;
   }
   n.seq += 1;
@@ -342,6 +351,141 @@ export function sellRight(prev: GameState, right: number): Result {
   note(s, s.nations, `${rightName(r.to, r.kind)} hakkı satıldı`, got);
   return { ok: true, state: s, message: `Hak ${usd(got)} karşılığında satıldı.` };
 }
+
+/* Rüşvet: güven ya da dost yönetim olmadan hak kapmanın şansa bağlı yolu */
+
+/** Etkin ve ülkenin gerginliği şansı biraz değiştirir; beklenen kazanç verilen paraya yakındır, para basmaz */
+export const bribeOdds = (s: GameState, id: NationId, tier: number) => BRIBES[tier].ratio * clamp(0.6 + (0.35 * gripOf(s, id)) / 100 + (0.25 * (s.nations?.list[id].stress ?? 0)) / 100, 0.6, 1.1);
+/** Tutmayan rüşvetin ortaya çıkma olasılığı */
+export const bribeRisk = (s: GameState, id: NationId) => (s.nations?.list[id].mine ? 0.1 : 0.3);
+export const BRIBE_BAN = 180;
+export function bribeBlock(s: GameState, id: NationId): string | null {
+  const n = s.nations;
+  if (!n) return 'Devlet masası henüz açılmadı.';
+  if (n.list[id].ban > s.day) return `Sınır dışı edildin: ${n.list[id].ban - s.day} gün.`;
+  if (inWar(n, id)) return 'Savaşta kimse imza atmıyor.';
+  const wait = n.bribes?.find((b) => b.to === id);
+  return wait ? `Zarfın cevabı bekleniyor, en geç ${Math.max(1, wait.due - s.day)} gün.` : null;
+}
+export function bribe(prev: GameState, id: NationId, kind: RightId, tier: number, amount: number): Result {
+  const block = bribeBlock(prev, id);
+  if (block || !prev.nations || !BRIBES[tier]) return fail(block ?? '');
+  const cost = amount / prev.macro.fx;
+  if (!(cost >= LOAN_MIN * 0.9999)) return fail(`En az ${usd(LOAN_MIN)} gerekir.`);
+  if (amount > prev.cash) return fail('Kasada yeterli nakit yok.');
+  if (cost > freeRight(prev, id, kind) * BRIBES[tier].ratio * 1.000001) return fail('Ülkede bu kadar hak kalmadı.');
+  const s = draft(prev, prev.nations);
+  const n = s.nations;
+  s.cash -= amount;
+  n.spent += cost;
+  n.bribes = [...(n.bribes ?? []), { to: id, kind, tier, usd: cost, due: s.day + 5 + Math.floor(rand(s) * 6) }];
+  note(s, n, `${NATION[id].name}: zarf verildi`, -cost);
+  return { ok: true, state: s, message: `Zarf yerine ulaştı. ${NATION[id].name} birkaç gün içinde cevap verir.` };
+}
+function openEnvelopes(s: GameState, n: Nations) {
+  for (const b of (n.bribes ?? []).filter((x) => x.due <= s.day)) {
+    n.bribes = (n.bribes ?? []).filter((x) => x !== b);
+    const name = rightName(b.to, b.kind);
+    const worth = Math.min(b.usd / BRIBES[b.tier].ratio, freeRight(s, b.to, b.kind));
+    if (inWar(n, b.to)) {
+      addNews(s, { title: `${NATION[b.to].name}: zarf savaşta kayboldu`, body: `Savaş çıkınca rüşveti alan memur ortadan kayboldu. ${usd(b.usd)} gitti.`, tone: 'kotu', kind: 'sirket' });
+    } else if (!(worth > 0)) {
+      s.cash += b.usd * s.macro.fx;
+      n.spent -= b.usd;
+      addNews(s, { title: `${NATION[b.to].name}: zarf geri döndü`, body: `${name} için devredilecek pay kalmamış. Paran iade edildi.`, tone: 'notr', kind: 'sirket' });
+    } else if (chance(s, bribeOdds(s, b.to, b.tier))) {
+      grant(s, n, b.to, b.kind, worth);
+      // Elinde yer varsa işletmenin başına doğrudan sen geçersin
+      if (runningFields(s).length < MAX_RUN) n.rights = n.rights?.map((r) => (r.to === b.to && r.kind === b.kind && !r.run ? { ...r, run: newRun(s.day) } : r));
+      note(s, n, `${name} rüşvetle alındı`, worth);
+      addNews(s, { title: `${name} artık ${s.holdingName} yönetiminde`, body: `${usd(b.usd)} tutan zarf işe yaradı: ${usd(worth)} değerinde 30 yıllık işletme hakkı senin. Ülkeler sekmesinde, Haklar bölümünden yönet.`, tone: 'iyi', kind: 'sirket' });
+    } else if (chance(s, bribeRisk(s, b.to))) {
+      const fine = Math.min(b.usd * 0.5, (Math.max(0, s.cash) / s.macro.fx) * 0.5);
+      s.cash -= fine * s.macro.fx;
+      n.spent += fine;
+      touch(n, b.to, { ban: s.day + BRIBE_BAN, trust: n.list[b.to].trust - 20, stress: n.list[b.to].stress + 4 });
+      note(s, n, `${NATION[b.to].name}: rüşvet ortaya çıktı, ceza`, -fine);
+      addNews(s, { title: `${NATION[b.to].name}: rüşvet ortaya çıktı`, body: `Zarfın fotoğrafı gazetelerde. ${usd(fine)} ceza kesildi, ülkeye ${BRIBE_BAN} gün giremezsin.`, tone: 'kotu', kind: 'sirket' });
+    } else {
+      addNews(s, { title: `${NATION[b.to].name}: rüşvet sonuç vermedi`, body: `Memur parayı aldı, telefonunu kapattı. ${usd(b.usd)} gitti.`, tone: 'kotu', kind: 'sirket' });
+    }
+  }
+}
+
+/* Sahayı şirket gibi yönetmek */
+
+export const runningFields = (s: GameState) => (s.nations?.rights ?? []).filter((r) => r.run && !r.run.left);
+const editField = (prev: GameState, id: number, cost: number, fn: (r: RightRun) => RightRun, message: string): Result => {
+  const r = prev.nations?.rights?.find((x) => x.id === id);
+  if (!prev.nations || !r?.run || r.run.left) return fail('Bu işletmeyi şu an sen yönetmiyorsun.');
+  if (prev.cash < cost * prev.macro.fx) return fail('Kasada yeterli nakit yok.');
+  const run = fn(r.run);
+  const s = draft(prev, prev.nations);
+  s.cash -= cost * s.macro.fx;
+  s.nations.rights = s.nations.rights?.map((x) => (x === r ? { ...r, run } : x));
+  return { ok: true, state: s, message };
+};
+export function takeOver(prev: GameState, id: number): Result {
+  const r = prev.nations?.rights?.find((x) => x.id === id);
+  if (!prev.nations || !r) return fail('Hak bulunamadı.');
+  if (r.run && !r.run.left) return fail('Zaten sen yönetiyorsun.');
+  if (runningFields(prev).length >= MAX_RUN) return fail(`Aynı anda en çok ${MAX_RUN} işletme yönetebilirsin. Birini yerel müdüre bırak.`);
+  const s = draft(prev, prev.nations);
+  const run: RightRun = r.run ? { ...r.run, left: undefined, since: s.day } : newRun(s.day);
+  s.nations.rights = s.nations.rights?.map((x) => (x === r ? { ...r, run } : x));
+  return { ok: true, state: s, message: `${fieldName(r)} artık senin yönetiminde.` };
+}
+export const leaveField = (prev: GameState, id: number) => editField(prev, id, 0, (r) => ({ ...r, left: true }), 'İşletme yerel müdüre bırakıldı. Geliri gelmeye devam eder.');
+export function tuneField(prev: GameState, id: number, patch: Partial<Pick<RightRun, 'tempo' | 'crew' | 'share' | 'auto' | 'name'>>): Result {
+  const { name, ...rest } = patch;
+  const clean = name?.trim().slice(0, 28);
+  return editField(prev, id, 0, (r) => ({ ...r, ...rest, ...(name === undefined ? {} : { name: clean || undefined }) }), name === undefined ? '' : 'İşletmenin adı değişti.');
+}
+export const careCost = (s: GameState, r: NationRight) => r.size * s.macro.usCpi * 0.0004 * (100 - (r.run?.cond ?? 100));
+export function careField(prev: GameState, id: number): Result {
+  const r = prev.nations?.rights?.find((x) => x.id === id);
+  if (r?.run && r.run.cond > 98) return fail('Donanım zaten yeni gibi.');
+  return editField(prev, id, r ? careCost(prev, r) : 0, (x) => ({ ...x, cond: 100 }), 'Bakım bitti, donanım yenilendi.');
+}
+/** Yatırımın bedeli kalan süreden bağımsızdır; süresi azalan hakta geri dönmeyebilir */
+export const growCost = (s: GameState, r: NationRight) => r.size * s.macro.usCpi * 0.07 * (1 + 0.15 * (r.run?.level ?? 0));
+export function growField(prev: GameState, id: number): Result {
+  const r = prev.nations?.rights?.find((x) => x.id === id);
+  if (!r) return fail('Hak bulunamadı.');
+  if ((r.run?.level ?? 0) >= MAX_LEVEL) return fail('Bu işletme en büyük hâline ulaştı.');
+  return editField(prev, id, growCost(prev, r), (x) => ({ ...x, level: x.level + 1, gain: x.gain + 1 }), WORK[r.kind].grew);
+}
+/** Sahanın ay sonu: olaylar, gelir, yıpranma, otomatik bakım. `r` taslaktır; aylık geliri $ olarak döner */
+function closeField(s: GameState, n: Nations, r: NationRight, run: RightRun, share: number): number {
+  r.run = run;
+  const books = fieldBooks(s, r, run);
+  let got = books.profit * share;
+  const W = WORK[r.kind];
+  const name = fieldName(r);
+  const tell = (title: string, body: string, tone: 'iyi' | 'kotu') => addNews(s, { title, body, tone, kind: 'sirket' });
+  if (chance(s, crashOdds(run))) {
+    const bill = books.sales * 0.4;
+    got -= bill;
+    run.cond -= 25;
+    touch(n, r.to, { stress: n.list[r.to].stress + 3, trust: n.list[r.to].trust - 3 });
+    tell(`${name}: kaza`, `${W.crash}. Onarım ve tazminat ${usd(bill)} tuttu. Usta ekip ve iyi bakım kazayı azaltır.`, 'kotu');
+  } else if (run.share === 0 && n.list[r.to].stress > 60 && chance(s, 0.03)) {
+    got = -(books.crew + books.run) * 0.5 * share;
+    tell(`${name}: işçiler grevde`, 'Halk “buradan bize ne kalıyor?” diye soruyor. Bu ay satış yok. Yöreye pay ayırmak grevi önler.', 'kotu');
+  } else if (W.find && chance(s, 0.006)) {
+    r.size *= 1.08;
+    tell(`${name}: ${W.find} bulundu`, 'İşletmenin geliri kalıcı olarak yüzde 8 arttı.', 'iyi');
+  }
+  run.cond = clamp(run.cond - wearOf(run), 15, 100);
+  if (run.auto && run.cond < AUTO_CARE) {
+    got -= careCost(s, r) * 1.15;
+    run.cond = 100;
+  }
+  touch(n, r.to, { trust: n.list[r.to].trust + SHARES[run.share].trust, stress: n.list[r.to].stress + (run.tempo === 2 ? 0.3 : 0) });
+  run.hist = [...run.hist, Math.round(got)].slice(-24);
+  return got;
+}
+
 /** Ülke hakları geri alır; `pay` ödenen tazminatın oranı */
 function takeBack(s: GameState, n: Nations, id: NationId, only: number | null, pay: number, why: string) {
   const gone = (n.rights ?? []).filter((r) => r.to === id && (only === null || r.id === only));
@@ -676,6 +820,8 @@ export function stepNations(s: GameState) {
   if ((n.fronts?.length ?? 0) < 2 && s.day >= s.sagaRest - 100 && chance(s, 1 / 70)) startWar(s, n, false);
   for (const w of warsOf(n)) stepWar(s, n, w);
 
+  if (n.bribes?.length) openEnvelopes(s, n);
+
   const due = n.ops.filter((o) => o.due <= s.day);
   n.ops = n.ops.filter((o) => o.due > s.day);
   const many = due.length > 3;
@@ -771,13 +917,14 @@ export function closeNations(s: GameState): number {
     const r = { ...old };
     n.rights = (n.rights ?? []).map((q) => (q.id === r.id ? r : q));
     const x = n.list[r.to];
-    const got = (rightIncome(s, r) * Math.min(DAYS_PER_MONTH, s.day - r.from)) / DAYS_PER_MONTH;
+    const share = Math.min(DAYS_PER_MONTH, s.day - r.from) / DAYS_PER_MONTH;
+    const got = r.run && !r.run.left ? closeField(s, n, r, { ...r.run }, share) : rightIncome(s, r) * share;
     r.got += got;
     income += got;
     if (r.until <= s.day) {
       n.rights = n.rights.filter((q) => q.id !== r.id);
-      addNews(s, { title: `${rightName(r.to, r.kind)}: süre doldu`, body: `30 yılda ${usd(r.got)} kazandırdı ve ülkeye geri döndü.`, tone: 'notr', kind: 'sirket' });
-    } else if (!inWar(n, r.to) && chance(s, (0.0008 + 0.012 * (x.stress / 100) ** 2 * (1 - x.trust / 100)) * (x.mine ? 0.2 : 1))) {
+      addNews(s, { title: `${fieldName(r)}: süre doldu`, body: `30 yılda ${usd(r.got)} kazandırdı ve ülkeye geri döndü.`, tone: 'notr', kind: 'sirket' });
+    } else if (!inWar(n, r.to) && chance(s, (0.0008 + 0.012 * (x.stress / 100) ** 2 * (1 - x.trust / 100)) * (x.mine ? 0.2 : 1) * seizeRisk(r.run))) {
       takeBack(s, n, r.to, r.id, 0.4, 'Meclis “kaynaklarımız bizimdir” diyerek hakkı iptal etti.');
     }
   }

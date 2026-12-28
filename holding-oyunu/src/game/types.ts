@@ -302,7 +302,25 @@ export interface Nation {
 export interface NationLoan { id: number; to: NationId; why: 'butce' | 'altyapi' | 'imar' | 'savunma' | 'baris'; usd: number; rate: number; from: number; due: number; late: number; court: number; soft: boolean; got: number; /** Ödeyemeyen ülkenin borca karşılık önerdiği hak */ offer?: RightId }
 export type RightId = 'petrol' | 'gaz' | 'maden' | 'elektrik' | 'otoyol' | 'telekom' | 'liman' | 'havayolu';
 /** İşletme hakkı: `part` ülkedeki varlığın payı, `size` hakkın ilk değeri ($, başlangıç fiyatlarıyla) */
-export interface NationRight { id: number; to: NationId; kind: RightId; part: number; size: number; from: number; until: number; got: number }
+export interface NationRight { id: number; to: NationId; kind: RightId; part: number; size: number; from: number; until: number; got: number; run?: RightRun }
+/** Oyuncunun kendisinin yönettiği işletme */
+export interface RightRun {
+  name?: string;
+  tempo: 0 | 1 | 2;
+  crew: 0 | 1 | 2;
+  share: 0 | 1 | 2;
+  /** Donanımın durumu, 0–100 */
+  cond: number;
+  /** Yapılan yatırım sayısı ve gelire etkisi (hak büyürse etki seyrelir) */
+  level: number;
+  gain: number;
+  auto: boolean;
+  since: number;
+  hist: number[];
+  /** Yerel müdüre bırakıldı */
+  left?: boolean;
+}
+export interface Bribe { to: NationId; kind: RightId; tier: number; usd: number; due: number }
 export interface NationOp { to: NationId; op: 'secim' | 'hareket'; due: number }
 export interface War {
   a: NationId;
@@ -325,6 +343,8 @@ export interface Nations {
   loans: NationLoan[];
   ops: NationOp[];
   rights?: NationRight[];
+  /** Yanıtı beklenen rüşvetler */
+  bribes?: Bribe[];
   /** Dünya gündemini belirleyen büyük savaş ve bölgesel çatışmalar */
   war: War | null;
   fronts?: War[];

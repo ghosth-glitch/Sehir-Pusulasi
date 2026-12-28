@@ -10,7 +10,8 @@ import { forecastMonth } from '@/game/firm';
 import { fleetMonth } from '@/game/fleet';
 import { compact, num, signedTl, tl } from '@/game/format';
 import { CONTROL, groupValue, monthlyShare } from '@/game/group';
-import { mineCount, monthlyInterest, NATION_IDS, rankOf, rightsMonthly, tributeOf, warsOf, worldPower } from '@/game/nations';
+import { MAX_RUN } from '@/game/fields';
+import { fieldName, mineCount, monthlyInterest, NATION, NATION_IDS, rankOf, rightIncome, RIGHTS, rightsMonthly, runningFields, tributeOf, warsOf, worldPower } from '@/game/nations';
 import { siteAdvice, siteMonth } from '@/game/sites';
 import { adWait } from '@/game/worldAd';
 import { useGame, useGameState } from '@/store';
@@ -28,6 +29,7 @@ export default function Hub() {
   const sites = s.sites.map((x) => ({ x, tip: siteAdvice(x), profit: siteMonth(s, x).profit }));
   const bank = s.finance?.hist[s.finance.hist.length - 1] ?? 0;
   const shares = s.group.reduce((n, x) => n + monthlyShare(s, x), 0);
+  const fields = runningFields(s);
   const states = (monthlyInterest(s) + rightsMonthly(s) + NATION_IDS.reduce((n, id) => n + tributeOf(s, id), 0)) * s.macro.fx;
   const total = firms.reduce((n, x) => n + x.profit, 0) + sites.reduce((n, x) => n + x.profit, 0) + bank + shares + states;
   const sum = (list: typeof s.firms, fn: (f: (typeof s.firms)[number]) => number) => list.reduce((n, f) => n + fn(f), 0);
@@ -91,6 +93,13 @@ export default function Hub() {
             <Line first={!sites.length} icon="plus" title="Site kur" body="Forumdan sosyal ağa altı tür" to="/siteler" />
           </Card>
         </Section>
+        {fields.length ? (
+          <Section title="Dünyadaki işletmeler" aside={`${fields.length} / ${MAX_RUN}`}>
+            <Card style={{ padding: 0, gap: 0 }}>
+              {fields.map((r, i) => <Line key={r.id} first={i === 0} icon={RIGHTS[r.kind].icon} title={fieldName(r)} body={(r.run?.cond ?? 100) < 50 ? 'Donanım yıprandı, bakım gerek' : NATION[r.to].name} bad={(r.run?.cond ?? 100) < 50} profit={rightIncome(s, r) * s.macro.fx} to={`/saha/${r.id}`} />)}
+            </Card>
+          </Section>
+        ) : null}
         <Section title="Finans ve grup">
           <Card style={{ padding: 0, gap: 0 }}>
             {s.finance ? <Line first icon="hand-coin" title={s.finance.name} body={financeNote(s, s.finance).bad ? financeNote(s, s.finance).text : `${num(people(s, s.finance.book))} müşteri, özkaynak ${tl(financeValue(s))}`} bad={financeNote(s, s.finance).bad} profit={bank} to="/finans" />

@@ -25,6 +25,7 @@ function scaled(x: number, units: [number, string][]): string {
 const withSign = (sign: string, text: string) => (text.startsWith('−') ? `−${sign}${text.slice(1)}` : `${sign}${text}`);
 export const tl = (x: number) => withSign('₺', scaled(x, SHORT));
 export const usd = (x: number) => withSign('$', scaled(x, SHORT));
+export const signedUsd = (x: number) => (x > 0 ? '+' : '') + usd(x);
 export const usdLong = (x: number) => withSign('$', scaled(x, UNITS));
 export const pct = (x: number, digits = 1) => (x < 0 ? '−' : '') + `%${num(Math.abs(x * 100), digits)}`;
 export const signedPct = (x: number, digits = 1) => {

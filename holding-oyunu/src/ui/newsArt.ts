@@ -2,6 +2,7 @@ import type { NewsItem } from '@/game/types';
 
 /** İlk eşleşen konu kazanır */
 const TOPICS: [RegExp, string][] = [
+  [/rüşvet (ortaya|sonuç)|zarf (geri|savaşta)/i, 'olay-rusvet'],
   [/barış|ateşkes|zirve(den|si| )/i, 'olay-devlet_baris'],
   [/savaşa girdi|cepheyi yardı|ordusunu fonluyor|savaş bitti|iki orduyu|dış destek/i, 'olay-devlet_cephe'],
   [/petrol sahaları/i, 'varlik-petrol'], [/doğalgaz sahaları/i, 'varlik-dogalgaz'], [/ madenleri/i, 'varlik-maden'], [/millî havayolu/i, 'varlik-havayolu'],

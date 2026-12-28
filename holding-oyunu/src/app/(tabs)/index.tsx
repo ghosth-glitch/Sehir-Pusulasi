@@ -3,9 +3,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { advice } from '@/game/advice';
 import { SECTORS, SECTOR_IDS } from '@/game/data';
+import { WORK } from '@/game/fields';
 import { forecastMonth } from '@/game/firm';
 import { signedTl, tl } from '@/game/format';
 import { goalReward, GOALS } from '@/game/goals';
+import { fieldName, NATION, rightIncome, RIGHTS, runningFields } from '@/game/nations';
 import { ProfitBars } from '@/ui/Chart';
 import { Btn, Card, Row, Section, Sym, T } from '@/ui/kit';
 import { GrowthBar } from '@/ui/Growth';
@@ -19,6 +21,7 @@ import { GuideScreen, TutorialTarget } from '@/ui/Tutorial';
 export default function Companies() {
   const s = useGameState();
   const goal = GOALS.find((g) => !s.goals.includes(g.id));
+  const fields = runningFields(s);
   const last = s.ledger[s.ledger.length - 1];
   return (
     <GuideScreen>
@@ -74,6 +77,20 @@ export default function Companies() {
                 <Btn small label="Rapor" icon="chart-bar" kind="plain" onPress={() => router.push(`/rapor?id=${f.id}`)} />
               </Row>
             </TutorialTarget>
+          );
+        })}
+        {fields.map((r) => {
+          const profit = rightIncome(s, r) * s.macro.fx;
+          return (
+            <Pressable key={`saha-${r.id}`} accessibilityRole="button" accessibilityLabel={`${fieldName(r)} ayrıntıları`} onPress={() => router.push(`/saha/${r.id}`)}>
+              <Card>
+                <Row style={{ gap: 12 }}>
+                  <Art name={WORK[r.kind].art} size={96} fallback={RIGHTS[r.kind].icon} />
+                  <View style={{ flex: 1 }}><T v="label">{fieldName(r)}</T><T v="small">{NATION[r.to].flag} {NATION[r.to].name}</T><T v="num" c={tone(profit)}>{signedTl(profit)}</T><T v="small">aylık kâr</T></View>
+                  <Sym name="chevron-right" size={22} color={C.muted} />
+                </Row>
+              </Card>
+            </Pressable>
           );
         })}
         {s.firms.length ? <Btn label={s.sites.length ? `İnternet siteleri · ${s.sites.length}` : 'İnternet sitesi kur'} icon="web" kind="plain" onPress={() => router.push('/siteler')} /> : null}
