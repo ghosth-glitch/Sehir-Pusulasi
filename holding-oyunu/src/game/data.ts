@@ -301,6 +301,8 @@ export interface Asset {
   drift: number;
   /** Uzun vadeli dengeye yıllık dönüş hızı */
   revert: number;
+  /** Fiyat dengenin altındayken dönüş kaç kat hızlanır */
+  lift?: number;
   risk: number;
   oil: number;
   regime: Record<Regime, number>;
@@ -314,7 +316,7 @@ export const ASSETS: Record<AssetId, Asset> = {
   altin: { id: 'altin', name: 'Altın', icon: 'gold', group: 'Emtia', currency: 'USD', base: 4200, unit: 'gram', quoteUnit: 'ons', div: 31.1035, vol: 0.16, drift: 0.02, revert: 0.35, risk: -0.35, oil: 0.05, regime: { genisleme: -0.06, normal: 0.01, durgunluk: 0.1, kriz: 0.32 }, note: 'Kriz sığınağı; ekonomi iyiyken gerileyebilir.' },
   gumus: { id: 'gumus', name: 'Gümüş', icon: 'circle-multiple', group: 'Emtia', currency: 'USD', base: 55, unit: 'gram', quoteUnit: 'ons', div: 31.1035, vol: 0.32, drift: 0.01, revert: 0.45, risk: 0.05, oil: 0.1, regime: { genisleme: 0.06, normal: 0.01, durgunluk: -0.02, kriz: 0.05 }, note: 'Altından oynak, sanayi talebine bağlı.' },
   petrol: { id: 'petrol', name: 'Brent petrol', icon: 'barrel', group: 'Emtia', currency: 'USD', base: 68, unit: 'varil', quoteUnit: 'varil', div: 1, vol: 0.36, drift: 0, revert: 1.6, risk: 0.2, oil: 0.9, regime: { genisleme: 0.18, normal: 0, durgunluk: -0.25, kriz: -0.7 }, note: 'Savaş ve kesintide fırlar, durgunlukta çöker. Giderlerinizi de etkiler.' },
-  bakir: { id: 'bakir', name: 'Bakır', icon: 'pipe', group: 'Emtia', currency: 'USD', base: 10500, unit: 'kg', quoteUnit: 'ton', div: 1000, vol: 0.24, drift: 0, revert: 1.0, risk: 0.35, oil: 0.15, regime: { genisleme: 0.2, normal: 0.01, durgunluk: -0.2, kriz: -0.45 }, note: 'Sanayinin nabzı; büyümeyle birlikte yükselir.' },
+  bakir: { id: 'bakir', name: 'Bakır', icon: 'pipe', group: 'Emtia', currency: 'USD', base: 10500, unit: 'kg', quoteUnit: 'ton', div: 1000, vol: 0.24, drift: 0, revert: 1.0, lift: 2, risk: 0.35, oil: 0.15, regime: { genisleme: 0.2, normal: 0.01, durgunluk: -0.2, kriz: -0.45 }, note: 'Sanayinin nabzı; büyümeyle yükselir. Çok düşerse madenler üretimi kısar.' },
   bugday: { id: 'bugday', name: 'Buğday', icon: 'barley', group: 'Emtia', currency: 'USD', base: 230, unit: 'kg', quoteUnit: 'ton', div: 1000, vol: 0.28, drift: 0, revert: 1.4, risk: 0, oil: 0.15, regime: { genisleme: 0, normal: 0, durgunluk: 0, kriz: 0.1 }, note: 'Kuraklık ve liman haberleriyle oynar.' },
   dogalgaz: { id: 'dogalgaz', name: 'Doğalgaz', icon: 'fire', group: 'Emtia', currency: 'USD', base: 420, unit: 'm³', quoteUnit: 'bin m³', div: 1000, vol: 0.48, drift: 0, revert: 1.8, risk: 0.1, oil: 0.45, regime: { genisleme: 0.08, normal: 0, durgunluk: -0.12, kriz: -0.3 }, note: 'En oynak emtia; soğuk kış ve boru hattı haberleriyle fırlar.' },
   kahve: { id: 'kahve', name: 'Kahve', icon: 'coffee', group: 'Emtia', currency: 'USD', base: 6200, unit: 'kg', quoteUnit: 'ton', div: 1000, vol: 0.34, drift: 0, revert: 1.2, risk: 0.05, oil: 0.05, regime: { genisleme: 0.03, normal: 0, durgunluk: 0, kriz: -0.05 }, note: 'Brezilya’daki bir don gecesi fiyatı uçurur.' },

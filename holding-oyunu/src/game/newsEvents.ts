@@ -108,6 +108,10 @@ export const WORLD_EVENTS: WorldEvent[] = [
 ];
 
 /** Dünya olaylarının sonradan eklenen yatırım araçlarına yansıması */
+/** Bakır zararına çıkarılmaz: fiyat çok düşünce madenler üretimi kısar (`stepEconomy` tetikler, rastgele havuzda değildir) */
+export const MINE_CUT: WorldEvent = { id: 'maden_kis', title: 'Bakır madenleri üretimi kıstı', body: 'Bu fiyata çıkarmak kurtarmıyor. Büyük madenler ocak kapattı, bakır toparlanıyor.', tone: 'iyi', weight: 0, jump: { bakir: 0.07 }, impact: { days: 30, assets: { bakir: 0.0015 } } };
+export const MINE_CUT_AT = 0.8;
+
 export const RIPPLES: Record<string, Partial<Record<AssetId, number>>> = {
   opec_kis: { kurye: -0.03, dogalgaz: 0.04, ruzgar: 0.03, denizci: -0.02 }, opec_art: { dogalgaz: -0.03, denizci: 0.02 },
   korfez_gerilim: { kurye: -0.04, savunma: 0.08, denizci: 0.06, dogalgaz: 0.12, otel: -0.07 }, baris: { savunma: -0.06, dogalgaz: -0.06, otel: 0.05, dunya: 0.02 },

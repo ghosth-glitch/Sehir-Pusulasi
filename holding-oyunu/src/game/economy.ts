@@ -1,7 +1,7 @@
 import { ASSETS, ASSET_IDS, DAYS_PER_YEAR, REGIMES, SECTOR_IDS, FX_HIGH, FX_LOW } from './data';
 import { pct } from './format';
 import { chance, clamp, normal, rand } from './rng';
-import { RIPPLES, WORLD_EVENTS, type WorldEvent } from './newsEvents';
+import { MINE_CUT, MINE_CUT_AT, RIPPLES, WORLD_EVENTS, type WorldEvent } from './newsEvents';
 import { stepScenario } from './scenarios';
 import { stepMeme } from './memes';
 import { fadePush } from './whale';
@@ -150,6 +150,7 @@ export function stepEconomy(s: GameState) {
   m.fx = nudgeFx(m.fx, (y(goal) - y(clamp(m.fx, FX_LOW + 0.2, FX_HIGH - 0.2))) * 0.012 + normal(s) * (m.regime === 'kriz' ? 0.13 : 0.06));
 
   stepWorldNews(s);
+  if (s.assets.bakir.price < trend(s, 'bakir') * MINE_CUT_AT && !s.news.some((n) => n.title === MINE_CUT.title && s.day - n.day < 120) && chance(s, 0.1)) applyWorldEvent(s, MINE_CUT);
   stepScenario(s);
 
   const riskShock = normal(s) * (chance(s, 0.02) ? 2.5 : 1);
@@ -165,10 +166,11 @@ export function stepEconomy(s: GameState) {
       continue;
     }
     const own = Math.sqrt(Math.max(0, 1 - a.risk ** 2 - a.oil ** 2));
+    const gap = Math.log(trend(s, id) / cur.price);
     let r =
       (a.vol * (m.regime === 'kriz' ? 1.5 : 1) / Math.sqrt(DAYS_PER_YEAR)) * (a.risk * riskShock + a.oil * oilShock + own * normal(s)) +
       (a.drift + a.regime[m.regime] + (id === 'tahvil' ? m.rate * 0.9 : a.currency === 'TRY' ? m.inflation : 0.025)) / DAYS_PER_YEAR +
-      (Math.log(trend(s, id) / cur.price) * a.revert) / DAYS_PER_YEAR;
+      (gap * a.revert * (gap > 0 ? a.lift ?? 1 : 1)) / DAYS_PER_YEAR;
     for (const e of s.impacts) r += e.assets?.[id] ?? 0;
     // Hiçbir şirket batmaz: değeri çok düşen hisseyi fonlar ve şirketin kendisi toplar
     const cheap = Math.log((trend(s, id) * 0.25) / cur.price);
