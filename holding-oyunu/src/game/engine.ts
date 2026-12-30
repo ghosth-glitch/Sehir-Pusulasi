@@ -76,7 +76,7 @@ export function createGame(playerName: string, holdingName: string, seed: number
     rich: { tr: [], world: [] }, bestRank: { tr: null, world: null },
     bank: 'kule', score: START_SCORE, finance: null, sites: [], roof: null, roofAsk: 0,
     month: { revenue: 0, exportRevenue: 0, profit: 0, interest: 0 }, today: emptyToday(), dayHist: [],
-    taxLoss: 0, ledger: [], goals: [], distressDays: 0, bankrupt: false,
+    taxLoss: 0, ledger: [], goals: [], distressDays: 0, bankrupt: false, copperPeak: 'bitti',
     luxuries: {}, worthHist: [], stats: emptyStats(), yearReport: null, tutorial: 0, ...tradeDesk(),
   } as unknown as GameState;
   for (const id of SECTOR_IDS) s.sectorIdx[id] = 0.93 + rand(s) * 0.14;
@@ -1002,6 +1002,7 @@ export function migrate(raw: unknown): GameState | null {
     if (old.version < 5) s = fromV4(s);
     if (old.version < 6) s = { ...fromV5(s), version: SAVE_VERSION };
     s = fillNations(s);
+    if (!s.copperPeak) s = { ...s, copperPeak: 'bekliyor' };
     if (old.version < 2) {
       s.stats.peakUsd = Math.max(netWorthUsd(s), ...s.worthHist);
       s.yearStart = yearSnapshot(s);

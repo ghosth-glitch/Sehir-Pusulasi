@@ -617,6 +617,8 @@ export interface GameState {
   nations?: Nations;
   /** Yılda bir verilen dünya reklamının sonuncusu */
   worldAd?: { day: number; tier: number; users: number };
+  /** Tek seferlik bakır zirvesi: eski kayıtlar ilk ekimde bir kez yaşar, yeni oyunlarda yoktur */
+  copperPeak?: 'bekliyor' | 'bitti';
   coin: OwnCoin | null;
   /** Yeni coin çıkarabileceği ilk gün */
   coinRest: number;

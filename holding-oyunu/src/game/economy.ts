@@ -1,5 +1,5 @@
 import { ASSETS, ASSET_IDS, DAYS_PER_YEAR, REGIMES, SECTOR_IDS, FX_HIGH, FX_LOW } from './data';
-import { pct } from './format';
+import { monthOf, pct } from './format';
 import { chance, clamp, normal, rand } from './rng';
 import { MINE_CUT, MINE_CUT_AT, RIPPLES, WORLD_EVENTS, type WorldEvent } from './newsEvents';
 import { stepScenario } from './scenarios';
@@ -129,6 +129,17 @@ function stepWorldNews(s: GameState) {
   } else applyWorldEvent(s, e);
 }
 
+/** Bakırın zirvesi: olağan fiyatın bu katına sıçrar, sonra iki ay boyunca iner */
+export const PEAK = 1.9;
+function copperPeak(s: GameState) {
+  s.copperPeak = 'bitti';
+  const { price } = s.assets.bakir;
+  const to = Math.max(price * 1.4, trend(s, 'bakir') * PEAK);
+  s.assets = { ...s.assets, bakir: { ...s.assets.bakir, price: to } };
+  s.impacts = [...s.impacts, { days: 60, assets: { bakir: -0.006 } }];
+  addNews(s, { title: 'Bakır rekor kırdı', body: 'Depolar boşaldı, fabrikalar bir gecede bakır kuyruğuna girdi. Uzmanlar bu fiyatın uzun sürmeyeceğini söylüyor.', tone: 'iyi', kind: 'piyasa', moves: [moveOf(s, 'bakir', to / price - 1)] });
+}
+
 /** Makro göstergeleri ve tüm piyasa fiyatlarını bir gün ilerletir (s üzerinde değişiklik yapar). */
 export function stepEconomy(s: GameState) {
   s.macro = { ...s.macro };
@@ -152,6 +163,8 @@ export function stepEconomy(s: GameState) {
   stepWorldNews(s);
   if (s.assets.bakir.price < trend(s, 'bakir') * MINE_CUT_AT && !s.news.some((n) => n.title === MINE_CUT.title && s.day - n.day < 120) && chance(s, 0.1)) applyWorldEvent(s, MINE_CUT);
   stepScenario(s);
+  // Ekim ayının beşinden sonra
+  if (s.copperPeak === 'bekliyor' && monthOf(s.day) === 9 && s.day % 30 >= 4) copperPeak(s);
 
   const riskShock = normal(s) * (chance(s, 0.02) ? 2.5 : 1);
   const oilShock = normal(s) * (chance(s, 0.02) ? 2.2 : 1);
